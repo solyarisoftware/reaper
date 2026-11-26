@@ -6,20 +6,15 @@
 #note_label = "";
 #note_heading = "";
 
-function note_colour(ch, alpha) local(phase) (
-  phase = ch * 2.399963;
-  gfx_r = 0.65 + 0.25 * cos(phase);
-  gfx_g = 0.65 + 0.25 * cos(phase + 2.094395);
-  gfx_b = 0.65 + 0.25 * cos(phase + 4.188790);
-  gfx_a = alpha;
+// Neutral MIDI palette: channel remains event data, not a colour encoding.
+function note_colour(ch, alpha) (
+  gfx_r = 1; gfx_g = 1; gfx_b = 1; gfx_a = alpha;
   0;
 );
 
-// Event identity is independent of MIDI channel and L/R envelope colours.
+// Shape and continuous/dashed guides distinguish on/off, not hue.
 function event_colour(off, alpha) (
-  off ? ( gfx_r = 1; gfx_g = 0.55; gfx_b = 0.15; ) :
-        ( gfx_r = 1; gfx_g = 0.25; gfx_b = 0.25; );
-  gfx_a = alpha;
+  gfx_r = 1; gfx_g = 1; gfx_b = 1; gfx_a = alpha;
   0;
 );
 
@@ -40,9 +35,10 @@ function note_pitch_name(pitch) local(pc) (
   0;
 );
 
-/** Pixel-mirrored filled heads: identical area, dimensions and opacity for
- * up/down and plot/strip. x is rasterized to its nearest pixel (<= 0.5 px);
- * event timestamps and guide positions are not modified. No font or stem. */
+/** Filled heads with identical area, dimensions and opacity for up/down and
+ * plot/strip. Note-on heads include their baseline pixel to meet the note bar.
+ * x is rasterized to its nearest pixel (<= 0.5 px); timestamps and guide
+ * positions are not modified. No font or stem. */
 function draw_note_arrow(x, base_y, height, off) local(i, half, left, right, py, cx) (
   cx = floor(x + 0.5);
   i = 0;
@@ -50,7 +46,7 @@ function draw_note_arrow(x, base_y, height, off) local(i, half, left, right, py,
     half = height - 1 - i;
     left = max(g_plot_x, cx - half);
     right = min(g_plot_x + g_plot_w, cx + half);
-    py = off ? base_y + 1 + i : base_y - 1 - i;
+    py = off ? base_y + 1 + i : base_y - i;
     left <= right ? gfx_rect(left, py, right - left + 1, 1);
     i += 1;
   );
@@ -68,8 +64,8 @@ function draw_guide_line(x, top, bottom, off) local(y) (
   0;
 );
 
-/** Separate line/head passes keep coincident events identifiable: all red
- * on lines first, then orange dashed offs; opaque heads are painted last. */
+/** Separate line/head passes keep coincident events identifiable: continuous
+ * on lines first, then dashed offs; opaque white heads are painted last. */
 function draw_note_guide(t, off, target_y) local(p, x, y, bottom) (
   slider10 > 0 && t >= snap_now_t - max(slider2, 1) && t <= snap_now_t ? (
     x = ev_x_of_time(t, snap_now_t, g_plot_w / max(slider2, 1));

@@ -55,9 +55,15 @@ class GuideTests(unittest.TestCase):
         self.assertGreaterEqual(plot.count('gfx_setfont(1, "Arial", AXIS_FONT)'), 2)
         self.assertIn("gfx_y = max(y0, min(y - th * 0.5, y0 + g_panel_h - th))", plot)
 
-    def test_event_palette_and_opaque_shared_heads_preserve_channel_bars(self):
-        self.assertIn("gfx_r = 1; gfx_g = 0.55; gfx_b = 0.15", self.notes)
-        self.assertIn("gfx_r = 1; gfx_g = 0.25; gfx_b = 0.25", self.notes)
+    def test_neutral_midi_palette_and_opaque_shared_heads(self):
+        for function, next_function in (("note_colour", "event_colour"),
+                                        ("event_colour", "note_row_bar")):
+            palette = self.notes.split(f"function {function}(", 1)[1].split(
+                f"function {next_function}(", 1)[0]
+            self.assertIn("gfx_r = 1; gfx_g = 1; gfx_b = 1; gfx_a = alpha", palette)
+            self.assertNotIn("cos(", palette)
+        self.assertIn("event_colour(off, 0.42)", self.notes)
+        self.assertIn("event_colour(off, 0.16)", self.notes)
         self.assertIn("event_colour(0, 1)", self.notes)
         self.assertIn("event_colour(1, 1)", self.notes)
         self.assertIn("event_colour(off, 1)", self.notes)

@@ -88,7 +88,9 @@ a third measurement or a difference band. Equal envelopes do not prove phase ide
 
 Hidden parameters remain available under REAPER's **Param** menu, including reset
 on play and MIDI guides. Right-click the plot/strip for **Off / Plot only / Linked
-to MIDI** guides. Note-on heads point up in red; note-off heads point down in orange.
+to MIDI** guides. All MIDI bars, pitch labels, guides and heads use neutral white,
+independent of channel. Note-on heads point up; note-off heads point down. Note-on
+guides are continuous and note-off guides are dashed, with lower opacity than heads.
 Hover a control, note bar or visible status field for help after a short dwell.
 Status `now` is the newest captured hop's Peak; `rms` is that hop's RMS before
 plot smoothing; `hold` is the maximum Peak in the visible window. All levels are

@@ -91,7 +91,8 @@ function help_note_content(k) (
   strcpy(#help_title, #note_label);
   note_field(k, 7) ? (
     sprintf(#help_current, "MIDI channel %d | velocity %d", note_field(k, 3) + 1, note_field(k, 4));
-    #help_body = "Received MIDI note. Red above: note-on; orange below: received note-off. Right-click plot/strip for guide modes: Off, Plot only, Linked to MIDI.";
+    #help_body = "Received MIDI note. White heads point up for note-on, down for received note-off. Guides are continuous for on, dashed for off.";
+    strcat(#help_body, " Right-click plot/strip for guide modes: Off, Plot only, Linked to MIDI.");
     strcat(#help_body, " Velocity is event data, not a prediction of dBFS. Its effect depends on the instrument/patch; dynamics may instead use CC1 or CC11.");
   ) : (
     sprintf(#help_current, "MIDI channel %d | unmatched note-off", note_field(k, 3) + 1);

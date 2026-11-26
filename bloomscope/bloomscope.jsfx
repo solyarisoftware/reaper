@@ -44,6 +44,8 @@ desc:BloomScope
 //
 //   Optional bus-0 MIDI notes appear below all three audio views, with shared
 //   note-on/off guides, readable pitch labels and channel/velocity tooltips.
+//   MIDI uses neutral white: note-on heads point up with continuous guides;
+//   note-off heads point down with dashed guides, independently of channel.
 //   Hover visible status fields for level, capture and Repeat-warning definitions.
 //   Full/Levels/Off grids and contextual control help are available. Received MIDI passes
 //   unchanged. No CC lanes or per-note metrics. Not a loudness meter or an
@@ -67,6 +69,8 @@ desc:BloomScope
 // @changelog
 //   Larger status text and contextual tooltips explain captured readings.
 //   Show actionable Repeat/capture warnings instead of routine helper connectivity.
+//   Use neutral white for MIDI markers, guides, note bars and pitch labels.
+//   Align note-on heads with the MIDI note bar by shifting them down one pixel.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 

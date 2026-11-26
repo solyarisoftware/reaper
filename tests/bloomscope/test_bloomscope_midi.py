@@ -334,13 +334,13 @@ def midi_strip_layout(height, pitches, view=0, visible=True):
 
 
 def note_arrow_primitives(x, base_y, height, left, right, off=False):
-    """Model the shared, pixel-mirrored rectangle rows, including boundary cuts."""
+    """Model shared rectangle rows with note-on baseline alignment and boundary cuts."""
     cx = math.floor(x + .5)
     primitives = []
     for i in range(height):
         half = height - 1 - i
         start, end = max(left, cx - half), min(right, cx + half)
-        py = base_y + 1 + i if off else base_y - 1 - i
+        py = base_y + 1 + i if off else base_y - i
         if start <= end:
             primitives.append(("rect", start, py, end - start + 1, 1))
     return primitives
@@ -801,10 +801,10 @@ class BloomScopeNotePrimitiveTests(unittest.TestCase):
                 self.assert_primitives_contained(primitives, 46, midi_y + 18, 588, bottom)
                 self.assertEqual(len(primitives), 1)
                 bounds = note_primitive_extent(primitives[0])
-                self.assertEqual(bounds[1], y if off else y - 1)
+                self.assertEqual(bounds[1], y)
                 self.assertEqual(bounds[3], bounds[1])
 
-    def test_fractional_x_has_equal_mirrored_up_down_pixel_areas(self):
+    def test_fractional_x_has_equal_up_down_pixel_areas_after_on_translation(self):
         for height in range(1, 9):
             for x in (46, 46.0625, 46.5, 100.25, 587.9375, 588):
                 up = note_arrow_primitives(x, 100, height, 46, 588, False)
@@ -814,8 +814,18 @@ class BloomScopeNotePrimitiveTests(unittest.TestCase):
                 self.assertEqual(sum(p[3] * p[4] for p in up), sum(p[3] * p[4] for p in down))
                 for a, b in zip(up, down):
                     self.assertEqual((a[1], a[3], a[4]), (b[1], b[3], b[4]))
-                    self.assertEqual(a[2] + b[2], 200)
+                    self.assertEqual(a[2] + b[2], 201)
                     self.assertLessEqual(abs(math.floor(x + .5) - x), .5)
+
+    def test_note_on_heads_move_exactly_one_pixel_without_moving_note_off(self):
+        for height in range(1, 9):
+            for x in (46, 46.5, 100.25, 587.5, 588):
+                for off in (False, True):
+                    rows = note_arrow_primitives(x, 100, height, 46, 588, off)
+                    for i, row in enumerate(rows):
+                        previous_y = 100 + 1 + i if off else 100 - 1 - i
+                        self.assertEqual(row[2] - previous_y, 0 if off else 1)
+                        self.assertEqual(row[4], 1)
 
     def test_arrow_extents_across_all_row_budgets(self):
         for view in (0, 1, 2):
@@ -866,7 +876,7 @@ class BloomScopeNotePrimitiveTests(unittest.TestCase):
                     bounds = [note_primitive_extent(p) for p in primitives]
                     if bounds:
                         self.assertEqual(min(b[1] for b in bounds) if off else max(b[3] for b in bounds),
-                                         bar if off else bar - 1)
+                                         bar)
 
     def test_boundary_clipping_keeps_nearest_pixel_apex_and_no_stem(self):
         left, right, bar, height = 46, 86, 100, 5
@@ -877,7 +887,7 @@ class BloomScopeNotePrimitiveTests(unittest.TestCase):
                 apex = primitives[-1]
                 self.assertEqual(apex[1], math.floor(x + .5))
                 self.assertEqual(apex[3:], (1, 1))
-                self.assertEqual(apex[2], bar + height if off else bar - height)
+                self.assertEqual(apex[2], bar + height if off else bar - height + 1)
         self.assertEqual(note_arrow_primitives(66, bar, 0, left, right), [])
 
     def test_audio_guide_endpoint_marker_primitives_are_clipped_in_each_panel(self):
@@ -900,7 +910,7 @@ class BloomScopeNotePrimitiveTests(unittest.TestCase):
         arrow = notes.split("function draw_note_arrow(", 1)[1].split("function draw_guide_line(", 1)[0]
         self.assertIn("cx = floor(x + 0.5)", arrow)
         self.assertIn("half = height - 1 - i", arrow)
-        self.assertIn("py = off ? base_y + 1 + i : base_y - 1 - i", arrow)
+        self.assertIn("py = off ? base_y + 1 + i : base_y - i", arrow)
         self.assertIn("gfx_rect(left, py, right - left + 1, 1)", arrow)
         self.assertNotRegex(arrow, r"(?m)^\s*x\s*=")
         self.assertNotIn("gfx_circle(", notes)
