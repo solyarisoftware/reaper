@@ -1,5 +1,11 @@
 # BloomScope changelog
 
+## 0.1.6 — 2026-11-26
+
+- ALPHA prototype: note or aggregate-gesture calibration with per-response timing and batch statistics.
+- Optional track-context action supplies the track name without sampler-specific metadata.
+- Automatic timing landmarks with tooltips, a MIDI-to-audio status row and temporary Details popup.
+
 ## 0.1.5 — 2026-11-26
 
 - Optional velocity gates add an independent 0–127 axis alongside audio (https://github.com/solyarisoftware/reaper/discussions/33).

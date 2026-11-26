@@ -19,8 +19,8 @@ def check(package=PACKAGE):
         if not re.search(r'^// @' + tag + r'\b', header, re.MULTILINE):
             errors.append('missing @' + tag)
     imports = re.findall(r'^import (\S+)$', text, re.MULTILINE)
-    if len(imports) != 11 or len(set(imports)) != 11:
-        errors.append('expected eleven distinct package-local includes')
+    if len(imports) != 13 or len(set(imports)) != 13:
+        errors.append('expected thirteen distinct package-local includes')
     for name in imports:
         if not name.startswith('bloomscope_') or not (package / name).is_file():
             errors.append('missing or unowned include: ' + name)
@@ -31,6 +31,11 @@ def check(package=PACKAGE):
     action = package / 'bloomscope_loop_companion.lua'
     if not action.is_file() or '-- @noindex\n' not in action.read_text():
         errors.append('companion must exist and avoid standalone indexing')
+    context = package / 'bloomscope_track_context.lua'
+    if '//   [script main=main] bloomscope_track_context.lua\n' not in header:
+        errors.append('track context must be provided as a Main script')
+    if not context.is_file() or '-- @noindex\n' not in context.read_text():
+        errors.append('track context must exist and avoid standalone indexing')
     for pin in ('in_pin:left input', 'in_pin:right input',
                 'out_pin:left output', 'out_pin:right output'):
         if pin not in text:

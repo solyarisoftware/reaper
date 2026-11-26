@@ -45,12 +45,12 @@ https://github.com/solyarisoftware/reaper/raw/master/index.xml
 
 Install **BloomScope** from category `bloomscope`. The package installs the JSFX and
 all its includes in `Effects/bloomscope/`, and registers the optional
-`bloomscope_loop_companion.lua` action in the Main Action List. Installing does not
-start the action. No MCP server, external Python runtime or startup hook is required.
+`bloomscope_loop_companion.lua` and `bloomscope_track_context.lua` actions in the
+Main Action List. Installing does not start either action. No MCP server, external Python runtime or startup hook is required.
 
 For manual installation, copy `bloomscope.jsfx` and all `bloomscope_*.jsfx-inc`
 files into `Effects/bloomscope/` inside your REAPER resource directory. If desired,
-copy the Lua companion into `Scripts/bloomscope/` and load it with
+copy the optional Lua actions into `Scripts/bloomscope/` and load them with
 *Actions → Show action list → New action → Load ReaScript…* in the Main section.
 
 Use REAPER 7.86 or newer for this alpha. Windows 11 / REAPER 7.86 is the tested
@@ -134,6 +134,134 @@ Sustain pedal and audio release may continue beyond note-off. Hover the right
 axis for a reminder. This overlay does not estimate audio pitch, alter velocity,
 measure individual voice levels or convert MIDI velocity to dBFS.
 
+## ALPHA MIDI-to-audio timing
+
+Right-click the plot/strip and enable **MIDI-to-audio timing**. A second status
+row, **MIDI→audio**, appears below the unchanged audio status row; there is no
+permanent side panel. The plot keeps its full width and uses 26 pixels less
+height. The row shows the response under your pointer, otherwise the latest
+trial represented in the current view. **No click is required.** In Phrase /
+Gesture mode, any constituent MIDI note selects the aggregate response on hover.
+Moving down to the row retains the hovered response so its fields remain
+available for inspection.
+
+**All visible, eligible responses show their O/P/Q landmarks automatically:**
+O = audio onset, P = early peak, Q = confirmed quiet / response end. O is not
+zero; Q is not digital silence or note-off. Hover a point for its value, timing
+reference and definition. Hovering a response also highlights its MIDI members.
+A Q below the display Floor is drawn at the bottom edge without changing its
+threshold or time. Historical loop trials cannot annotate a newer MIDI segment.
+
+Clicking a point, response or MIDI bar optionally pins that trial. The gesture
+label says **Pinned**; click that label to follow the view again. Pinned trials
+outside the window remain identifiable in the row but do not add points to the
+new view. Hover each timing field for its full definition and temporal reference.
+The row uses a fixed 16-pixel font: narrower windows first abbreviate labels,
+then omit whole fields behind **+more**, never truncate a numeric value. Excluded
+trials show the reason rather than four N/A values; they do not hide other valid
+trials.
+
+**Details** opens a temporary, opaque popup without resizing the plot. Its
+**Response** tab shows all four values and temporal references; **Batch &
+detection** shows medians, ranges, eligible counts and detection settings.
+**+more** opens the Response tab directly. Close with **Close**, **Esc** or an
+outside click. Short windows allow scrolling inside the popup; clicks and wheel
+input cannot pass through to the controls behind it. The selected response stays
+stable while Details is open. Track-name context is available in Details and by
+hovering **MIDI→audio**.
+
+Calibration starts when the timing row is first enabled. Hiding it does not stop
+collection or clear the batch. **Reset calibration** in the context menu starts
+a new batch without clearing the audio plot. Window changes and plot Clear do
+not reset the batch; rate, measurement-parameter or calibration-unit changes do. Reset/settings
+requests are consumed on the audio thread; the timing row reports pending changes
+if the host is not currently processing audio blocks. Stop, Freeze,
+seeks and missing sample-time continuity interrupt unfinished responses rather
+than invent complete results. No capture occurs while paused or recording.
+
+Under REAPER **Param**, configure:
+
+| Parameter | Initial value | Meaning |
+|---|---|---|
+| Calibration unit | Note | Isolated notes or aggregate Phrase / Gesture trials; also available in the plot context menu. Changing unit starts a new batch. |
+| Calibration threshold | -60 dBFS | Absolute threshold, independent of display Floor. |
+| Peak search window | 500 ms | Maximum observation window after note-on; a completed isolated response can end it earlier. |
+| Quiet confirmation | 50 ms | Continuous sub-threshold audio required both before a valid note-on and to confirm quiet after onset. |
+
+Measurements use raw stereo-linked absolute samples, not the plotted RMS
+smoothing. They reference received MIDI at this FX position, not verified original
+score delivery, host-reported PDC, perceived audibility or speaker latency.
+
+### Note unit
+
+- **Audio onset:** note-on to the first sample at/above threshold, following the quiet baseline.
+- **Early peak:** note-on to the highest linked sample within the observation window; ties use the first sample.
+- **Response span:** onset to the start of the first confirmed quiet interval.
+- **Final tail:** received note-off to confirmed quiet, only if audio had begun, quiet was not yet confirmed at off, and that quiet interval begins at/after off. A single waveform zero crossing does not invalidate it.
+
+A short response already quiet before note-off has no post-off-tail value, not
+zero. A response beginning after note-off is explicitly labelled late. A return
+above threshold after confirmed quiet, while the trial remains active, is ambiguous.
+Duration/tail refer to the first confirmed quiet interval, not a guarantee that
+no later echo or sound will occur. Overlapping MIDI gates or a
+missing quiet baseline conservatively exclude the trial: there is no per-note
+extraction from polyphonic audio. Some partial interrupted trials retain valid
+onset or completed-window peak measurements; each statistic has its own eligibility.
+
+### Phrase / Gesture unit
+
+A group of notes is **one aggregate trial**, not a reconstructed single MIDI note.
+The first note-on starts the trial after the same quiet baseline. Further note-ons
+join the group until **all received MIDI gates are released and audio quiet has
+been confirmed**. Short gaps or overlapping release/reverb can therefore merge
+separate musical phrases; this is an explicit measurement unit, not automatic
+legato recognition. Leave enough silence between intended groups.
+
+- **Audio onset:** first group note-on to the aggregate audio onset.
+- **Early peak:** first group note-on to the highest linked sample in the bounded
+  initial search window. Later notes can contribute; this is not the full-phrase
+  peak or an isolated first-note peak.
+- **Response span:** aggregate onset to the final confirmed quiet start; any internal
+  quiet intervals are included in the span, not added as active-sound duration.
+- **Final tail:** last matched note-off, when every group gate is released, to
+  the final quiet start, subject to the same tail eligibility rules as Note mode.
+
+Response span and final tail show **Waiting...** until the group completes. A new note-on
+before completion invalidates any provisional final note-off/quiet landmark.
+If a new note arrives during quiet, the trial waits for audio to return rather
+than prematurely finishing against the previous episode. This wait is bounded
+at 5 seconds; missing responses produce partial trials, not invented tails.
+Matched note-offs are counted per pitch/channel. Sustain pedals are not decoded:
+final off is the last MIDI key release, **not** pedal-up. Audio is always the
+combined signal at the effect, potentially including reverb or other sources.
+This mode measures **phrase-start alignment, not internal legato transitions**.
+An isolated note naturally forms a one-note gesture. Note and gesture statistics
+are never mixed; changing unit resets the batch.
+
+The batch keeps up to 512 trials, with per-metric **median, min/max range and valid
+count** across all collected trials, not only visible notes. Once full, further
+trials are counted as skipped until Reset. A block MIDI-queue overflow or invalid
+out-of-block/out-of-order event offsets make subsequent isolation classification
+unsafe and exclude new trials until Reset;
+output MIDI still passes unchanged. Reset between trials with keys released and
+quiet audio. Assume one patch/articulation and
+comparable conditions per batch. No automatic timing correction is performed.
+Onset search is bounded to 5 seconds; post-off observation to 30 seconds. A value
+shown to 0.1 ms does not establish that level of host-timing accuracy.
+
+### Track-name context
+
+Select exactly one normal track with one BloomScope and run the included
+`bloomscope_track_context.lua` Main action. It supplies **only the track name**;
+patch and articulation are not inferred. Renaming the track updates the label.
+Without the action, track context says the name is unavailable; measurements
+still work. Restart the action after recompiling the effect. No startup hook or
+MCP connection is required. Its shared-memory region is separate from loop slots
+and native probe results, though it uses the same namespace.
+
+This is an ALPHA prototype: dense layout, performance, host/PDC timing-reference
+validation and broad instrument coverage remain open. See the test README.
+
 ## MIDI colour configuration
 
 MIDI bars, pitch labels, heads, timing guides, velocity gates and **Vel** ticks/labels
@@ -210,8 +338,9 @@ Technical contract: [docs/loop-companion.md](docs/loop-companion.md).
   not been validated; the companion explicitly disables correction for them.
 - Audio channels 1/2 are analyzed. MIDI note references are captured on bus 0;
   other MIDI is not visualized. MIDI routing remains instrument-dependent.
-- No per-note envelope separation, automated attack/release or latency measurement,
-  negative-delay recommendation, CC lanes or Bars window. This is not a waveform,
+- No per-note envelope separation, universal latency/attack/release model,
+  negative-delay recommendation, CC lanes or Bars window. Isolated-response
+  calibration is an optional ALPHA prototype, not a processing-latency meter. This is not a waveform,
   LUFS or true-peak meter, nor an envelope generator.
 - Storage is bounded: 4096 note records, 256 segments, a 4096-event loop queue and
   a 2048-column plot. Capped histories are flagged. At 192 kHz the audio storage

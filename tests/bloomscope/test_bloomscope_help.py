@@ -19,7 +19,8 @@ class HelpTests(unittest.TestCase):
             self.assertIn("//   " + filename, self.main)
             self.assertIn("import " + filename, self.main)
         self.assertLess(self.main.index("ctl_draw_menu_items();"),
-                        self.main.index("draw_context_help(frame_ok);"))
+                        self.main.index("draw_context_help(frame_ok && !g_cal_details && !g_cal_modal_block);"))
+        self.assertLess(self.main.index("draw_context_help(frame_ok"), self.main.index("draw_timing_popup(cal_frame_ok)"))
 
     def test_larger_pitch_only_labels_and_measured_dense_threshold(self):
         self.assertIn('gfx_setfont(1, "Arial", 16)', self.notes)
@@ -39,7 +40,7 @@ class HelpTests(unittest.TestCase):
         self.assertIn("No start time, velocity or note duration is invented", self.help)
 
     def test_dwell_suppression_and_snapshot_only_note_data(self):
-        self.assertIn("ready && cbm_open() == 0 && (mouse_cap & 3) == 0", self.help)
+        self.assertIn("ready && !g_cal_details && !g_cal_modal_block && cbm_open() == 0 && (mouse_cap & 3) == 0", self.help)
         self.assertIn("now - help_since >= 0.45", self.help)
         self.assertIn("abs(mouse_x - help_last_x) > 4", self.help)
         self.assertIn("strcmp(#help_previous, #help_identity)", self.help)
@@ -96,7 +97,8 @@ class HelpTests(unittest.TestCase):
             self.assertIn(f'#help_identity = "{identity}"', self.help)
         self.assertIn("mouse_x < g_plot_x", self.help)
         self.assertIn("mouse_x >= g_plot_x + g_plot_w", self.help)
-        self.assertEqual(self.help.count("ay = mouse_y - 4; ab = mouse_y + 4"), 2)
+        self.assertEqual(self.help.count("ay = mouse_y - 4; ab = mouse_y + 4"), 3)
+        self.assertIn("timing_status_content(g_cal_row_hover)", self.help)
         self.assertIn('sprintf(#help_current, "0 dBFS at top | floor %d dBFS", slider3)', self.help)
         self.assertIn('strlen(#help_compact) ? #help_compact : #help_body', self.help)
         self.assertIn('#help_compact = ""', self.help)

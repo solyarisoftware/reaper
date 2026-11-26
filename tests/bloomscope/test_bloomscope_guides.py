@@ -47,7 +47,7 @@ class GuideTests(unittest.TestCase):
         help_source = (SRC / "bloomscope_help.jsfx-inc").read_text()
         layout = (SRC / "bloomscope_layout.jsfx-inc").read_text()
         plot = (SRC / "bloomscope_plot.jsfx-inc").read_text()
-        self.assertIn("help_guide_menu(frame_ok)", self.main)
+        self.assertIn("help_guide_menu(frame_ok && !g_cal_details && !g_cal_modal_block)", self.main)
         self.assertIn("gfx_showmenu(#help_guide_menu)", help_source)
         self.assertIn("slider10 = choice - 1", help_source)
         self.assertIn("AXIS_FONT = 13", layout)

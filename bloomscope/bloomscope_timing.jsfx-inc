@@ -1,0 +1,650 @@
+// MIDI-to-audio timing status row, modal Details popup and GUI-owned selection.
+// Reads accepted calibration snapshots. No measurement or capture writes.
+@init
+CAL_ROW_FONT = 16;
+CAL_ROW_GAP = 14;
+g_cal_selected = -1;
+g_cal_pinned = 0;
+g_cal_seen_epoch = -1;
+g_cal_stats_rev = -1;
+timing_prev_left = 0;
+g_cal_details = 0;
+g_cal_hover = -1;
+g_cal_marker = -1;
+g_cal_marker_kind = -1;
+g_cal_row_hover = -1;
+g_cal_modal_block = 0;
+g_cal_popup_tab = 1;
+g_cal_popup_scroll = 0;
+timing_prev_wheel = 0;
+context_nonce = 1 + floor(rand(1073741823));
+#context_track = "Track name unavailable";
+
+function track_context_refresh() local(token, b, seq, n, i, age) (
+  #context_track = "Track name unavailable";
+  token = floor(slider18);
+  token > 0 ? (
+    b = 65536 + (token % 64) * 320;
+    gmem[b] == token ? gmem[b + 4] = context_nonce;
+    seq = gmem[b + 1]; n = floor(gmem[b + 2]);
+    age = time_precise() - gmem[b + 3];
+    seq > 0 && seq % 2 == 0 && gmem[b] == token && gmem[b + 5] == context_nonce &&
+    age >= 0 && age < 2 && n > 0 && n <= 255 ? (
+      #context_copy = "";
+      i = 0; loop(n, str_setchar(#context_copy, i, gmem[b + 8 + i]); i += 1;);
+      seq == gmem[b + 1] ? strcpy(#context_track, #context_copy);
+    );
+  );
+  0;
+);
+
+function cal_statistics() local(m, k, value, n, j, base, mid) (
+  g_cal_stats_rev != g_cal_summary_rev ? (
+    g_cal_pending = 0; g_cal_contaminated = 0; g_cal_interrupted = 0;
+    k = 0;
+    loop(g_cal_count,
+      cal_snap_field(k, 10) & CAL_BAD ? g_cal_contaminated += 1;
+      cal_snap_field(k, 11) == 0 && !(cal_snap_field(k, 10) & CAL_BAD) ? g_cal_pending += 1;
+      cal_snap_field(k, 10) & CAL_INTERRUPTED ? g_cal_interrupted += 1;
+      k += 1;
+    );
+    m = 0;
+    loop(4,
+      n = 0; base = MEM_CAL_SORT + m * CAL_CAPACITY;
+      k = 0;
+      loop(g_cal_count,
+        value = cal_metric(k, m);
+        value >= 0 ? (
+          j = n;
+          while (j > 0 && mem[base + j - 1] > value) (
+            mem[base + j] = mem[base + j - 1]; j -= 1;
+          );
+          mem[base + j] = value; n += 1;
+        );
+        k += 1;
+      );
+      mem[MEM_CAL_STATS + m * 4] = n;
+      n > 0 ? (
+        mid = floor(n / 2);
+        mem[MEM_CAL_STATS + m * 4 + 1] = n % 2 ? mem[base + mid] : (mem[base + mid - 1] + mem[base + mid]) * 0.5;
+        mem[MEM_CAL_STATS + m * 4 + 2] = mem[base];
+        mem[MEM_CAL_STATS + m * 4 + 3] = mem[base + n - 1];
+      ) : (
+        mem[MEM_CAL_STATS + m * 4 + 1] = -1;
+        mem[MEM_CAL_STATS + m * 4 + 2] = -1;
+        mem[MEM_CAL_STATS + m * 4 + 3] = -1;
+      );
+      m += 1;
+    );
+    g_cal_stats_rev = g_cal_summary_rev;
+  );
+  0;
+);
+
+function cal_note_matches(row, note) local(eps) (
+  eps = 2 / max(srate, 1);
+  note_field(note, 7) && cal_snap_field(row, 19) == note_field(note, 6) &&
+  (cal_snap_field(row, 22) == 1 ?
+    note_field(note, 0) >= cal_snap_field(row, 3) - eps && note_field(note, 0) <= cal_snap_field(row, 21) + eps :
+    abs(cal_snap_field(row, 3) - note_field(note, 0)) <= eps &&
+    cal_snap_field(row, 0) == note_field(note, 2) && cal_snap_field(row, 1) == note_field(note, 3));
+);
+
+// Trials are appended in segment/on order. Find membership in logarithmic time;
+// only simultaneous onsets require a short backwards scan (Note unit).
+function cal_find_note(note) local(lo, hi, mid, seg, on, eps, row, found) (
+  lo = 0; hi = g_cal_count - 1; row = -1; found = -1;
+  seg = note_field(note, 6); on = note_field(note, 0); eps = 2 / max(srate, 1);
+  while (lo <= hi) (
+    mid = floor((lo + hi) / 2);
+    cal_snap_field(mid, 19) < seg || (cal_snap_field(mid, 19) == seg && cal_snap_field(mid, 3) <= on + eps) ? (
+      row = mid; lo = mid + 1;
+    ) : hi = mid - 1;
+  );
+  while (row >= 0 && found < 0 && cal_snap_field(row, 19) == seg) (
+    cal_note_matches(row, note) ? found = row;
+    cal_snap_field(row, 22) == 1 || cal_snap_field(row, 3) < on - eps ? row = -1 : row -= 1;
+  );
+  found;
+);
+
+// Shared draw/hit geometry. Q below the display Floor is clamped visibly to it;
+// its tooltip still reports the real threshold, never the display Floor.
+function cal_landmark(k, kind, panel) local(flags, amp, db, valid) (
+  flags = cal_snap_field(k, 10);
+  g_cal_mark_t = cal_snap_field(k, kind == 0 ? 5 : kind == 1 ? 6 : 7);
+  valid = !(flags & CAL_BAD) && (kind == 0 ? flags & CAL_SEEN : cal_metric(k, kind == 1 ? 1 : 2) >= 0);
+  valid && g_cal_mark_t >= snap_now_t - max(slider2, 1) && g_cal_mark_t <= snap_now_t ? (
+    amp = kind == 2 ? 10 ^ (g_cal_db / 20) : g_view == VIEW_SPLIT ?
+      cal_snap_field(k, kind == 0 ? 14 + panel : 16 + panel) : cal_snap_field(k, kind == 0 ? 8 : 9);
+    db = ev_db_of_amp(amp);
+    g_cal_mark_x = ev_x_of_time(g_cal_mark_t, snap_now_t, g_plot_w / max(slider2, 1));
+    g_cal_mark_y = ev_y_of_db_p(min(0, max(slider3, db)), panel);
+    1;
+  ) : 0;
+);
+
+// Pixel-bounded text without changing font size; truncate only prose, never
+// a numeric status field (those are admitted whole by timing_row_layout).
+function timing_text(text, x, y, size, bright, width) local(tw, th, ew, i, c, clipped) (
+  gfx_setfont(1, "Arial", size);
+  gfx_r = bright; gfx_g = bright; gfx_b = bright; gfx_a = 1;
+  strcpy(#timing_fit, text); gfx_measurestr(#timing_fit, tw, th);
+  clipped = tw > width;
+  gfx_measurestr("…", ew, th);
+  while (tw > width - (clipped ? ew : 0) && strlen(#timing_fit) > 0) (
+    i = strlen(#timing_fit) - 1; c = str_getchar(#timing_fit, i, 'cu');
+    while (i > 0 && c >= 128 && c < 192) ( i -= 1; c = str_getchar(#timing_fit, i, 'cu'); );
+    strcpy_substr(#timing_fit, #timing_fit, 0, i); gfx_measurestr(#timing_fit, tw, th);
+  );
+  width >= ew ? (
+    clipped ? strcat(#timing_fit, "…");
+    gfx_x = x; gfx_y = y; gfx_drawstr(#timing_fit);
+  );
+  0;
+);
+
+function timing_metric_name(metric) (
+  metric == 0 ? #timing_name = "Audio onset" : metric == 1 ? #timing_name = "Early peak" :
+  metric == 2 ? #timing_name = "Response span" : #timing_name = "Final tail";
+  0;
+);
+
+function timing_format_value(value, metric) (
+  value < 0 ? #timing_value = "Not measured" : metric == 2 && value >= 1000 ?
+    sprintf(#timing_value, "%.2f s", value / 1000) :
+    sprintf(#timing_value, metric < 2 ? "+%.1f ms" : "%.1f ms", value);
+  0;
+);
+
+function timing_metric_reference(k, metric) local(flags, value, pending, mode) (
+  flags = cal_snap_field(k, 10); value = cal_metric(k, metric);
+  mode = cal_snap_field(k, 22);
+  pending = value < 0 && cal_snap_field(k, 11) == 0 && !(flags & CAL_BAD) &&
+            !(metric == 1 && (flags & CAL_PEAK_DONE)) &&
+            (mode || !(metric == 3 && ((flags & CAL_QUIET) || ((flags & CAL_OFF) && !(flags & CAL_OFF_SOUND)))));
+  pending ? #timing_value = "Waiting...";
+  value >= 0 || pending ? (
+    metric == 0 ? #timing_reference = mode ? "After first note-on" : "After note-on" :
+    metric == 1 ? sprintf(#timing_reference, "Within first %.0f ms after %s", g_cal_peak_ms, mode ? "first note-on" : "note-on") :
+    metric == 2 ? #timing_reference = mode ? "Audio onset to final quiet" : "Audio onset to first quiet" :
+    #timing_reference = mode ? "After final note-off (all keys up)" : "After note-off";
+  ) : (
+    metric == 0 ? #timing_reference = "No usable audio onset detected" :
+    metric == 1 ? #timing_reference = flags & CAL_PEAK_DONE ? "No audio peak above threshold in window" : "Peak window interrupted" :
+    metric == 2 ? #timing_reference = "Response end was not confirmed" :
+    (flags & CAL_LATE) ? #timing_reference = "Audio began after note-off" :
+    (flags & CAL_QUIET) && (!(flags & CAL_OFF) || cal_snap_field(k, 7) < cal_snap_field(k, 4)) ?
+      #timing_reference = "Audio ended before key release" : #timing_reference = "No eligible post-release response";
+  );
+  0;
+);
+
+function timing_state(k) local(flags, reason, exclusion) (
+  flags = cal_snap_field(k, 10); reason = cal_snap_field(k, 12); exclusion = cal_snap_field(k, 13);
+  #timing_hint = "";
+  flags & CAL_BAD ? (
+    exclusion == 3 ? (
+      #timing_state = "MIDI analysis lost some events";
+      #timing_hint = "Release keys, then Reset calibration";
+    ) : exclusion == 4 || exclusion == 2 ? (
+      #timing_state = "Another note was still active";
+      #timing_hint = "Use Gesture mode or separate the notes";
+    ) : flags & CAL_EPISODES ? (
+      #timing_state = "More than one audio response detected";
+      #timing_hint = "Use Gesture mode for an aggregate response";
+    ) : (
+      #timing_state = "No confirmed quiet before the first note";
+      #timing_hint = "Leave silence before the next gesture";
+    );
+  ) : reason == 4 || reason == 8 ? (
+    #timing_state = reason == 8 ? "No response to the latest note within 5 s" : "No audio onset detected within 5 s";
+    #timing_hint = "Check MIDI/audio reach this effect";
+  ) : reason == 7 ? (
+    #timing_state = "Audio did not become quiet within 30 s";
+    #timing_hint = "Response end and tail are not measured";
+  ) : flags & CAL_INTERRUPTED ? (
+    #timing_state = "Capture interrupted: partial measurements";
+    #timing_hint = "Completed values remain usable";
+  ) : cal_snap_field(k, 11) == 0 ? (
+    #timing_state = "Response still in progress";
+    #timing_hint = "Waiting for key release and confirmed quiet";
+  ) : (
+    #timing_state = flags & CAL_EPISODES ? "Measured response includes quiet gaps" : "Response measured";
+    #timing_hint = cal_snap_field(k, 22) ? "Whole gesture, not internal legato transitions" : "Isolated note response";
+  );
+  0;
+);
+
+function timing_row_text(field, compact) local(k, m, mode, value) (
+  k = g_cal_selected; mode = g_cal_count > 0 ? g_cal_mode : slider19;
+  field == 0 ? #cal_field_text = "MIDI→audio" :
+  field == 7 ? #cal_field_text = "Details" : field == 8 ? #cal_field_text = "+more" :
+  field == 6 ? strcpy(#cal_field_text, #cal_row_message) :
+  field == 1 ? (
+    compact ? sprintf(#cal_field_text, "%s%s%d · %dn", g_cal_pinned ? "Pinned " : "", mode ? "G" : "N", k + 1, cal_snap_field(k, 20)) :
+      sprintf(#cal_field_text, "%s%s %d · %d note%s", g_cal_pinned ? "Pinned · " : "", mode ? "Gesture" : "Note", k + 1,
+              cal_snap_field(k, 20), cal_snap_field(k, 20) == 1 ? "" : "s");
+  ) : (
+    m = field - 2; value = cal_metric(k, m);
+    timing_format_value(value, m); timing_metric_reference(k, m);
+    compact && value < 0 ? #timing_value = strcmp(#timing_value, "Waiting...") == 0 ? "wait" : "—";
+    m == 0 ? #cal_field_label = compact ? "O" : "Onset" :
+    m == 1 ? #cal_field_label = compact ? "P" : "Early peak" :
+    m == 2 ? #cal_field_label = "Span" : #cal_field_label = "Tail";
+    sprintf(#cal_field_text, "%s %s", #cal_field_label, #timing_value);
+  );
+  0;
+);
+
+function timing_row_field(field, x, width, paint) (
+  g_cal_row_max_end = max(g_cal_row_max_end, x + width);
+  field == 1 ? ( g_cal_subject_x = x; g_cal_subject_w = width; );
+  field == 2 ? g_cal_onset_x = x;
+  mouse_y >= g_cal_row_y - 2 && mouse_y < g_cal_row_y + 20 && mouse_x >= x && mouse_x < x + width ? (
+    g_cal_row_hover = field; g_cal_row_hover_x = x; g_cal_row_hover_right = x + width;
+    strcpy(#cal_row_hover_text, #cal_field_text);
+  );
+  paint ? timing_text(#cal_field_text, x, g_cal_row_y, CAL_ROW_FONT, field == 6 ? 0.9 : 0.94, width);
+  g_cal_row_drawn |= 1 << field;
+  0;
+);
+
+// Measure the exact painted strings at a fixed readable font. Prefer compact
+// labels, then omit whole fields with an explicit +more link; never clip values.
+function timing_row_layout(ready, paint) local(k, full, compact, total, field, x, w, h, right, more_w, order, i) (
+  g_cal_row_hover = -1; g_cal_row_drawn = 0; g_cal_row_overflow = 0;
+  g_cal_row_max_end = 0; g_cal_subject_w = 0;
+  slider13 ? (
+    gfx_setfont(1, "Arial", CAL_ROW_FONT);
+    k = g_cal_selected;
+    g_cal_row_data = ready && !slider17 && k >= 0 && k < g_cal_count;
+    #cal_row_message = "";
+    !ready ? #cal_row_message = "Measurements updating" : slider17 ? #cal_row_message = "Reset pending next audio block" :
+    g_cal_count > 0 && (slider14 != g_cal_db || slider15 != g_cal_peak_ms || slider16 != g_cal_hold_ms || slider19 != g_cal_mode) ? (
+      #cal_row_message = "New settings pending next audio block"; g_cal_row_data = 0;
+    ) : !g_cal_row_data ? #cal_row_message = "No response in view · play after a quiet lead-in" :
+    cal_snap_field(k, 10) & CAL_BAD ? ( timing_state(k); strcpy(#cal_row_message, #timing_state); );
+    full = 0; compact = 0; field = 0;
+    loop(g_cal_row_data ? 6 : 1,
+      timing_row_text(field, 0); gfx_measurestr(#cal_field_text, w, h); full += w + CAL_ROW_GAP;
+      timing_row_text(field, 1); gfx_measurestr(#cal_field_text, w, h); compact += w + CAL_ROW_GAP;
+      field += 1;
+    );
+    timing_row_text(7, 0); gfx_measurestr(#cal_field_text, w, h);
+    g_cal_details_x = max(g_plot_x, gfx_w - PLOT_RIGHT - w - 16);
+    g_cal_details_w = w + 16; right = g_cal_details_x - CAL_ROW_GAP;
+    g_cal_row_compact = full > right - g_plot_x;
+    g_cal_row_overflow = g_cal_row_data && strlen(#cal_row_message) == 0 && compact > right - g_plot_x;
+    timing_row_text(8, 0); gfx_measurestr(#cal_field_text, more_w, h);
+    g_cal_row_overflow ? right -= more_w + CAL_ROW_GAP;
+    x = g_plot_x; field = 0;
+    loop(g_cal_row_data ? 2 : 1,
+      timing_row_text(field, g_cal_row_compact); gfx_measurestr(#cal_field_text, w, h);
+      x + w <= right ? ( timing_row_field(field, x, w, paint); x += w + CAL_ROW_GAP; );
+      field += 1;
+    );
+    strlen(#cal_row_message) ? (
+      timing_row_text(6, 0); timing_row_field(6, x, max(0, right - x), paint);
+    ) : g_cal_row_data ? (
+      i = 0;
+      loop(4,
+        // Thin windows prioritize onset and tail; +more exposes every measure.
+        field = g_cal_row_overflow ? (i == 0 ? 2 : i == 1 ? 5 : i == 2 ? 3 : 4) : i + 2;
+        timing_row_text(field, g_cal_row_compact); gfx_measurestr(#cal_field_text, w, h);
+        x + w <= right ? ( timing_row_field(field, x, w, paint); x += w + CAL_ROW_GAP; );
+        i += 1;
+      );
+    );
+    g_cal_row_overflow ? (
+      timing_row_text(8, 0); timing_row_field(8, right + CAL_ROW_GAP, more_w, paint);
+    );
+    paint ? (
+      gfx_r = 0.12; gfx_g = 0.12; gfx_b = 0.14; gfx_a = 1;
+      gfx_rect(g_cal_details_x, g_cal_row_y - 3, g_cal_details_w, 23);
+    );
+    timing_row_text(7, 0); timing_row_field(7, g_cal_details_x + 8, g_cal_details_w - 8, paint);
+    gfx_setfont(1, "Arial", FONT_SIZE);
+  );
+  0;
+);
+
+function timing_popup_layout() (
+  g_cal_popup_w = min(620, max(0, gfx_w - 24));
+  g_cal_popup_h = min(500, max(0, g_status_y - 16));
+  g_cal_popup_x = (gfx_w - g_cal_popup_w) / 2;
+  g_cal_popup_y = max(6, g_status_y - g_cal_popup_h - 8);
+  g_cal_popup_body = g_cal_popup_y + 104;
+  g_cal_popup_bottom = g_cal_popup_y + g_cal_popup_h - 28;
+  g_cal_popup_max_scroll = max(0, (g_cal_popup_tab ? 326 : 306) - max(0, g_cal_popup_bottom - g_cal_popup_body));
+  g_cal_popup_scroll = min(g_cal_popup_max_scroll, max(0, g_cal_popup_scroll));
+  0;
+);
+
+function timing_popup_close() (
+  g_cal_details = 0; g_cal_modal_block = 1; g_cal_popup_scroll = 0;
+  0;
+);
+function timing_popup_key(key) (
+  g_cal_details && key == 27 ? timing_popup_close();
+  0;
+);
+
+function timing_mouse(ready, frame_ready) local(left, k, note, row, latest, kind, panel, d, best, t, finish, inside, wd) (
+  left = mouse_cap & 1;
+  g_cal_hover = -1; g_cal_marker = -1; g_cal_marker_kind = -1;
+  latest = -1; memset(MEM_CAL_VISIBLE, 0, CAL_CAPACITY);
+  ready ? (
+    g_cal_seen_epoch != g_cal_epoch ? (
+      g_cal_seen_epoch = g_cal_epoch; g_cal_selected = -1; g_cal_pinned = 0; g_cal_stats_rev = -1;
+    );
+    frame_ready && slider13 ? (
+      note = 0;
+      loop(snap_midi_n,
+        row = -1; mem[MEM_MIDI_VISIBLE + note] ? row = cal_find_note(note);
+        mem[MEM_CAL_NOTE_TRIAL + note] = row;
+        row >= 0 ? ( mem[MEM_CAL_VISIBLE + row] = 1; latest = max(latest, row); );
+        note += 1;
+      );
+      !g_cal_details && !g_cal_modal_block ? (
+        g_note_hover > 0 ? g_cal_hover = mem[MEM_CAL_NOTE_TRIAL + g_note_hover - 1];
+        best = 100; k = 0;
+        loop(g_cal_count,
+          mem[MEM_CAL_VISIBLE + k] && g_panels_fit ? (
+            kind = 0;
+            loop(3,
+              panel = 0;
+              loop(g_panels,
+                cal_landmark(k, kind, panel) ? (
+                  d = (mouse_x - g_cal_mark_x)^2 + (mouse_y - g_cal_mark_y)^2;
+                  d <= best ? (
+                    best = d; g_cal_marker = k; g_cal_marker_kind = kind;
+                    g_cal_hover_x = g_cal_mark_x; g_cal_hover_y = g_cal_mark_y;
+                  );
+                );
+                panel += 1;
+              );
+              kind += 1;
+            );
+          );
+          k += 1;
+        );
+        g_cal_marker >= 0 ? g_cal_hover = g_cal_marker;
+        g_cal_hover < 0 && g_panels_fit && mouse_x >= g_plot_x && mouse_x <= g_plot_x + g_plot_w &&
+        mouse_y >= g_plot_y && mouse_y <= g_plot_y + g_plot_h ? (
+          t = snap_now_t - max(slider2, 1) + (mouse_x - g_plot_x) * max(slider2, 1) / g_plot_w;
+          k = g_cal_count - 1;
+          while (k >= 0 && g_cal_hover < 0) (
+            finish = cal_metric(k, 2) >= 0 ? cal_snap_field(k, 7) :
+                     cal_snap_field(k, 11) == 0 ? snap_now_t : max(cal_snap_field(k, 21), cal_snap_field(k, 4));
+            mem[MEM_CAL_VISIBLE + k] && t >= cal_snap_field(k, 3) && t <= finish ? g_cal_hover = k;
+            k -= 1;
+          );
+        );
+      );
+    );
+    // Keep the hovered response stable while moving down to its fields/Details.
+    !g_cal_pinned && !g_cal_details && !(slider13 && mouse_y >= g_cal_row_y - 2 && g_cal_selected >= 0) ?
+      g_cal_selected = g_cal_hover >= 0 ? g_cal_hover : latest;
+  );
+  timing_row_layout(ready, 0); timing_popup_layout();
+  wd = mouse_wheel - timing_prev_wheel; timing_prev_wheel = mouse_wheel;
+  inside = mouse_x >= g_cal_popup_x && mouse_x < g_cal_popup_x + g_cal_popup_w &&
+           mouse_y >= g_cal_popup_y && mouse_y < g_cal_popup_y + g_cal_popup_h;
+  g_cal_details && inside && wd ? g_cal_popup_scroll = min(g_cal_popup_max_scroll, max(0, g_cal_popup_scroll - wd / 120 * 40));
+  !slider13 && g_cal_details ? timing_popup_close();
+  left && !timing_prev_left && cbm_open() == 0 ? (
+    g_cal_details ? (
+      !inside || (mouse_x >= g_cal_popup_x + g_cal_popup_w - 68 && mouse_y < g_cal_popup_y + 36) ? timing_popup_close() :
+      mouse_y >= g_cal_popup_y + 66 && mouse_y < g_cal_popup_y + 94 ? (
+        g_cal_popup_tab = mouse_x < g_cal_popup_x + 140 ? 0 : 1; g_cal_popup_scroll = 0;
+      );
+    ) : !g_cal_modal_block ? (
+      slider13 && (g_cal_row_hover == 7 || g_cal_row_hover == 8) ? (
+        g_cal_details = 1; g_cal_popup_tab = g_cal_row_hover == 8 ? 0 : 1; g_cal_popup_scroll = 0;
+      ) : slider13 && g_cal_row_hover == 1 && ready ? (
+        g_cal_pinned = 1 - g_cal_pinned;
+        !g_cal_pinned ? g_cal_selected = latest;
+      ) : ready && g_cal_hover >= 0 ? ( g_cal_selected = g_cal_hover; g_cal_pinned = 1; );
+    );
+  );
+  timing_prev_left = left;
+  0;
+);
+
+function draw_timing_row(ready) (
+  slider13 ? (
+    gfx_r = 0; gfx_g = 0; gfx_b = 0; gfx_a = 1;
+    gfx_rect(0, g_cal_row_y - 4, gfx_w, TIMING_STATUS_HEIGHT);
+    timing_row_layout(ready, 1);
+  );
+  0;
+);
+
+// Body lines scroll as complete lines; no text is painted outside the popup.
+function timing_popup_line(text, offset, size, bright) local(y) (
+  y = g_cal_popup_body + offset - g_cal_popup_scroll;
+  y >= g_cal_popup_body && y + size + 3 <= g_cal_popup_bottom ?
+    timing_text(text, g_cal_popup_x + 16, y, size, bright, g_cal_popup_w - 32);
+  0;
+);
+function timing_popup_value(text, offset) local(w, h, y) (
+  y = g_cal_popup_body + offset - g_cal_popup_scroll;
+  y >= g_cal_popup_body && y + 21 <= g_cal_popup_bottom ? (
+    gfx_setfont(1, "Arial", 18); gfx_measurestr(text, w, h);
+    timing_text(text, g_cal_popup_x + g_cal_popup_w - 16 - w, y, 18, 1, w + 1);
+  );
+  0;
+);
+
+function draw_timing_popup(ready) local(k, m, n, y, mode) (
+  g_cal_details && slider13 ? (
+    timing_popup_layout();
+    gfx_r = 0; gfx_g = 0; gfx_b = 0; gfx_a = 1;
+    gfx_rect(g_cal_popup_x, g_cal_popup_y, g_cal_popup_w, g_cal_popup_h);
+    gfx_r = 0.35; gfx_g = 0.35; gfx_b = 0.39;
+    gfx_rect(g_cal_popup_x, g_cal_popup_y, g_cal_popup_w, g_cal_popup_h, 0);
+    timing_text("MIDI→audio · Details", g_cal_popup_x + 16, g_cal_popup_y + 12, 19, 1, g_cal_popup_w - 108);
+    timing_text("Close", g_cal_popup_x + g_cal_popup_w - 60, g_cal_popup_y + 14, 15, 0.9, 50);
+    timing_text(#context_track, g_cal_popup_x + 16, g_cal_popup_y + 42, 14, 0.85, g_cal_popup_w - 32);
+    timing_text("Response", g_cal_popup_x + 16, g_cal_popup_y + 72, 16, g_cal_popup_tab == 0 ? 1 : 0.55, 112);
+    timing_text("Batch & detection", g_cal_popup_x + 148, g_cal_popup_y + 72, 16, g_cal_popup_tab == 1 ? 1 : 0.55, g_cal_popup_w - 164);
+    ready && !slider17 ? (
+      k = g_cal_selected;
+      g_cal_popup_w < 300 || g_cal_popup_h < 200 ? timing_popup_line("Enlarge the window for details", 0, 14, 0.9) :
+      g_cal_popup_tab ? (
+        cal_statistics(); timing_popup_line("Batch medians · valid / total trials", 0, 16, 0.9);
+        m = 0;
+        loop(4,
+          timing_metric_name(m); n = mem[MEM_CAL_STATS + m * 4]; y = 28 + m * 50;
+          timing_popup_line(#timing_name, y, 15, 0.9);
+          timing_format_value(n > 0 ? mem[MEM_CAL_STATS + m * 4 + 1] : -1, m);
+          timing_popup_value(#timing_value, y);
+          n > 0 ? sprintf(#timing_line, "%d/%d valid · %.1f–%.1f ms", n, g_cal_count,
+                          mem[MEM_CAL_STATS + m * 4 + 2], mem[MEM_CAL_STATS + m * 4 + 3]) :
+            sprintf(#timing_line, "0/%d eligible trials", g_cal_count);
+          timing_popup_line(#timing_line, y + 23, 14, 0.8); m += 1;
+        );
+        sprintf(#timing_line, "Threshold %.0f dBFS · quiet %.0f ms", g_cal_count > 0 ? g_cal_db : slider14, g_cal_count > 0 ? g_cal_hold_ms : slider16);
+        timing_popup_line(#timing_line, 236, 15, 0.88);
+        sprintf(#timing_line, "Early-peak search window: %.0f ms max", g_cal_count > 0 ? g_cal_peak_ms : slider15);
+        timing_popup_line(#timing_line, 258, 15, 0.88);
+        sprintf(#timing_line, "%d pending · %d excluded · %d interrupted", g_cal_pending, g_cal_contaminated, g_cal_interrupted);
+        timing_popup_line(#timing_line, 280, 14, 0.8);
+        sprintf(#timing_line, "%d skipped (capacity / queue)", g_cal_skipped);
+        timing_popup_line(g_cal_queue_lost ? "MIDI events lost — Reset calibration" : #timing_line, 302, 14, 0.8);
+      ) : k >= 0 && k < g_cal_count ? (
+        mode = cal_snap_field(k, 22);
+        sprintf(#timing_line, "%s %d · %d note%s%s", mode ? "Gesture" : "Note", k + 1,
+                cal_snap_field(k, 20), cal_snap_field(k, 20) == 1 ? "" : "s", g_cal_pinned ? " · Pinned" : "");
+        timing_popup_line(#timing_line, 0, 17, 0.95);
+        sprintf(#timing_line, "First note-on at %.3f s", cal_snap_field(k, 3)); timing_popup_line(#timing_line, 26, 14, 0.8);
+        timing_state(k);
+        cal_snap_field(k, 10) & CAL_BAD ? (
+          timing_popup_line("Timing unavailable", 64, 18, 1);
+          timing_popup_line(#timing_state, 96, 15, 0.9); timing_popup_line(#timing_hint, 122, 14, 0.9);
+          timing_popup_line("Other gestures can still have valid values.", 166, 14, 0.8);
+        ) : (
+          m = 0;
+          loop(4,
+            y = 60 + m * 50; timing_metric_name(m); timing_popup_line(#timing_name, y, 15, 0.9);
+            timing_format_value(cal_metric(k, m), m); timing_metric_reference(k, m);
+            timing_popup_value(#timing_value, y); timing_popup_line(#timing_reference, y + 23, 14, 0.82);
+            m += 1;
+          );
+          timing_popup_line(#timing_state, 262, 14, 0.9); timing_popup_line(#timing_hint, 284, 14, 0.8);
+        );
+      ) : timing_popup_line("No response selected in the current view", 0, 15, 0.9);
+    ) : timing_popup_line(slider17 ? "Reset pending next audio block" : "Measurements updating", 0, 15, 0.9);
+    timing_text(g_cal_popup_max_scroll > 0 ? "Wheel to scroll · Esc or outside click to close" :
+                "ALPHA · received response, not PDC latency", g_cal_popup_x + 16,
+                g_cal_popup_y + g_cal_popup_h - 22, 13, 0.7, g_cal_popup_w - 32);
+    gfx_setfont(1, "Arial", FONT_SIZE);
+  );
+  0;
+);
+
+function draw_calibration_markers(ready) local(k, i, p, note, row_h, y, x1, x2, finish, emphasis) (
+  ready && slider13 && g_panels_fit ? (
+    // Highlight every visible MIDI member of the hovered/pinned aggregate.
+    (g_cal_hover >= 0 || g_cal_pinned) && g_cal_selected >= 0 && g_midi_visible > 0 ? (
+      row_h = (g_midi_h - MIDI_STRIP_HEADING) / max(g_midi_pitches, 1);
+      note = 0;
+      loop(snap_midi_n,
+        mem[MEM_MIDI_VISIBLE + note] && mem[MEM_CAL_NOTE_TRIAL + note] == g_cal_selected ? (
+          finish = note_field(note, 5) == 0 ? snap_now_t : min(note_field(note, 1), snap_now_t);
+          x1 = max(g_plot_x, ev_x_of_time(note_field(note, 0), snap_now_t, g_plot_w / max(slider2, 1)));
+          x2 = min(g_plot_x + g_plot_w, ev_x_of_time(finish, snap_now_t, g_plot_w / max(slider2, 1)));
+          y = note_row_bar(note_field(note, 2), row_h);
+          gfx_r = 1; gfx_g = 1; gfx_b = 1; gfx_a = 0.65;
+          gfx_rect(x1, y - 2, max(1, x2 - x1), 4, 0);
+        );
+        note += 1;
+      );
+    );
+    k = 0;
+    loop(g_cal_count,
+      // Segment-backed membership prevents old loop trials annotating new audio.
+      mem[MEM_CAL_VISIBLE + k] ? (
+        emphasis = k == g_cal_hover || (g_cal_pinned && k == g_cal_selected);
+        i = 0;
+        loop(3,
+          p = 0;
+          loop(g_panels,
+            cal_landmark(k, i, p) ? (
+              gfx_r = 0.96; gfx_g = 0.96; gfx_b = 0.96; gfx_a = emphasis ? 1 : 0.8;
+              gfx_circle(g_cal_mark_x, g_cal_mark_y, emphasis ? 4 : 3, 0, 1);
+              gfx_setfont(1, "Arial", 13);
+              gfx_x = min(g_plot_x + g_plot_w - 12, g_cal_mark_x + 6);
+              gfx_y = max(ev_panel_y(p), g_cal_mark_y - 16);
+              gfx_drawstr(i == 0 ? "O" : i == 1 ? "P" : "Q");
+            );
+            p += 1;
+          );
+          i += 1;
+        );
+      );
+      k += 1;
+    );
+    gfx_a = 1;
+    gfx_setfont(1, "Arial", FONT_SIZE);
+  );
+  0;
+);
+
+// Content only: the shared tooltip renderer owns dwell, fitting and placement.
+function timing_hover_content(k, kind) local(m, value, metric) (
+  #help_current = "";
+  kind >= 0 ? (
+    metric = kind == 2 ? 2 : kind;
+    #help_title = kind == 0 ? "Audio onset (O)" : kind == 1 ? "Early peak (P)" : "Response end / quiet (Q)";
+    #help_body = kind == 0 ? "O is onset, not zero: the first sample reaching the detection threshold after a quiet lead-in." :
+      kind == 1 ? "The highest stereo-linked sample in the initial peak-search window, not necessarily the peak of the full gesture." :
+      "Q is the start of confirmed sub-threshold quiet. It is the detected response end, not digital zero or a MIDI note-off.";
+    value = cal_metric(k, metric); timing_format_value(value, metric); timing_metric_reference(k, metric);
+    kind == 2 ? sprintf(#help_current, "Response span: %s", #timing_value) :
+      sprintf(#help_current, "%s · %s %d", #timing_value, cal_snap_field(k, 22) ? "Gesture" : "Note", k + 1);
+    strcat(#help_body, " "); strcat(#help_body, #timing_reference);
+    sprintf(#timing_line, ". Project time: %.3f s.", cal_snap_field(k, kind == 0 ? 5 : kind == 1 ? 6 : 7));
+    strcat(#help_body, #timing_line);
+    kind == 2 ? (
+      value = cal_metric(k, 3); timing_format_value(value, 3); timing_metric_reference(k, 3);
+      sprintf(#timing_line, " | Final tail: %s", #timing_value); strcat(#help_current, #timing_line);
+      value < 0 ? ( strcat(#help_body, " "); strcat(#help_body, #timing_reference); strcat(#help_body, "."); );
+      sprintf(#timing_line, " Detection threshold: %.0f dBFS; quiet confirmation: %.0f ms.", g_cal_db, g_cal_hold_ms);
+      strcat(#help_body, #timing_line);
+      strcat(#help_body, " If below the display Floor, Q is drawn at the bottom edge; its timing is unchanged.");
+    );
+  ) : (
+    sprintf(#help_title, "%s %d · %d note%s", cal_snap_field(k, 22) ? "Gesture" : "Note", k + 1,
+            cal_snap_field(k, 20), cal_snap_field(k, 20) == 1 ? "" : "s");
+    #help_body = "Hover O/P/Q for landmark definitions. Click to pin; otherwise the timing row follows your pointer.";
+    strcpy(#help_current, #help_title);
+    cal_snap_field(k, 10) & CAL_BAD ? (
+      timing_state(k); #help_current = "Timing unavailable";
+      sprintf(#timing_line, "\n%s\n%s", #timing_state, #timing_hint); strcat(#help_body, #timing_line);
+    ) : (
+      m = 0;
+      loop(4,
+        timing_metric_name(m); timing_format_value(cal_metric(k, m), m); timing_metric_reference(k, m);
+        sprintf(#timing_line, "\n%s: %s", #timing_name, #timing_value);
+        strcat(#help_body, #timing_line); m += 1;
+      );
+    );
+  );
+  cal_snap_field(k, 22) ? (
+    kind == 0 ? strcat(#help_body, " Internal legato transitions are not measured.") :
+    kind == 1 ? strcat(#help_body, " Later notes can contribute to this peak.") :
+    kind == 2 ? strcat(#help_body, " Tail references final key release, not pedal-up.") :
+    strcat(#help_body, " Onset references first note-on; tail references final key release. Internal legato transitions are not measured.");
+  );
+  kind == 0 ? #help_compact = "O is audio onset after first note-on, not zero: the first sample reaching threshold after a quiet lead-in." :
+  kind == 1 ? sprintf(#help_compact, "P: highest linked sample within the first %.0f ms after first note-on. Later notes may contribute; not the full-phrase maximum.", g_cal_peak_ms) :
+  kind == 2 ? sprintf(#help_compact, "Q: quiet below %.0f dBFS for %.0f ms, not zero. Span is onset to quiet; tail is final key release to quiet.", g_cal_db, g_cal_hold_ms) :
+    strcpy(#help_compact, #help_body);
+  // Samples are alternate single readings, not a multi-line live-text reserve.
+  strcpy(#help_samples, #help_current);
+  0;
+);
+
+function timing_status_content(field) local(k, m, mode) (
+  k = g_cal_selected; mode = g_cal_count > 0 ? g_cal_mode : slider19;
+  #help_compact = "";
+  field == 0 ? (
+    #help_title = "MIDI→audio response timing";
+    sprintf(#help_current, "%s · %s", #context_track, mode ? "Phrase / Gesture" : "Note");
+    #help_body = "Audio-response measurements referenced to received MIDI at this effect, not MIDI-only statistics, internal legato transitions or host PDC.";
+    strcat(#help_body, " Right-click the plot to choose Unit: Note or Unit: Phrase / Gesture; switching unit starts a new batch.");
+    strcat(#help_body, " The optional bloomscope_track_context.lua Main action supplies only the track name. Restart it after recompilation.");
+  ) : field == 7 ? (
+    #help_title = "Timing Details"; #help_current = "Click to open a temporary popup";
+    #help_body = "Response shows all four values with temporal references. Batch & detection shows medians, ranges, eligible counts and detection settings.";
+    strcat(#help_body, " Close with Esc, Close or an outside click. Scroll inside the popup in shorter windows; the plot keeps its full width.");
+  ) : field == 6 ? (
+    #help_title = "Response timing status"; strcpy(#help_current, #cal_row_message);
+    #help_body = "No timing values are invented when a response is incomplete or excluded.";
+    g_cal_row_data && (cal_snap_field(k, 10) & CAL_BAD) ? (
+      timing_state(k); strcat(#help_body, " "); strcat(#help_body, #timing_hint);
+      strcat(#help_body, ". Other gestures can still have valid values.");
+    ) : strcat(#help_body, " Play after a quiet lead-in; reset or changed settings wait for the next audio block.");
+  ) : k >= 0 && k < g_cal_count ? (
+    field == 1 || field == 8 ? (
+      timing_hover_content(k, -1);
+      field == 1 ? strcat(#help_body, g_cal_pinned ? " Click the gesture label to unpin and follow the view." : " Click the gesture label to pin.") : (
+        #help_title = "Additional timing values"; strcat(#help_body, " Click +more for all values in the Response popup.");
+      );
+    ) : (
+      m = field - 2; timing_metric_name(m); strcpy(#help_title, #timing_name);
+      timing_format_value(cal_metric(k, m), m); timing_metric_reference(k, m);
+      sprintf(#help_current, "%s · %s %d", #timing_value, mode ? "Gesture" : "Note", k + 1);
+      m == 0 ? #help_body = "Received note-on to the first sample reaching threshold after a quiet lead-in. O on the plot means onset, not zero." :
+      m == 1 ? #help_body = "Received note-on to the highest linked sample in the bounded initial search window. This need not be the full-gesture maximum; later notes may contribute." :
+      m == 2 ? #help_body = "Audio onset to confirmed response end; aggregate gestures include any internal quiet gaps in this span." :
+      #help_body = "Eligible post-release audio: final matched note-off to confirmed quiet. The reference is key release, not pedal-up; a missing tail is not zero.";
+      strcat(#help_body, " "); strcat(#help_body, #timing_reference); strcat(#help_body, ".");
+    );
+  );
+  strlen(#help_compact) == 0 ? strcpy(#help_compact, #help_body);
+  strcpy(#help_samples, #help_current);
+  0;
+);

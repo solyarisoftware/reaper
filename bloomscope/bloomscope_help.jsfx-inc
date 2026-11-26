@@ -21,12 +21,15 @@ g_status_hover_bottom = 0;
 // Native context menu: guide and MIDI display choices without more bar cells.
 function help_guide_menu(ready) local(right, choice) (
   right = mouse_cap & 2;
-  right && !help_prev_right && ready && cbm_open() == 0 &&
-  mouse_x >= g_plot_x && mouse_x <= g_plot_x + g_plot_w + (g_velocity_active ? VELOCITY_RIGHT : 0) &&
+  right && !help_prev_right && ready && !g_cal_details && !g_cal_modal_block && cbm_open() == 0 &&
+  mouse_x >= g_plot_x && mouse_x < gfx_w &&
   mouse_y >= g_plot_y && mouse_y < g_midi_y + g_midi_h ? (
-    sprintf(#help_guide_menu, "%sGuides: Off|%sGuides: Plot only|%sGuides: Linked to MIDI|%sMIDI: Timing|%sMIDI: Velocity gate|Reload colors",
+    sprintf(#help_guide_menu,
+            "%sGuides: Off|%sGuides: Plot only|%sGuides: Linked to MIDI|%sMIDI: Timing|%sMIDI: Velocity gate|Reload colors|%sMIDI-to-audio timing|Reset calibration|"
+            "%sUnit: Note|%sUnit: Phrase / Gesture",
             slider10 == 0 ? "!" : "", slider10 == 1 ? "!" : "", slider10 == 2 ? "!" : "",
-            slider12 == 0 ? "!" : "", slider12 == 1 ? "!" : "");
+            slider12 == 0 ? "!" : "", slider12 == 1 ? "!" : "", slider13 ? "!" : "",
+            slider19 == 0 ? "!" : "", slider19 == 1 ? "!" : "");
     gfx_x = mouse_x; gfx_y = mouse_y;
     choice = gfx_showmenu(#help_guide_menu);
     choice > 0 && choice <= 3 ? (
@@ -35,7 +38,13 @@ function help_guide_menu(ready) local(right, choice) (
     ) : choice >= 4 && choice <= 5 ? (
       slider12 = choice - 4;
       sliderchange(slider12);
-    ) : choice == 6 ? palette_load();
+    ) : choice == 6 ? palette_load() : choice == 7 ? (
+      slider13 = 1 - slider13; sliderchange(slider13);
+    ) : choice == 8 ? (
+      slider17 = 1; sliderchange(slider17);
+    ) : choice == 9 || choice == 10 ? (
+      slider19 = choice - 9; sliderchange(slider19);
+    );
   );
   help_prev_right = right;
   0;
@@ -164,13 +173,22 @@ function draw_context_help(ready) local(hit, now, ax, ay, ab, k) (
   tip_visible = 0;
   #help_identity = "";
   #help_compact = "";
-  ready && cbm_open() == 0 && (mouse_cap & 3) == 0 &&
+  #help_samples = "MIDI channel 16 | unmatched note-off\nMIDI channel 16 | velocity 127\nAcquiring while transport plays";
+  ready && !g_cal_details && !g_cal_modal_block && cbm_open() == 0 && (mouse_cap & 3) == 0 &&
   mouse_x >= 0 && mouse_x < gfx_w && mouse_y >= 0 && mouse_y < gfx_h ? (
     hit = cbm_hit_test(mouse_x, mouse_y);
     hit > 0 ? (
       sprintf(#help_identity, "control:%d", hit);
       help_control_content(hit);
       ax = mouse_x; ay = CTRL_BAR_TOP; ab = CTRL_BAR_TOP + CTRL_BAR_HEIGHT;
+    ) : slider13 && g_cal_row_hover >= 0 ? (
+      sprintf(#help_identity, "timing-row:%d:%d:%d", g_cal_epoch, g_cal_selected, g_cal_row_hover);
+      timing_status_content(g_cal_row_hover);
+      ax = g_cal_row_hover_x; ay = g_cal_row_y - 2; ab = g_cal_row_y + 20;
+    ) : g_cal_marker >= 0 ? (
+      sprintf(#help_identity, "landmark:%d:%d:%d", g_cal_epoch, g_cal_marker, g_cal_marker_kind);
+      timing_hover_content(g_cal_marker, g_cal_marker_kind);
+      ax = g_cal_hover_x; ay = g_cal_hover_y - 6; ab = g_cal_hover_y + 6;
     ) : g_note_hover > 0 ? (
       k = g_note_hover - 1;
       sprintf(#help_identity, "note:%d:%.9f:%d:%d", k, note_field(k, 0), note_field(k, 2), note_field(k, 3));
@@ -185,7 +203,7 @@ function draw_context_help(ready) local(hit, now, ax, ay, ab, k) (
       strcat(#help_body, " Peak and RMS measure the combined audio at this FX position, before the track fader. This is not LUFS. The MIDI velocity axis is independent.");
       #help_compact = "Audio level in dBFS: 0 at top, selected Floor at bottom. Peak/RMS measure combined pre-fader audio, not MIDI velocity or LUFS.";
       ax = mouse_x; ay = mouse_y - 4; ab = mouse_y + 4;
-    ) : g_velocity_active && g_panels_fit && mouse_x >= g_plot_x + g_plot_w - 1 &&
+    ) : g_velocity_active && g_panels_fit && mouse_x >= g_plot_x + g_plot_w - 1 && mouse_x < g_content_right &&
          mouse_y >= g_plot_y && mouse_y <= g_time_y + TIME_AXIS_HEIGHT ? (
       #help_identity = "velocity-axis";
       #help_title = "MIDI velocity: independent scale";
@@ -193,6 +211,10 @@ function draw_context_help(ready) local(hit, now, ax, ay, ab, k) (
       #help_body = "The right axis is MIDI velocity, not dBFS. Equal screen heights do not imply equivalent values. Each gate keeps its note-on velocity; chord velocities are not summed.";
       strcat(#help_body, " A received note-off ends the gate, not necessarily the sound. Guides: Off hides the overlay; Plot only omits strip connectors; Linked to MIDI connects to note rows.");
       #help_compact = "Independent MIDI scale: 0 at baseline, 127 at top. Each plateau is a note-on velocity until note-off, not predicted audio level or sound duration.";
+      ax = mouse_x; ay = mouse_y - 4; ab = mouse_y + 4;
+    ) : g_cal_hover >= 0 && mouse_x < g_content_right && g_note_hover == 0 ? (
+      sprintf(#help_identity, "response:%d:%d", g_cal_epoch, g_cal_hover);
+      timing_hover_content(g_cal_hover, -1);
       ax = mouse_x; ay = mouse_y - 4; ab = mouse_y + 4;
     ) : g_status_hover > 0 ? (
       sprintf(#help_identity, "status:%d", g_status_hover);
@@ -209,7 +231,7 @@ function draw_context_help(ready) local(hit, now, ax, ay, ab, k) (
     // Same subject in full/compact variants: never replace a definition by a value.
     tip_draw(ax, ay, ab, #help_title, #help_body,
              strlen(#help_compact) ? #help_compact : #help_body, #help_current,
-             "MIDI channel 16 | unmatched note-off\nMIDI channel 16 | velocity 127\nAcquiring while transport plays");
+             #help_samples);
   );
   0;
 );

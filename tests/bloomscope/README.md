@@ -110,6 +110,77 @@ stress, all velocity/guide/view combinations, native Reload colors without a
 history reset, malformed native file cases and the performance matrix still
 need dedicated host checks. Full recompiles during review reset history.
 
+## 0.1.6 calibration prototype checks — 2026-11-26
+
+`build_calibration_host_probe.py <external-output.jsfx>` embeds the actual
+calibration engine and statistics function, substituting only read-only host
+rate/state/block variables. Its separate namespace is
+`BloomScope_Calibration_Probe_v1`; completion magic 9166 and assertion/failure
+counts use cells 0/1/2; failing assertion numbers start at cell 32. Run it only
+as an explicitly disposable FX, not as part of the installed package.
+
+On Windows / REAPER 7.86, the extended native synthetic probe completed **119
+assertions with zero failures**. Cases cover a short response quiet before off, a long
+post-off tail, audio beginning after off, overlapping gates, an interrupted
+trial, two-trial batches with known medians, analysis-queue overflow and a quiet
+short response with coincident off/next-on. A waveform zero crossing exactly at
+off does not invalidate a real tail. One-sample zeros do not pass quiet
+confirmation, and opposite-polarity stereo channels do not cancel. Gesture cases
+cover overlapping gates as one trial, final matched release despite stray offs,
+new isolated trials after final quiet, internal confirmed quiet episodes,
+latest-note response waiting/timeout, final-off waveform zero and unit-switch
+batch reset. A confirmed internal quiet interval must remain detectable while
+waiting for a newly joined note's response; it labels the gesture as multiple
+episodes without rejecting aggregate measurements. Exclusion diagnostics distinguish
+held gates, newly overlapping notes and lost analysis events.
+These execute native EEL2 from a deterministic GUI driver: they do not prove
+real callback ordering, PDC reference accuracy, performance or a library's delay.
+
+The earlier sidebar build compiled and rendered, and the optional context action
+supplied the real track name. That sidebar build rendered with a black panel,
+enlarged text and a live name/token/nonce handshake in a 1442 x 868
+client window, while stopped with the master muted. This empty-batch visual
+check does not establish dense-result layout or real-instrument gesture timing.
+Non-isolated phrase playback was not reported as clean per-note latency. Probe
+tracks were removed and temporary generated sources retained outside the repository. The prototype's dense/short layout,
+full selection/reset/freeze matrix, real isolated-library calibration and
+long-session capacity behavior still need dedicated host acceptance.
+
+## Timing UI simplification probe
+
+`build_timing_host_probe.py <external-output.jsfx>` flattens the actual package
+initialization/includes into a standalone GUI fixture, omitting real DSP callback
+pipelines. Mouse inputs and viewport dimensions are rebound for deterministic
+hit/fit tests. It uses `BloomScope_Timing_Probe_v1`; cells 0/1/2 contain magic
+9226, assertions and failures, with failing assertion indices at cell 32.
+Cell 8 selects an excluded final trial; cell 9 opens the popup (0 closed,
+1 Batch, 2 Response); cell 10 forces an early-peak hover. Cells 100–104 expose
+tooltip visibility, identity length, dwell, marker and buttons; 105–111 expose
+painted row fields, overflow, plot width, row positions and popup/tab state.
+
+On Windows / REAPER 7.86, the actual-source fixture completed **55 assertions
+with zero failures**: segment-safe binary trial lookup, all visible landmarks
+without clicking, O/P/Q and status-field rendered tooltips, optional pin/unpin,
+hover retention when moving to the status row, full-width layout with 26-pixel
+row reservation, compact/overflow field fitting at native font metrics, popup
+edge handling, Esc/Close/outside dismissal, no click/wheel replay through modal
+controls, scroll/tab reset, Q clamping above its actual threshold, formatting,
+missing-quiet explanation and rejected-frame clearing. Live tooltip readings stay
+single paragraphs: the shared renderer treats newline-separated samples as
+alternate readings, not a multi-line reserve. The probe checks actual tooltip
+visibility so a correct string that is never painted is not a passing result.
+
+A 1200 x 731 native client snapshot showed three simultaneous O/P/Q sets,
+grouped MIDI highlighting and the audio status row above the new MIDI-to-audio
+row, with all four timing values, Pinned identity and Details. The Stereo plot
+width was 1142 pixels, with no sidebar. A second snapshot showed the centered,
+opaque Details popup over the unchanged full-width plot, with batch values and
+detection settings and no overlapping rows. Native geometry checks also bind
+640 x 360 and 360 x 360 viewports; these are not screenshots of resized host
+windows. This is synthetic UI evidence, not a measured instrument response or a
+dense-session performance claim. Generated probes and screenshots stay outside
+Git/ReaPack.
+
 ## Host acceptance still needed
 
 Source assertions, Python models and Lua stubs do not compile JSFX or prove host

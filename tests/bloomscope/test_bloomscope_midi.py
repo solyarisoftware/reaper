@@ -635,7 +635,8 @@ class BloomScopeMidiTests(unittest.TestCase):
         self.assertIn("atomic_get(midi_revision) != rev ? ok = 0", midi)
         self.assertLess(main.index("frame_ok = snapshot_capture()"), main.index("frame_ok = snapshot_midi()"))
         self.assertIn("atomic_get(cap_lifecycle_epoch) != frame_epoch ? frame_ok = 0", main)
-        self.assertIn("MEM_CAPTURE_BASE = MEM_MIDI_END", main)
+        self.assertIn("cal_init(MEM_MIDI_END)", main)
+        self.assertIn("MEM_CAPTURE_BASE = MEM_CAL_END", main)
 
     def test_source_shared_strip_guides_labels_and_audio_space(self):
         main = (SRC / "bloomscope.jsfx").read_text()

@@ -26,7 +26,8 @@ def check(package=PACKAGE, index_path=ROOT / "index.xml", blob_loader=git_blob):
     main = (package / "bloomscope.jsfx").read_text()
     version = re.search(r"^// @version (\S+)$", main, re.MULTILINE).group(1)
     expected = set(re.findall(r"^import (\S+)$", main, re.MULTILINE))
-    expected.update(("bloomscope.jsfx", "bloomscope_loop_companion.lua"))
+    expected.add("bloomscope.jsfx")
+    expected.update(re.findall(r"^//   \[script main=main\] (\S+)$", main, re.MULTILINE))
     root = ET.parse(index_path).getroot()
     item = root.find("./category[@name='bloomscope']/reapack[@name='bloomscope.jsfx']")
     release = item.find(f"./version[@name='{version}']") if item is not None else None

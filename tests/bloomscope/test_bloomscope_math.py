@@ -832,7 +832,7 @@ def test_shared_time_axis_and_bounded_historical_beat_grid():
     layout = (src / "bloomscope_layout.jsfx-inc").read_text()
     plot = (src / "bloomscope_plot.jsfx-inc").read_text()
     assert "draw_time_axis();" in main
-    assert "STATUS_TEXT_MARGIN - TIME_AXIS_HEIGHT" in layout
+    assert "STATUS_TEXT_MARGIN - (slider13 ? TIMING_STATUS_HEIGHT : 0) - TIME_AXIS_HEIGHT" in layout
     assert 'sprintf(#ev_lbl, "%.0f s", tick)' in plot
     assert "step_s = ev_tick_step();" in plot
     assert "beat_dur = 60 / cap_tempo" not in plot

@@ -16,7 +16,8 @@ class IndexedReleaseTests(unittest.TestCase):
         main = (PACKAGE / "bloomscope.jsfx").read_text()
         version = re.search(r"^// @version (\S+)$", main, re.MULTILINE).group(1)
         names = re.findall(r"^import (\S+)$", main, re.MULTILINE)
-        names += ["bloomscope.jsfx", "bloomscope_loop_companion.lua"]
+        names += ["bloomscope.jsfx"]
+        names += re.findall(r"^//   \[script main=main\] (\S+)$", main, re.MULTILINE)
         root = ET.Element("index")
         category = ET.SubElement(root, "category", name="bloomscope")
         item = ET.SubElement(category, "reapack", name="bloomscope.jsfx")
