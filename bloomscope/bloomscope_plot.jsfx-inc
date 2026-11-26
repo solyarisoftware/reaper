@@ -774,8 +774,22 @@ function draw_plot() local(
  * The wide form is dropped for a shorter one before it is allowed to overlap
  * anything.
  */
-function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width) (
-  gfx_setfont(1, "Arial", 12);
+// Cache only the hovered, actually painted status field. No measurement work.
+function status_hover_span(id, text, x) local(w, h, gap, gh) (
+  gfx_measurestr(text, w, h);
+  mouse_x >= x && mouse_x < x + w &&
+  mouse_y >= g_status_y && mouse_y < g_status_y + h ? (
+    g_status_hover = id;
+    g_status_hover_bottom = g_status_y + h;
+    strcpy(#status_hover_current, text);
+  );
+  gfx_measurestr("   ", gap, gh);
+  x + w + gap;
+);
+
+function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width, hx) (
+  g_status_hover = 0;
+  gfx_setfont(1, "Arial", 14);
   cap_ready == 0 ? (
     gfx_r = 1; gfx_g = 0.45; gfx_b = 0.35; gfx_a = 1;
     gfx_x = g_plot_x; gfx_y = g_status_y;
@@ -783,25 +797,24 @@ function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width) (
   ) : (
 
   g_view == VIEW_STEREO ? (
-    sprintf(#ev_stat, "now %.1f dB   rms %.1f dB   hold %.1f dB   %d s",
-            g_now_peak_db, g_now_rms_db, g_hold_db, floor(slider2));
-    sprintf(#ev_stat_alt, "now %.1f dB   %d s", g_now_peak_db, floor(slider2));
+    sprintf(#ev_now, "now %.1f dB", g_now_peak_db);
+    sprintf(#ev_rms, "rms %.1f dB", g_now_rms_db);
+    sprintf(#ev_hold, "hold %.1f dB", g_hold_db);
   ) : (
-    sprintf(#ev_stat,
-            "now L %.1f / R %.1f dB   rms L %.1f / R %.1f dB   hold L %.1f / R %.1f dB   %d s",
-            g_now_l_db, g_now_r_db, g_now_lrms_db, g_now_rrms_db,
-            g_hold_l_db, g_hold_r_db, floor(slider2));
-    sprintf(#ev_stat_alt, "now L %.1f / R %.1f dB   %d s", g_now_l_db, g_now_r_db,
-            floor(slider2));
+    sprintf(#ev_now, "now L %.1f / R %.1f dB", g_now_l_db, g_now_r_db);
+    sprintf(#ev_rms, "rms L %.1f / R %.1f dB", g_now_lrms_db, g_now_rrms_db);
+    sprintf(#ev_hold, "hold L %.1f / R %.1f dB", g_hold_l_db, g_hold_r_db);
   );
+  sprintf(#ev_window, "%d s", floor(slider2));
+  sprintf(#ev_stat, "%s   %s   %s   %s", #ev_now, #ev_rms, #ev_hold, #ev_window);
+  sprintf(#ev_stat_alt, "%s   %s", #ev_now, #ev_window);
   // Reserve the transport state and measurement position before choosing
   // the verbose readings; omit optional fields rather than draw past the edge.
-  slider1 ? ( #ev_state = "FROZEN"; ) : (
-    loop_status == 1 ? ( #ev_state = "live | loop ready"; ) :
-    loop_status == 3 ? ( #ev_state = "live | loop too short"; ) :
-    loop_status == 4 ? ( #ev_state = "live | loop queue capped"; ) :
-                       ( #ev_state = "live | loop unavailable"; );
-  );
+  slider1 ? ( #ev_state = "FROZEN"; ) : ( #ev_state = "live"; );
+  // No routine helper connectivity status. Warn only about known capture risks.
+  loop_overflows > 0 ? strcat(#ev_state, " | Capture incomplete") :
+  !slider1 && play_state == 1 && loop_status == 3 ?
+    strcat(#ev_state, " | Repeat range too short");
   snap_n == 0 ? ( #ev_position = "no audio yet"; ) : ( #ev_position = "pre-fader"; );
   gfx_measurestr(#ev_state, tw, th);
   avail = tw + 14;
@@ -824,14 +837,23 @@ function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width) (
   gfx_x = g_plot_x;
   gfx_y = g_status_y;
   fit ? ( gfx_drawstr(#ev_stat); ) : ( gfx_drawstr(#ev_stat_alt); );
+  hx = status_hover_span(1, #ev_now, g_plot_x);
+  fit ? (
+    hx = status_hover_span(2, #ev_rms, hx);
+    hx = status_hover_span(3, #ev_hold, hx);
+  );
+  status_hover_span(4, #ev_window, hx);
   x = g_plot_x + tw + 14;
 
   gfx_measurestr(#ev_state, tw, th);
   x + tw <= g_plot_x + g_plot_w ? (
     gfx_r = 0.55; gfx_g = 0.56; gfx_b = 0.60; gfx_a = 1;
-    slider1 ? ( gfx_r = 0.95; gfx_g = 0.72; gfx_b = 0.30; );
+    slider1 || loop_overflows > 0 || (play_state == 1 && loop_status == 3) ? (
+      gfx_r = 0.95; gfx_g = 0.72; gfx_b = 0.30;
+    );
     gfx_x = x; gfx_y = g_status_y;
     gfx_drawstr(#ev_state);
+    status_hover_span(5, #ev_state, x);
     x += tw + 14;
   );
 
@@ -840,6 +862,7 @@ function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width) (
     gfx_r = 0.42; gfx_g = 0.43; gfx_b = 0.47; gfx_a = 1;
     gfx_x = x; gfx_y = g_status_y;
     gfx_drawstr(#ev_position);
+    status_hover_span(6, #ev_position, x);
     x += tw + 14;
   );
 
@@ -848,6 +871,7 @@ function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width) (
     x + tw <= g_plot_x + g_plot_w ? (
       gfx_x = x; gfx_y = g_status_y;
       gfx_drawstr(#ev_flag);
+      status_hover_span(7, #ev_flag, x);
     );
   );
 

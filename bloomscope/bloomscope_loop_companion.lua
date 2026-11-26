@@ -1,6 +1,7 @@
 -- @noindex
 -- Installed and registered by the BloomScope JSFX package, not a separate package.
--- BloomScope loop companion: explicit, one project and one FX instance.
+-- BloomScope Repeat sync helper: explicit, one project and one FX instance.
+-- The installed filename stays unchanged for existing action registrations.
 -- Start with exactly one selected track containing exactly one BloomScope.
 -- No startup hook. Re-launching this action stops it, without a dialog.
 reaper.set_action_options(1)

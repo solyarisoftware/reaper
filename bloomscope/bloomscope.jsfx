@@ -1,7 +1,7 @@
 desc:BloomScope
 // @description BloomScope
 // @author Giorgio Robino
-// @version 0.1.3
+// @version 0.1.4
 // @about
 //   See how your instrument's sound unfolds in relation to MIDI notes.
 //
@@ -26,7 +26,7 @@ desc:BloomScope
 //   on the instrument's MIDI-output settings.
 //
 //   Standalone capture has a known first-note timing defect at intra-block loop
-//   wraps. The included optional Main action supplies instance-bound loop context;
+//   wraps. The optional Repeat sync helper Main action supplies loop context;
 //   run it explicitly on one selected track containing one BloomScope. Restart it
 //   after recompilation. It supports top-level normal-track FX only, unit playrate
 //   and loops longer than one audio block. It does not repair earlier history.
@@ -44,6 +44,7 @@ desc:BloomScope
 //
 //   Optional bus-0 MIDI notes appear below all three audio views, with shared
 //   note-on/off guides, readable pitch labels and channel/velocity tooltips.
+//   Hover visible status fields for level, capture and Repeat-warning definitions.
 //   Full/Levels/Off grids and contextual control help are available. Received MIDI passes
 //   unchanged. No CC lanes or per-note metrics. Not a loudness meter or an
 //   oscilloscope: no K-weighting, no LUFS, no waveform.
@@ -64,7 +65,8 @@ desc:BloomScope
 //   bloomscope_help.jsfx-inc
 //   [script main=main] bloomscope_loop_companion.lua
 // @changelog
-//   Initial public ALPHA: stereo Peak/RMS envelope history with optional MIDI note references and an explicit loop companion.
+//   Larger status text and contextual tooltips explain captured readings.
+//   Show actionable Repeat/capture warnings instead of routine helper connectivity.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 

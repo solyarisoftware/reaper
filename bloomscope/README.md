@@ -89,21 +89,38 @@ a third measurement or a difference band. Equal envelopes do not prove phase ide
 Hidden parameters remain available under REAPER's **Param** menu, including reset
 on play and MIDI guides. Right-click the plot/strip for **Off / Plot only / Linked
 to MIDI** guides. Note-on heads point up in red; note-off heads point down in orange.
-Hover a control or note bar for help. Pitch labels use MIDI 60 = C4, independently
-of REAPER's octave-display preference. Velocity is received event data, not a dBFS prediction.
+Hover a control, note bar or visible status field for help after a short dwell.
+Status `now` is the newest captured hop's Peak; `rms` is that hop's RMS before
+plot smoothing; `hold` is the maximum Peak in the visible window. All levels are
+dBFS. Freeze holds these captured readings. `L-R` is the latest L Peak minus R
+Peak, not a window-average balance or phase measurement. Narrow windows omit
+optional fields rather than overlap them.
 
-## Optional loop companion
+Pitch labels use MIDI 60 = C4, independently of REAPER's octave-display preference.
+Velocity is received event data, not a dBFS prediction.
+
+## Optional Repeat sync helper
 
 Standalone capture has a known limitation: a note-on arriving at an intra-block
 loop wrap can be assigned to the preceding iteration, leaving an unmatched note-off.
-For corrected loop context:
+The optional **Repeat sync helper** supplies boundary context, not musical loops,
+MIDI routing or audio processing. Its installed filename remains
+`bloomscope_loop_companion.lua` for compatibility. For corrected Repeat timing:
 
 1. Select exactly one normal track containing exactly one BloomScope instance.
 2. Run the included `bloomscope_loop_companion.lua` Main action once.
 3. Enable Repeat and set a loop range longer than one audio block.
 
-`loop ready` means the context, range and rate are valid. With Repeat off, the
-status is `loop unavailable` and ordinary capture continues. Re-running the same
+The status bar shows `live` or `FROZEN`, not routine helper connectivity.
+During playback, `Repeat range too short` warns that the helper cannot correct a
+range no longer than one audio block. `Capture incomplete` warns that the bounded
+Repeat-event queue overflowed; it remains visible, including in Freeze, until
+Clear resets it. Neither warning interrupts audio/MIDI passthrough. Hover the
+warning for its meaning and remedy.
+
+Without the helper, JSFX cannot reliably read the host's Repeat-enabled state,
+so absence of a warning does not guarantee corrected Repeat timing. Standalone
+capture retains the boundary limitation described above. Re-running the same
 action stops it. Restart it after recompiling the JSFX; recompilation clears history.
 
 The standalone limitation is tracked at https://github.com/solyarisoftware/reaper/issues/34.

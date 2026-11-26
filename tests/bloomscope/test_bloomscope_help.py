@@ -12,6 +12,7 @@ class HelpTests(unittest.TestCase):
         cls.notes = (SRC / "bloomscope_notes.jsfx-inc").read_text()
         cls.help = (SRC / "bloomscope_help.jsfx-inc").read_text()
         cls.renderer = (SRC / "bloomscope_tooltip.jsfx-inc").read_text()
+        cls.plot = (SRC / "bloomscope_plot.jsfx-inc").read_text()
 
     def test_packaged_modules_and_final_overlay(self):
         for filename in ("bloomscope_tooltip.jsfx-inc", "bloomscope_help.jsfx-inc"):
@@ -47,6 +48,44 @@ class HelpTests(unittest.TestCase):
         self.assertIn("mouse_x >= 0 && mouse_x < gfx_w", self.help)
         self.assertIn("mouse_y >= 0 && mouse_y < gfx_h", self.help)
         self.assertIn("tip_visible = 0", self.help)
+
+    def test_status_hover_uses_only_painted_fields(self):
+        status = self.plot.split("function draw_status()", 1)[1]
+        self.assertIn('gfx_setfont(1, "Arial", 14)', status)
+        self.assertIn("g_status_hover = 0", status)
+        self.assertIn("hx = status_hover_span(1, #ev_now, g_plot_x)", status)
+        self.assertIn("fit ? (\n    hx = status_hover_span(2, #ev_rms, hx);", status)
+        for field, text in ((3, "hold"), (4, "window"), (5, "state"),
+                            (6, "position"), (7, "flag")):
+            self.assertIn(f"status_hover_span({field}, #ev_{text},", status)
+        self.assertIn("mouse_x < x + w", self.plot)
+        self.assertIn("mouse_y < g_status_y + h", self.plot)
+        self.assertIn('strcpy(#status_hover_current, text)', self.plot)
+        self.assertIn('"status:%d", g_status_hover', self.help)
+        self.assertIn("help_status_content(g_status_hover)", self.help)
+
+    def test_status_help_definitions_and_no_recalculation(self):
+        content = self.help.split("function help_status_content", 1)[1].split(
+            "function draw_context_help", 1)[0]
+        for text in ("before display smoothing", "not a maximum retained since startup",
+                     "not time elapsed or loop length", "before the track fader",
+                     "does not establish identical waveforms or phase", "L Peak minus R Peak",
+                     "no longer than one audio block", "4096-event queue",
+                     "output MIDI is not dropped", "Repeat sync helper",
+                     "Clear resets this warning", "Increase the Repeat range"):
+            self.assertIn(text, content)
+        for forbidden in ("aggregate(", "snapshot_capture(", "plot_lpk(", "mem["):
+            self.assertNotIn(forbidden, content)
+
+    def test_status_warns_only_about_known_capture_risks(self):
+        status = self.plot.split("function draw_status()", 1)[1]
+        self.assertIn('slider1 ? ( #ev_state = "FROZEN"; ) : ( #ev_state = "live"; )', status)
+        self.assertIn('loop_overflows > 0 ? strcat(#ev_state, " | Capture incomplete")', status)
+        self.assertIn("!slider1 && play_state == 1 && loop_status == 3", status)
+        self.assertIn('strcat(#ev_state, " | Repeat range too short")', status)
+        for obsolete in ("loop ready", "loop unavailable", "loop queue capped", "loop too short"):
+            self.assertNotIn(obsolete, status)
+            self.assertNotIn(obsolete, self.help)
 
     def test_explanations_and_ccscope_renderer_safety(self):
         for text in ("not LUFS", "not a mono fold-down", "four lines", "two lines",

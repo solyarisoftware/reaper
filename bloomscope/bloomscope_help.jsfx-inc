@@ -1,7 +1,8 @@
 // BloomScope contextual help: host-owned content, hit testing and dwell.
 // Renderer: bloomscope_tooltip.jsfx-inc, copied byte-for-byte from CCScope
 // revision 2c2a7238ad6068ce9ae4824b45f37d820b3ab1e6. No mem[] allocation.
-// Reads only control geometry, sliders and the completed frame's note snapshot.
+// Reads control geometry, sliders, the completed frame's note snapshot and
+// status hover cache. Help never recalculates audio measurements.
 @init
 
 #help_title = "";
@@ -13,6 +14,9 @@ help_since = 0;
 help_last_x = -1000;
 help_last_y = -1000;
 help_prev_right = 0;
+g_status_hover = 0;
+g_status_hover_bottom = 0;
+#status_hover_current = "";
 
 // A native context menu keeps guide opt-in/out reachable without a ninth bar cell.
 function help_guide_menu(ready) local(right, choice) (
@@ -97,6 +101,59 @@ function help_note_content(k) (
   0;
 );
 
+function help_status_content(hit) (
+  strcpy(#help_current, #status_hover_current);
+  hit == 1 ? (
+    #help_title = "Latest Peak (dBFS)";
+    #help_body = "Peak of the newest captured 32-sample hop, not the maximum over history. Freeze holds this captured reading; stopped transport does not make it a live meter.";
+    strcat(#help_body, " Stereo uses the louder channel. Overlay and Split report L and R separately. 0 dBFS is the digital full-scale reference.");
+  ) : hit == 2 ? (
+    #help_title = "Latest RMS (dBFS)";
+    #help_body = "RMS of the newest captured 32-sample hop, before display smoothing. It measures signal power, not perceived loudness or LUFS. Freeze holds this reading.";
+    strcat(#help_body, " Stereo combines mean L/R power; Overlay and Split report channels separately. The smoothed plot can differ from this number.");
+  ) : hit == 3 ? (
+    #help_title = "Window Peak hold (dBFS)";
+    #help_body = "Highest captured Peak in the visible time window, not a maximum retained since startup. Changing the window can change this reading.";
+    strcat(#help_body, " Stereo uses the louder channel; other views report L and R separately.");
+  ) : hit == 4 ? (
+    #help_title = "Visible time window";
+    #help_body = "Duration of the displayed history in seconds, not time elapsed or loop length. Changing it does not clear capture; Peak hold follows the visible window.";
+  ) : hit == 5 ? (
+    #help_title = "Capture state";
+    slider1 ? (
+      #help_body = "Captured audio and MIDI history is frozen. Audio and MIDI still pass through unchanged.";
+    ) : (
+      #help_body = "Live means capture is not frozen. History is acquired only while transport plays, not while stopped, paused or recording. Audio and MIDI pass through unchanged.";
+    );
+    loop_overflows > 0 ? (
+      #help_title = "Capture incomplete";
+      strcat(#help_body, " The bounded 4096-event queue used at a Repeat boundary overflowed. Captured MIDI history may be incomplete; output MIDI is not dropped.");
+      strcat(#help_body, " Clear resets this warning but does not recover missing history. Reduce event density at the boundary before capturing again.");
+    ) : !slider1 && play_state == 1 && loop_status == 3 ? (
+      #help_title = "Repeat range too short";
+      strcat(#help_body, " The Repeat sync helper cannot correct audio/MIDI timing for ranges no longer than one audio block. Increase the Repeat range before capturing again.");
+      strcat(#help_body, " Audio and MIDI still pass; captured note timing at the Repeat boundary may be inaccurate.");
+    );
+  ) : hit == 6 ? (
+    #help_title = "Measurement position";
+    snap_n == 0 ? (
+      #help_body = "No captured audio points yet. Start playback with Freeze off. This is not an input-signal detector: captured silence also produces points.";
+    ) : (
+      #help_body = "Audio is measured at BloomScope's position in the FX chain, including preceding FX but before the track fader. Place it after the instrument.";
+      strcat(#help_body, " This is not necessarily the final track output or an isolated voice.");
+    );
+  ) : (
+    #help_title = "Left / Right envelope comparison";
+    g_window_differ == 0 ? (
+      #help_body = "The measured L/R envelopes match in the visible window. This does not establish identical waveforms or phase: opposite-phase audio can have equal envelopes.";
+    ) : (
+      #help_body = "L Peak minus R Peak at the newest captured hop, in dB. Positive means L is higher; negative means R is higher.";
+      strcat(#help_body, " This is not an average stereo balance over the window or a phase/correlation measurement.");
+    );
+  );
+  0;
+);
+
 function draw_context_help(ready) local(hit, now, ax, ay, ab, k) (
   tip_visible = 0;
   #help_identity = "";
@@ -112,6 +169,10 @@ function draw_context_help(ready) local(hit, now, ax, ay, ab, k) (
       sprintf(#help_identity, "note:%d:%.9f:%d:%d", k, note_field(k, 0), note_field(k, 2), note_field(k, 3));
       help_note_content(k);
       ax = mouse_x; ay = g_note_hover_top; ab = g_note_hover_bottom;
+    ) : g_status_hover > 0 ? (
+      sprintf(#help_identity, "status:%d", g_status_hover);
+      help_status_content(g_status_hover);
+      ax = mouse_x; ay = g_status_y; ab = g_status_hover_bottom;
     );
   );
   now = time_precise();
