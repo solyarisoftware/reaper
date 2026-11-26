@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="solyarisoftware reaper" commit="62de187004e8e63ec533fe1b58f216208136a7ae">
+<index version="1" name="solyarisoftware reaper" commit="9ce94d20897977530e79bee67dc31287e00a038f">
   <category name="bloomscope">
     <reapack name="bloomscope.jsfx" type="effect" desc="BloomScope">
       <metadata>
@@ -50,6 +50,25 @@ Show actionable Repeat/capture warnings instead of routine helper connectivity.]
         <source file="bloomscope_tooltip.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/d91e538461828f03cd74b50a7211fda63808a8b3/bloomscope/bloomscope_tooltip.jsfx-inc</source>
         <source file="bloomscope_help.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/d91e538461828f03cd74b50a7211fda63808a8b3/bloomscope/bloomscope_help.jsfx-inc</source>
         <source main="main" type="script" file="bloomscope_loop_companion.lua">https://github.com/solyarisoftware/reaper/raw/d91e538461828f03cd74b50a7211fda63808a8b3/bloomscope/bloomscope_loop_companion.lua</source>
+      </version>
+      <version name="0.1.5" author="Giorgio Robino" time="2026-11-26T13:41:55Z">
+        <changelog><![CDATA[Optional velocity gates add an independent 0–127 axis alongside audio (https://github.com/solyarisoftware/reaper/discussions/33).
+Use a configurable coral-red MIDI palette with history-preserving Reload colors.
+Align note-on heads with the MIDI note bar by shifting them down one pixel.
+Add dB/Vel axis legends and contextual scale help; keep the velocity axis neutral.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/9ce94d20897977530e79bee67dc31287e00a038f/bloomscope/bloomscope.jsfx</source>
+        <source file="bloomscope_midi.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/9ce94d20897977530e79bee67dc31287e00a038f/bloomscope/bloomscope_midi.jsfx-inc</source>
+        <source file="bloomscope_capture.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/9ce94d20897977530e79bee67dc31287e00a038f/bloomscope/bloomscope_capture.jsfx-inc</source>
+        <source file="bloomscope_loop.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/9ce94d20897977530e79bee67dc31287e00a038f/bloomscope/bloomscope_loop.jsfx-inc</source>
+        <source file="bloomscope_layout.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/9ce94d20897977530e79bee67dc31287e00a038f/bloomscope/bloomscope_layout.jsfx-inc</source>
+        <source file="bloomscope_notes.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/9ce94d20897977530e79bee67dc31287e00a038f/bloomscope/bloomscope_notes.jsfx-inc</source>
+        <source file="bloomscope_palette.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/9ce94d20897977530e79bee67dc31287e00a038f/bloomscope/bloomscope_palette.jsfx-inc</source>
+        <source file="bloomscope_velocity.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/9ce94d20897977530e79bee67dc31287e00a038f/bloomscope/bloomscope_velocity.jsfx-inc</source>
+        <source file="bloomscope_plot.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/9ce94d20897977530e79bee67dc31287e00a038f/bloomscope/bloomscope_plot.jsfx-inc</source>
+        <source file="bloomscope_controlbar.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/9ce94d20897977530e79bee67dc31287e00a038f/bloomscope/bloomscope_controlbar.jsfx-inc</source>
+        <source file="bloomscope_tooltip.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/9ce94d20897977530e79bee67dc31287e00a038f/bloomscope/bloomscope_tooltip.jsfx-inc</source>
+        <source file="bloomscope_help.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/9ce94d20897977530e79bee67dc31287e00a038f/bloomscope/bloomscope_help.jsfx-inc</source>
+        <source main="main" type="script" file="bloomscope_loop_companion.lua">https://github.com/solyarisoftware/reaper/raw/9ce94d20897977530e79bee67dc31287e00a038f/bloomscope/bloomscope_loop_companion.lua</source>
       </version>
     </reapack>
   </category>
