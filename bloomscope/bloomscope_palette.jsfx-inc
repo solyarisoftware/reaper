@@ -1,0 +1,72 @@
+// MIDI palette and bounded user-file parser. No capture/memory-map changes.
+// palette_load is called ONLY from @gfx: first GUI frame or Reload colors.
+// User override: JS Data/bloomscope/colors.txt, never installed by ReaPack.
+@init
+PALETTE_DEFAULT_MIDI = 0xFF6B6B;
+PALETTE_MAX_LINES = 64;
+PALETTE_MAX_LINE = 512;
+palette_loaded = 0;
+palette_midi_rgb = PALETTE_DEFAULT_MIDI;
+
+function palette_hex_digit(c) (
+  c >= 48 && c <= 57 ? c - 48 :
+  c >= 65 && c <= 70 ? c - 55 :
+  c >= 97 && c <= 102 ? c - 87 : -1;
+);
+
+// -2: irrelevant/comment; -1: invalid MIDI binding; otherwise packed RGB.
+function palette_parse_line(line) local(n, i, c, value, digit, valid, result) (
+  result = -2;
+  n = strlen(line);
+  n <= PALETTE_MAX_LINE ? (
+    #palette_clean = "";
+    i = 0;
+    loop(n,
+      c = str_getchar(line, i);
+      c != 32 && c != 9 && c != 10 && c != 13 ?
+        str_setchar(#palette_clean, strlen(#palette_clean), c);
+      i += 1;
+    );
+    strncmp(#palette_clean, "midi=", 5) == 0 ? (
+      result = -1;
+      strlen(#palette_clean) == 12 && str_getchar(#palette_clean, 5) == 35 ? (
+        value = 0; valid = 1; i = 6;
+        loop(6,
+          digit = palette_hex_digit(str_getchar(#palette_clean, i));
+          digit < 0 ? valid = 0 : value = value * 16 + digit;
+          i += 1;
+        );
+        valid ? result = value;
+      );
+    );
+  );
+  result;
+);
+
+function palette_load() local(handle, lines, parsed) (
+  palette_midi_rgb = PALETTE_DEFAULT_MIDI;
+  // Standard JSFX search: current effect, then JS Data. No shipped file shadows it.
+  handle = file_open("bloomscope/colors.txt");
+  handle >= 0 ? (
+    lines = 0;
+    while (file_avail(handle) > 0 && lines < PALETTE_MAX_LINES) (
+      #palette_line = "";
+      file_string(handle, #palette_line);
+      parsed = palette_parse_line(#palette_line);
+      parsed >= 0 ? palette_midi_rgb = parsed :
+      parsed == -1 ? palette_midi_rgb = PALETTE_DEFAULT_MIDI;
+      lines += 1;
+    );
+    file_close(handle);
+  );
+  palette_loaded = 1;
+  0;
+);
+
+function palette_midi(alpha) (
+  gfx_r = ((palette_midi_rgb >> 16) & 255) / 255;
+  gfx_g = ((palette_midi_rgb >> 8) & 255) / 255;
+  gfx_b = (palette_midi_rgb & 255) / 255;
+  gfx_a = alpha;
+  0;
+);

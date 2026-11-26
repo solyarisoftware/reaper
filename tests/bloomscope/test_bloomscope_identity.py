@@ -62,7 +62,7 @@ class IdentityTests(unittest.TestCase):
 
     def test_package_wiring_and_action_registration(self):
         self.assertEqual(check(), [])
-        self.assertEqual(len(list(PACKAGE.glob('*.jsfx*'))), 10)
+        self.assertEqual(len(list(PACKAGE.glob('*.jsfx*'))), 12)
         self.assertIn('-- @noindex\n', (PACKAGE / 'bloomscope_loop_companion.lua').read_text())
 
     def test_linter_rejects_a_missing_include_and_wrong_action_type(self):

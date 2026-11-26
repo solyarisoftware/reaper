@@ -19,7 +19,8 @@ A 38-second oboe example with audio: **Stereo → Overlay → Split → Freeze �
 https://github.com/user-attachments/assets/0031c808-6012-45c2-b7c6-9e57d8b8f72f
 
 The plot and soundtrack use the same rendered instrument output; the original
-MIDI supplies timing references.
+MIDI supplies timing references. This recording predates velocity gates and the
+configurable MIDI palette.
 
 ## One output, not one curve per note
 
@@ -43,11 +44,11 @@ https://github.com/solyarisoftware/reaper/raw/master/index.xml
 ```
 
 Install **BloomScope** from category `bloomscope`. The package installs the JSFX and
-its nine includes in `Effects/bloomscope/`, and registers the optional
+all its includes in `Effects/bloomscope/`, and registers the optional
 `bloomscope_loop_companion.lua` action in the Main Action List. Installing does not
 start the action. No MCP server, external Python runtime or startup hook is required.
 
-For manual installation, copy `bloomscope.jsfx` and all nine `bloomscope_*.jsfx-inc`
+For manual installation, copy `bloomscope.jsfx` and all `bloomscope_*.jsfx-inc`
 files into `Effects/bloomscope/` inside your REAPER resource directory. If desired,
 copy the Lua companion into `Scripts/bloomscope/` and load it with
 *Actions → Show action list → New action → Load ReaScript…* in the Main section.
@@ -88,10 +89,13 @@ a third measurement or a difference band. Equal envelopes do not prove phase ide
 
 Hidden parameters remain available under REAPER's **Param** menu, including reset
 on play and MIDI guides. Right-click the plot/strip for **Off / Plot only / Linked
-to MIDI** guides. All MIDI bars, pitch labels, guides and heads use neutral white,
-independent of channel. Note-on heads point up; note-off heads point down. Note-on
-guides are continuous and note-off guides are dashed, with lower opacity than heads.
-Hover a control, note bar or visible status field for help after a short dwell.
+to MIDI** guides. All MIDI bars, pitch labels, guides and heads use a dedicated
+coral-red colour, independent of channel. Note-on heads point up; note-off heads
+point down. Note-on guides are continuous and note-off guides are dashed, with
+lower opacity than heads.
+The bottom legends identify the vertical scales: **dB** on the left (dBFS),
+**Vel** on the right when velocity gates are visible. Hover either vertical axis,
+a control, a note bar or a visible status field for help after a short dwell.
 Status `now` is the newest captured hop's Peak; `rms` is that hop's RMS before
 plot smoothing; `hold` is the maximum Peak in the visible window. All levels are
 dBFS. Freeze holds these captured readings. `L-R` is the latest L Peak minus R
@@ -100,6 +104,71 @@ optional fields rather than overlap them.
 
 Pitch labels use MIDI 60 = C4, independently of REAPER's octave-display preference.
 Velocity is received event data, not a dBFS prediction.
+
+## Optional velocity gate
+
+Right-click the plot or MIDI strip and choose **MIDI: Velocity gate**. **MIDI:
+Timing** restores the original event guides; Timing is the default for existing
+presets. No additional control-bar cell is needed.
+
+With visible MIDI notes, a right-hand **Vel** axis runs from 0 at each audio
+panel's baseline to 127 at its top. It is independent of dBFS: equal screen
+heights do not imply equivalent values or a predictable instrument response.
+The audio scale and detectors are unchanged.
+
+Each note-on rises to its received velocity, followed by a horizontal plateau
+until the matching received note-off; the descent is dashed. Open gates extend
+to the captured instant without a false note-off. Window-clipped onsets do not
+invent a new rise. A note-off without a captured note-on retains its timing guide,
+without an invented velocity. Chord velocities are not summed; overlapping gates
+can coincide. The audio still represents the combined signal.
+
+**Guides: Linked to MIDI** adds faint connections to each note's strip, including
+across Stereo Split. Within each panel, stems below the velocity plateau are
+stronger. **Plot only** omits the strip connections; **Off** hides the gate overlay
+and right axis. The same gates are repeated on both Split panels. Note-strip
+bars, heads, labels and tooltips remain available in either display mode.
+
+The gate describes the MIDI event interval, not which voices remain audible.
+Sustain pedal and audio release may continue beyond note-off. Hover the right
+axis for a reminder. This overlay does not estimate audio pitch, alter velocity,
+measure individual voice levels or convert MIDI velocity to dBFS.
+
+## MIDI colour configuration
+
+MIDI bars, pitch labels, heads, timing guides, velocity gates and **Vel** ticks/labels
+share one colour, initially coral red (`#FF6B6B`). The vertical axis line retains
+the neutral plot-border colour; 0 and 127 have labels without outward ticks.
+Audio and grid colours are unchanged; general diagnostics retain their
+warning/readout colours. On/off
+shapes, dashed note-off lines and guide opacity still distinguish their roles.
+
+To customize it:
+
+1. Open REAPER's resource directory from the **Options** menu.
+2. Create the `Data/bloomscope/` folder if it does not exist.
+3. Create or edit `colors.txt` there as a plain UTF-8 text file:
+
+```ini
+# BloomScope user colors
+midi = #FF6B6B
+```
+
+The full location is `<resource>/Data/bloomscope/colors.txt`. For example, change
+`#FF6B6B` to `#80C8FF` to try light blue instead.
+
+Use exactly six hexadecimal digits after `#`; spaces, tabs and CRLF are accepted.
+Blank lines, full-line comments and unknown keys are ignored; inline comments
+after a colour value are not supported. Missing files or
+invalid MIDI values use the default. If repeated, the last MIDI binding wins.
+Parsing is bounded to 64 lines, with lines longer than 512 bytes ignored.
+
+This is shared user configuration, outside the installed effect sources. It is
+not shipped or overwritten by ReaPack, and it is not saved in a project/preset.
+Each instance reads it on its first GUI frame. After editing, right-click the
+plot/strip and choose **Reload colors** on each open instance to refresh it.
+Reload changes only the palette: no recompile, history reset or MIDI/audio edit.
+File I/O runs on the GUI path only, never per audio block or sample.
 
 ## Optional Repeat sync helper
 

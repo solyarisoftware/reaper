@@ -9,7 +9,7 @@
 // series.
 //
 // READS: gfx_w, gfx_h, slider3 (the floor, i.e. the bottom of the axis),
-// slider6 (the view).
+// slider6 (the view), slider12 (MIDI display), slider10 (guides), MIDI visibility.
 // WRITES: the g_* geometry globals and g_axis_*.
 //
 // The axis is deliberately one-sided: 0 dBFS is the TOP EDGE of every panel
@@ -30,6 +30,7 @@ BAR_FONT = FONT_SIZE - 3;
 
 PLOT_LEFT = 46;          // gutter: "-60" plus air, at FONT_SIZE 16 (Arial)
 PLOT_RIGHT = 12;
+VELOCITY_RIGHT = 54;     // independent right-axis ticks and label
 STATUS_TEXT_MARGIN = 24; // one line under the plot
 TIME_AXIS_HEIGHT = 17;   // one shared project-time label row
 MIDI_STRIP_HEADING = 18;
@@ -72,6 +73,7 @@ g_plot_y = 0;
 g_plot_w = 0;
 g_plot_h = 0;
 g_status_y = 0;
+g_velocity_active = 0;
 g_time_y = 0;
 g_midi_y = 0;
 g_midi_h = 0;
@@ -90,7 +92,8 @@ g_axis_floor_db = -60;
 function calculate_layout() local(top, bottom, w, h, short_notes, audio_min_h, rows) (
   top = CTRL_BAR_TOP + CTRL_BAR_HEIGHT + CTRL_BAR_GAP;
   bottom = gfx_h - STATUS_TEXT_MARGIN - TIME_AXIS_HEIGHT;
-  w = gfx_w - PLOT_LEFT - PLOT_RIGHT;
+  g_velocity_active = slider12 == 1 && slider10 > 0 && g_midi_visible > 0;
+  w = gfx_w - PLOT_LEFT - (g_velocity_active ? VELOCITY_RIGHT : PLOT_RIGHT);
   g_view = slider6 < 0 ? 0 : slider6 > 2 ? 2 : slider6;
   g_panels = g_view == VIEW_SPLIT ? 2 : 1;
   audio_min_h = g_panels * PANEL_MIN_H + (g_panels - 1) * PANEL_GAP;

@@ -87,6 +87,22 @@ class HelpTests(unittest.TestCase):
             self.assertNotIn(obsolete, status)
             self.assertNotIn(obsolete, self.help)
 
+    def test_axis_legends_and_hover_help_have_pointer_anchors_and_compact_prose(self):
+        time_axis = self.plot.split("function draw_time_axis()", 1)[1].split(
+            "function draw_beat_grid(", 1)[0]
+        self.assertIn('gfx_drawstr("dB")', time_axis)
+        self.assertIn("gfx_x = g_plot_x - tw - 6; gfx_y = g_time_y", time_axis)
+        for identity in ("audio-axis", "velocity-axis"):
+            self.assertIn(f'#help_identity = "{identity}"', self.help)
+        self.assertIn("mouse_x < g_plot_x", self.help)
+        self.assertIn("mouse_x >= g_plot_x + g_plot_w", self.help)
+        self.assertEqual(self.help.count("ay = mouse_y - 4; ab = mouse_y + 4"), 2)
+        self.assertIn('sprintf(#help_current, "0 dBFS at top | floor %d dBFS", slider3)', self.help)
+        self.assertIn('strlen(#help_compact) ? #help_compact : #help_body', self.help)
+        self.assertIn('#help_compact = ""', self.help)
+        self.assertIn("combined pre-fader audio, not MIDI velocity or LUFS", self.help)
+        self.assertIn("not predicted audio level or sound duration", self.help)
+
     def test_explanations_and_ccscope_renderer_safety(self):
         for text in ("not LUFS", "not a mono fold-down", "four lines", "two lines",
                      "not a third measurement", "CC1 or CC11", "MIDI 60 = C4",

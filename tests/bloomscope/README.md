@@ -22,6 +22,24 @@ One standalone first-note loop-wrap reproduction is an intentional expected fail
 valid companion context corrects that case, but standalone capture still does not.
 Do not remove the expected failure by weakening the reproduction.
 
+## Velocity overlay checks
+
+`test_bloomscope_velocity.py` covers the independent 0..127 transform, Split
+geometry, window/future-event clipping, open/truncated/unmatched events, per-note
+chord values, opt-in menu wiring, snapshot-only rendering and conditional axis
+space. These are Python models and actual-source contracts, not native JSFX
+execution. Visual acceptance needs Timing/Velocity comparison with a single
+note, a phrase and nearby chord velocities, plus all three views, guide modes,
+Freeze/Clear, narrow windows and dense MIDI rows.
+
+## Palette checks
+
+`test_bloomscope_palette.py` checks a bounded text-parser model, exact RGB values,
+comments/whitespace, invalid values, repeated bindings, GUI-only load/reload,
+shared MIDI rendering and the absence of capture-reset or file-writing paths.
+These source/model checks do not establish native file-search or graphics behavior;
+verify the user override and Reload colors in REAPER before release.
+
 ## Native probe
 
 ```bash
@@ -57,6 +75,21 @@ these synthetic tests; they do not establish cross-platform/instrument coverage.
 
 The tests use synthetic signals, not evidence of every articulation or library's
 behavior. Screenshots and disposable host fixtures are not shipped with the package.
+
+## 0.1.4 UI review — 2026-11-26
+
+The maintainer reviewed the local velocity-gate display, MIDI palette and axis
+presentation during instrument playback on Windows / REAPER 7.86. A native
+client-window snapshot in Overlay confirmed the coral user override as RGB
+255/107/107 while the source default was still blue, establishing user-file
+lookup for that run. Pixel inspection found the velocity-127 tick and the
+0-dBFS top border on the same raster row. The final presentation keeps the
+axis line neutral and removes only the 0/127 outward ticks, not their labels.
+
+This is bounded UI/file-lookup evidence, not broad host acceptance. Dense-chord
+stress, all velocity/guide/view combinations, native Reload colors without a
+history reset, malformed native file cases and the performance matrix still
+need dedicated host checks. Full recompiles during review reset history.
 
 ## Host acceptance still needed
 

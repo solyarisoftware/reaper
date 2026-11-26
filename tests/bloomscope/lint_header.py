@@ -19,8 +19,8 @@ def check(package=PACKAGE):
         if not re.search(r'^// @' + tag + r'\b', header, re.MULTILINE):
             errors.append('missing @' + tag)
     imports = re.findall(r'^import (\S+)$', text, re.MULTILINE)
-    if len(imports) != 9 or len(set(imports)) != 9:
-        errors.append('expected nine distinct package-local includes')
+    if len(imports) != 11 or len(set(imports)) != 11:
+        errors.append('expected eleven distinct package-local includes')
     for name in imports:
         if not name.startswith('bloomscope_') or not (package / name).is_file():
             errors.append('missing or unowned include: ' + name)

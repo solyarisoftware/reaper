@@ -422,6 +422,13 @@ function draw_time_axis() local(step, tick, x, tw, th, lx, last_right) (
       tick += step;
     );
   );
+  g_panels_fit ? (
+    gfx_setfont(1, "Arial", AXIS_FONT);
+    gfx_r = 0.62; gfx_g = 0.63; gfx_b = 0.68; gfx_a = 1;
+    gfx_measurestr("dB", tw, th);
+    gfx_x = g_plot_x - tw - 6; gfx_y = g_time_y;
+    gfx_drawstr("dB");
+  );
   gfx_setfont(1, "Arial", FONT_SIZE);
   0;
 );

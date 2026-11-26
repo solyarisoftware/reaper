@@ -18,20 +18,24 @@ g_status_hover = 0;
 g_status_hover_bottom = 0;
 #status_hover_current = "";
 
-// A native context menu keeps guide opt-in/out reachable without a ninth bar cell.
+// Native context menu: guide and MIDI display choices without more bar cells.
 function help_guide_menu(ready) local(right, choice) (
   right = mouse_cap & 2;
   right && !help_prev_right && ready && cbm_open() == 0 &&
-  mouse_x >= g_plot_x && mouse_x <= g_plot_x + g_plot_w &&
+  mouse_x >= g_plot_x && mouse_x <= g_plot_x + g_plot_w + (g_velocity_active ? VELOCITY_RIGHT : 0) &&
   mouse_y >= g_plot_y && mouse_y < g_midi_y + g_midi_h ? (
-    sprintf(#help_guide_menu, "%sGuides: Off|%sGuides: Plot only|%sGuides: Linked to MIDI",
-            slider10 == 0 ? "!" : "", slider10 == 1 ? "!" : "", slider10 == 2 ? "!" : "");
+    sprintf(#help_guide_menu, "%sGuides: Off|%sGuides: Plot only|%sGuides: Linked to MIDI|%sMIDI: Timing|%sMIDI: Velocity gate|Reload colors",
+            slider10 == 0 ? "!" : "", slider10 == 1 ? "!" : "", slider10 == 2 ? "!" : "",
+            slider12 == 0 ? "!" : "", slider12 == 1 ? "!" : "");
     gfx_x = mouse_x; gfx_y = mouse_y;
     choice = gfx_showmenu(#help_guide_menu);
-    choice > 0 ? (
+    choice > 0 && choice <= 3 ? (
       slider10 = choice - 1;
       sliderchange(slider10);
-    );
+    ) : choice >= 4 && choice <= 5 ? (
+      slider12 = choice - 4;
+      sliderchange(slider12);
+    ) : choice == 6 ? palette_load();
   );
   help_prev_right = right;
   0;
@@ -91,7 +95,7 @@ function help_note_content(k) (
   strcpy(#help_title, #note_label);
   note_field(k, 7) ? (
     sprintf(#help_current, "MIDI channel %d | velocity %d", note_field(k, 3) + 1, note_field(k, 4));
-    #help_body = "Received MIDI note. White heads point up for note-on, down for received note-off. Guides are continuous for on, dashed for off.";
+    #help_body = "Received MIDI note. Heads use the MIDI colour: up for note-on, down for received note-off. Guides are continuous for on, dashed for off.";
     strcat(#help_body, " Right-click plot/strip for guide modes: Off, Plot only, Linked to MIDI.");
     strcat(#help_body, " Velocity is event data, not a prediction of dBFS. Its effect depends on the instrument/patch; dynamics may instead use CC1 or CC11.");
   ) : (
@@ -99,6 +103,7 @@ function help_note_content(k) (
     #help_body = "A received note-off without a captured matching note-on. No start time, velocity or note duration is invented.";
   );
   strcat(#help_body, " Pitch uses MIDI 60 = C4. With overlapping notes, the audio plot shows their combined signal, not separate note envelopes.");
+  slider12 == 1 ? strcat(#help_body, " Velocity gate is MIDI data, not a predicted audio level. Note-off ends the gate, not sustain-pedal sound or audio release.");
   0;
 );
 
@@ -158,6 +163,7 @@ function help_status_content(hit) (
 function draw_context_help(ready) local(hit, now, ax, ay, ab, k) (
   tip_visible = 0;
   #help_identity = "";
+  #help_compact = "";
   ready && cbm_open() == 0 && (mouse_cap & 3) == 0 &&
   mouse_x >= 0 && mouse_x < gfx_w && mouse_y >= 0 && mouse_y < gfx_h ? (
     hit = cbm_hit_test(mouse_x, mouse_y);
@@ -170,6 +176,24 @@ function draw_context_help(ready) local(hit, now, ax, ay, ab, k) (
       sprintf(#help_identity, "note:%d:%.9f:%d:%d", k, note_field(k, 0), note_field(k, 2), note_field(k, 3));
       help_note_content(k);
       ax = mouse_x; ay = g_note_hover_top; ab = g_note_hover_bottom;
+    ) : g_panels_fit && mouse_x < g_plot_x &&
+         mouse_y >= g_plot_y && mouse_y <= g_time_y + TIME_AXIS_HEIGHT ? (
+      #help_identity = "audio-axis";
+      #help_title = "Audio level (dBFS)";
+      sprintf(#help_current, "0 dBFS at top | floor %d dBFS", slider3);
+      #help_body = "The left axis is audio amplitude in dBFS, with 0 dBFS as the digital full-scale reference. The selected Floor is the bottom; lower values are clamped there.";
+      strcat(#help_body, " Peak and RMS measure the combined audio at this FX position, before the track fader. This is not LUFS. The MIDI velocity axis is independent.");
+      #help_compact = "Audio level in dBFS: 0 at top, selected Floor at bottom. Peak/RMS measure combined pre-fader audio, not MIDI velocity or LUFS.";
+      ax = mouse_x; ay = mouse_y - 4; ab = mouse_y + 4;
+    ) : g_velocity_active && g_panels_fit && mouse_x >= g_plot_x + g_plot_w - 1 &&
+         mouse_y >= g_plot_y && mouse_y <= g_time_y + TIME_AXIS_HEIGHT ? (
+      #help_identity = "velocity-axis";
+      #help_title = "MIDI velocity: independent scale";
+      #help_current = "0 at panel baseline | 127 at panel top";
+      #help_body = "The right axis is MIDI velocity, not dBFS. Equal screen heights do not imply equivalent values. Each gate keeps its note-on velocity; chord velocities are not summed.";
+      strcat(#help_body, " A received note-off ends the gate, not necessarily the sound. Guides: Off hides the overlay; Plot only omits strip connectors; Linked to MIDI connects to note rows.");
+      #help_compact = "Independent MIDI scale: 0 at baseline, 127 at top. Each plateau is a note-on velocity until note-off, not predicted audio level or sound duration.";
+      ax = mouse_x; ay = mouse_y - 4; ab = mouse_y + 4;
     ) : g_status_hover > 0 ? (
       sprintf(#help_identity, "status:%d", g_status_hover);
       help_status_content(g_status_hover);
@@ -183,7 +207,8 @@ function draw_context_help(ready) local(hit, now, ax, ay, ab, k) (
   );
   strlen(#help_identity) && now - help_since >= 0.45 ? (
     // Same subject in full/compact variants: never replace a definition by a value.
-    tip_draw(ax, ay, ab, #help_title, #help_body, #help_body, #help_current,
+    tip_draw(ax, ay, ab, #help_title, #help_body,
+             strlen(#help_compact) ? #help_compact : #help_body, #help_current,
              "MIDI channel 16 | unmatched note-off\nMIDI channel 16 | velocity 127\nAcquiring while transport plays");
   );
   0;
