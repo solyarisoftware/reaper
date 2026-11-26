@@ -27,5 +27,7 @@ jobs:
       run:  gem install reapack-index
     - name: Update index.xml
       run:  reapack-index --commit
+    - name: Verify BloomScope indexed runtime sources
+      run: python3 tests/bloomscope/check_indexed_release.py
     - name: Push changes
       run:  git push

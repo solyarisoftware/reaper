@@ -1,7 +1,7 @@
 desc:BloomScope
 // @description BloomScope
 // @author Giorgio Robino
-// @version 0.1.4
+// @version 0.1.5
 // @about
 //   See how your instrument's sound unfolds in relation to MIDI notes.
 //
@@ -74,10 +74,8 @@ desc:BloomScope
 //   bloomscope_help.jsfx-inc
 //   [script main=main] bloomscope_loop_companion.lua
 // @changelog
-//   Larger status text and contextual tooltips explain captured readings.
-//   Show actionable Repeat/capture warnings instead of routine helper connectivity.
-//   Use a configurable coral-red MIDI palette with history-preserving Reload colors.
 //   Optional velocity gates add an independent 0–127 axis alongside audio (https://github.com/solyarisoftware/reaper/discussions/33).
+//   Use a configurable coral-red MIDI palette with history-preserving Reload colors.
 //   Align note-on heads with the MIDI note bar by shifting them down one pixel.
 //   Add dB/Vel axis legends and contextual scale help; keep the velocity axis neutral.
 // kind: audio

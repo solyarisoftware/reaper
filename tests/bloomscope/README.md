@@ -40,6 +40,22 @@ shared MIDI rendering and the absence of capture-reset or file-writing paths.
 These source/model checks do not establish native file-search or graphics behavior;
 verify the user override and Reload colors in REAPER before release.
 
+## Generated-index release guard
+
+After `reapack-index --commit`, deployment runs:
+
+```bash
+python3 tests/bloomscope/check_indexed_release.py
+```
+
+This compares the current version's installed file set and pinned Git runtime
+sources with the package being published. It rejects omitted includes and stale
+same-version snapshots before pushing the generated index. Package-wide effect
+header metadata is excluded from the runtime comparison because ReaPack permits
+`@about` updates without a new version. The includes still compare byte-for-byte.
+Unit fixtures cover missing velocity/palette files, stale pins and metadata-only
+changes. This guard is not JSFX compilation or native-host acceptance.
+
 ## Native probe
 
 ```bash
@@ -76,7 +92,10 @@ these synthetic tests; they do not establish cross-platform/instrument coverage.
 The tests use synthetic signals, not evidence of every articulation or library's
 behavior. Screenshots and disposable host fixtures are not shipped with the package.
 
-## 0.1.4 UI review — 2026-11-26
+## Velocity/palette UI review — 2026-11-26
+
+The full feature set first ships in 0.1.5; the earlier local prototypes shared
+0.1.4 with a checkpoint that ReaPack indexed separately.
 
 The maintainer reviewed the local velocity-gate display, MIDI palette and axis
 presentation during instrument playback on Windows / REAPER 7.86. A native
