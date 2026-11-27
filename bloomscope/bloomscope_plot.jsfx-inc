@@ -567,7 +567,24 @@ function draw_panel_label(p) local(y) (
  * The peak area, filled from the envelope down to the panel floor, plus its
  * contour. One column at a time, because a column is what the aggregate gives.
  */
-function fill_peak(p, r, g, b, a) local(y0, cols, c, pk, y, prev_col, prev_y, j, iy) (
+// Selection replaces only the fill; the audio contours and detectors stay intact.
+function fill_audio_column(x, y, bottom, r, g, b, a, selected_only) local(span) (
+  span = max(0, bottom - y);
+  span > 0 ? (
+    g_response_fill && x >= g_response_fill_left && x <= g_response_fill_right ? (
+      palette_midi(0.28);
+      // Stronger near the curve, fading towards the panel floor.
+      gfx_gradrect(x, y, 1, span, gfx_r, gfx_g, gfx_b, gfx_a,
+                   0, 0, 0, 0, 0, 0, 0, -0.25 / span);
+    ) : !selected_only ? (
+      gfx_r = r; gfx_g = g; gfx_b = b; gfx_a = a;
+      gfx_rect(x, y, 1, span);
+    );
+  );
+  0;
+);
+
+function fill_audio_series(p, r, g, b, a, peak, selected_only) local(y0, cols, c, pk, y, prev_col, prev_y, j, iy) (
   y0 = ev_panel_y(p);
   cols = floor(g_plot_w);
   cols > CAP_MAX_COLS ? cols = CAP_MAX_COLS;
@@ -576,7 +593,7 @@ function fill_peak(p, r, g, b, a) local(y0, cols, c, pk, y, prev_col, prev_y, j,
   prev_y = 0;
   c = 0;
   loop(cols,
-    pk = mem[MEM_COLS_PEAK + c];
+    pk = peak ? mem[MEM_COLS_PEAK + c] : mem[MEM_COLS_RMS + c];
     pk >= 0 ? (
       y = ev_y_of_db_p(ev_db_of_amp(pk), p);
       y < y0 ? y = y0;
@@ -585,16 +602,26 @@ function fill_peak(p, r, g, b, a) local(y0, cols, c, pk, y, prev_col, prev_y, j,
         j = prev_col + 1;
         while (j < c) (
           iy = prev_y + (y - prev_y) * (j - prev_col) / (c - prev_col);
-          gfx_rect(g_plot_x + j, iy, 1, y0 + g_panel_h - iy);
+          fill_audio_column(g_plot_x + j, iy, y0 + g_panel_h, r, g, b, a, selected_only);
           j += 1;
         );
       );
-      gfx_rect(g_plot_x + c, y, 1, y0 + g_panel_h - y);
+      fill_audio_column(g_plot_x + c, y, y0 + g_panel_h, r, g, b, a, selected_only);
       prev_col = c;
       prev_y = y;
     );
     c += 1;
   );
+  0;
+);
+
+function fill_peak(p, r, g, b, a) (
+  fill_audio_series(p, r, g, b, a, 1, 0);
+  0;
+);
+
+function fill_selected_response(p, peak) (
+  g_response_fill ? fill_audio_series(p, 0, 0, 0, 0, peak, 1);
   0;
 );
 
@@ -703,7 +730,9 @@ function draw_plot() local(
     );
 
     g_view == VIEW_OVERLAY ? (
-      // No fill and no band between channels: two contours on one axis.
+      // Overlay stays unfilled outside the selected response. Its one linked
+      // selection fill is behind both original L/R contours, never between them.
+      g_response_fill ? ( aggregate(0); fill_selected_response(0, show_peak); );
       aggregate(1);
       g_hold_l_db = g_agg_hold >= 0 ? ev_db_of_amp(g_agg_hold) : -100;
       show_peak ? line_series(0, 0.55, 0.85, 0.70, 1, 1);
@@ -725,12 +754,14 @@ function draw_plot() local(
       aggregate(1);
       g_hold_l_db = g_agg_hold >= 0 ? ev_db_of_amp(g_agg_hold) : -100;
       show_peak ? fill_peak(0, 0.16, 0.36, 0.32, 0.55);
+      !show_peak ? fill_selected_response(0, 0);
       show_peak ? line_series(0, 0.55, 0.85, 0.70, 1, 1);
       show_rms ? line_series(0, 0.75, 0.92, 0.82, 0, 0);
 
       aggregate(2);
       g_hold_r_db = g_agg_hold >= 0 ? ev_db_of_amp(g_agg_hold) : -100;
       show_peak ? fill_peak(1, 0.40, 0.30, 0.14, 0.55);
+      !show_peak ? fill_selected_response(1, 0);
       show_peak ? line_series(1, 0.95, 0.76, 0.38, 1, 1);
       show_rms ? line_series(1, 0.98, 0.88, 0.66, 0, 0);
 
@@ -741,6 +772,7 @@ function draw_plot() local(
       aggregate(0);
       g_hold_db = g_agg_hold >= 0 ? ev_db_of_amp(g_agg_hold) : -100;
       show_peak ? fill_peak(0, 0.16, 0.36, 0.32, 0.55);
+      !show_peak ? fill_selected_response(0, 0);
       show_peak ? line_series(0, 0.55, 0.85, 0.70, 1, 1);
       show_rms ? line_series(0, 0.75, 0.92, 0.82, 0, 0);
     );
@@ -794,21 +826,22 @@ function status_hover_span(id, text, x) local(w, h, gap, gh) (
   x + w + gap;
 );
 
-function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width, hx) (
+function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width, hx, show_now, show_window) (
   g_status_hover = 0;
-  gfx_setfont(1, "Arial", 14);
+  gfx_setfont(1, "Arial", STATUS_FONT, 0);
   cap_ready == 0 ? (
     gfx_r = 1; gfx_g = 0.45; gfx_b = 0.35; gfx_a = 1;
     gfx_x = g_plot_x; gfx_y = g_status_y;
-    gfx_drawstr("Capture unavailable: sample rate or memory capacity");
+    gfx_drawstr("Audio amplitude · Capture unavailable: sample rate or memory capacity", 0,
+                g_plot_x + g_plot_w, g_status_y + gfx_texth);
   ) : (
 
   g_view == VIEW_STEREO ? (
-    sprintf(#ev_now, "now %.1f dB", g_now_peak_db);
+    sprintf(#ev_now, "Audio amplitude · now %.1f dB", g_now_peak_db);
     sprintf(#ev_rms, "rms %.1f dB", g_now_rms_db);
     sprintf(#ev_hold, "hold %.1f dB", g_hold_db);
   ) : (
-    sprintf(#ev_now, "now L %.1f / R %.1f dB", g_now_l_db, g_now_r_db);
+    sprintf(#ev_now, "Audio amplitude · now L %.1f / R %.1f dB", g_now_l_db, g_now_r_db);
     sprintf(#ev_rms, "rms L %.1f / R %.1f dB", g_now_lrms_db, g_now_rrms_db);
     sprintf(#ev_hold, "hold L %.1f / R %.1f dB", g_hold_l_db, g_hold_r_db);
   );
@@ -838,18 +871,35 @@ function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width, hx) (
   );
   gfx_measurestr(#ev_stat, tw, th);
   fit = tw + avail <= g_plot_w;
-  fit == 0 ? gfx_measurestr(#ev_stat_alt, tw, th);
+  show_now = 1; show_window = 1;
+  fit == 0 ? (
+    gfx_measurestr(#ev_stat_alt, tw, th);
+    // Keep both rows at the same readable font. Drop whole fields before
+    // allowing a narrow window to clip a metric or draw past the right edge.
+    tw + avail > g_plot_w ? (
+      strcpy(#ev_stat_alt, #ev_now); show_window = 0;
+      gfx_measurestr(#ev_stat_alt, tw, th);
+    );
+    tw > g_plot_w ? (
+      #ev_stat_alt = "Audio amplitude"; show_now = 0;
+      gfx_measurestr(#ev_stat_alt, tw, th);
+      tw > g_plot_w ? (
+        #ev_stat_alt = "Audio"; gfx_measurestr(#ev_stat_alt, tw, th);
+        tw > g_plot_w ? ( #ev_stat_alt = ""; tw = 0; );
+      );
+    );
+  );
 
   gfx_r = 0.80; gfx_g = 0.81; gfx_b = 0.84; gfx_a = 1;
   gfx_x = g_plot_x;
   gfx_y = g_status_y;
   fit ? ( gfx_drawstr(#ev_stat); ) : ( gfx_drawstr(#ev_stat_alt); );
-  hx = status_hover_span(1, #ev_now, g_plot_x);
+  hx = show_now ? status_hover_span(1, #ev_now, g_plot_x) : g_plot_x + tw;
   fit ? (
     hx = status_hover_span(2, #ev_rms, hx);
     hx = status_hover_span(3, #ev_hold, hx);
   );
-  status_hover_span(4, #ev_window, hx);
+  show_window ? status_hover_span(4, #ev_window, hx);
   x = g_plot_x + tw + 14;
 
   gfx_measurestr(#ev_state, tw, th);

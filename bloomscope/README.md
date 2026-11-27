@@ -14,13 +14,15 @@ note bars and note-on/off guides on the same timeline.
 
 ## Demo
 
-A 38-second oboe example with audio: **Stereo → Overlay → Split → Freeze → Clear**.
+A 44-second Full HD oboe example with stereo audio: **Stereo → Overlay → Split →
+Freeze**, with the light-blue velocity strip, selected-response fill, O/P/Q
+landmarks and current timing values alongside batch medians.
 
-https://github.com/user-attachments/assets/0031c808-6012-45c2-b7c6-9e57d8b8f72f
+https://github.com/user-attachments/assets/a1ee4809-6cb5-4ba5-9134-2c92cc615f16
 
 The plot and soundtrack use the same rendered instrument output; the original
-MIDI supplies timing references. This recording predates velocity gates and the
-configurable MIDI palette.
+MIDI supplies timing references. The video was recorded during the 0.1.7 ALPHA
+review. It does not demonstrate the right-click menu or hover interaction.
 
 ## One output, not one curve per note
 
@@ -83,19 +85,40 @@ No notes means the strip disappears and the space returns to the audio plot.
 | Clear | Discard history, including a frozen window. |
 
 Linked Stereo uses the louder channel for Peak and mean L/R power for RMS. It is
-not a waveform sum or mono fold-down. Overlay draws L/R on one axis without fill;
+not a waveform sum or mono fold-down. Overlay draws L/R on one axis without a
+routine fill; timing selection can add the response highlight described below.
 Split draws aligned Left/Right panels. A Peak fill extends to the floor: it is not
 a third measurement or a difference band. Equal envelopes do not prove phase identity.
 
 Hidden parameters remain available under REAPER's **Param** menu, including reset
-on play and MIDI guides. Right-click the plot/strip for **Off / Plot only / Linked
-to MIDI** guides. All MIDI bars, pitch labels, guides and heads use a dedicated
-coral-red colour, independent of channel. Note-on heads point up; note-off heads
+on play and MIDI guides. Right-click the plot/strip for the plugin's own context
+menu, rendered through REAPER's native popup-menu API:
+
+| Group | Actions |
+|---|---|
+| MIDI display | Timing, Velocity gate, Velocity strip (preview). |
+| MIDI guides | Off, Plot only, Linked to MIDI. |
+| MIDI→audio timing | Show timing row; Calibration unit → Note or Phrase / Gesture; Reset calibration. |
+| Colors | Reload colors from the shared user file. |
+
+These are additional settings, not duplicates of the control-bar buttons.
+**Clear** discards plot history; **Reset calibration** starts a new measurement
+batch. They are intentionally separate actions. Menu display/guide changes and
+Reload colors preserve history; changing Calibration unit starts a new batch.
+
+All MIDI bars, pitch labels, guides and heads use a dedicated
+light-blue colour, independent of channel. Note-on heads point up; note-off heads
 point down. Note-on guides are continuous and note-off guides are dashed, with
 lower opacity than heads.
 The bottom legends identify the vertical scales: **dB** on the left (dBFS),
 **Vel** on the right when velocity gates are visible. Hover either vertical axis,
 a control, a note bar or a visible status field for help after a short dwell.
+The first status row starts with **Audio amplitude**; the optional second row
+starts with **MIDI→audio**. Both explicitly use the same normal 16-pixel font.
+Timing labels are neutral; timing values and their batch medians use the MIDI
+colour. These are MIDI-to-audio measurements, not MIDI-only velocity values.
+Narrow windows omit
+whole audio fields rather than shrink text or truncate a numeric value.
 Status `now` is the newest captured hop's Peak; `rms` is that hop's RMS before
 plot smoothing; `hold` is the maximum Peak in the visible window. All levels are
 dBFS. Freeze holds these captured readings. `L-R` is the latest L Peak minus R
@@ -107,8 +130,8 @@ Velocity is received event data, not a dBFS prediction.
 
 ## Optional velocity gate
 
-Right-click the plot or MIDI strip and choose **MIDI: Velocity gate**. **MIDI:
-Timing** restores the original event guides; Timing is the default for existing
+Right-click the plot or MIDI strip and choose **MIDI display → Velocity gate**.
+**MIDI display → Timing** restores the original event guides; Timing is the default for existing
 presets. No additional control-bar cell is needed.
 
 With visible MIDI notes, a right-hand **Vel** axis runs from 0 at each audio
@@ -134,9 +157,34 @@ Sustain pedal and audio release may continue beyond note-off. Hover the right
 axis for a reminder. This overlay does not estimate audio pitch, alter velocity,
 measure individual voice levels or convert MIDI velocity to dBFS.
 
+### Velocity strip preview
+
+Choose **MIDI display → Velocity strip (preview)** in the plot/strip context menu
+to try note-on/off heads and pitch labels on each velocity plateau. The existing
+strip below the plot remains for comparison. **MIDI display → Velocity gate**
+restores the plain plateau; **MIDI display → Timing** restores the original time
+guides. Existing display values and defaults are unchanged.
+
+The plateau keeps its exact velocity height in every audio panel. Its heads use
+exactly the lower strip's glyph, opacity and row-bounded size, computed once per
+frame; dense rows reduce or omit both sets together. Vertical guides and arrow
+vertices share the same raster column; event timestamps remain unchanged.
+Heads and labels are inset
+at panel edges to stay visible, including velocity 127. Labels
+use the strip's 16-pixel pitch font; short bars or nearby/colliding velocities
+omit labels rather than shrink them. Note details remain available by hovering
+the original lower strip. Clipped starts, open gates and truncated capture do
+not acquire invented note-on/off heads. Guide modes still control the overlay;
+**Off** hides it without removing the lower strip.
+
+This is a visual preview, not a second capture, pitch axis or per-note audio
+envelope. All notes at the same velocity share the same height, even at different
+pitches, so polyphonic overlap can still obscure glyphs. Visual/dense-layout
+acceptance remains experimental.
+
 ## ALPHA MIDI-to-audio timing
 
-Right-click the plot/strip and enable **MIDI-to-audio timing**. A second status
+Right-click the plot/strip and choose **MIDI→audio timing → Show timing row**. A second status
 row, **MIDI→audio**, appears below the unchanged audio status row; there is no
 permanent side panel. The plot keeps its full width and uses 26 pixels less
 height. The row shows the response under your pointer, otherwise the latest
@@ -151,23 +199,44 @@ zero; Q is not digital silence or note-off. Hover a point for its value, timing
 reference and definition. Hovering a response also highlights its MIDI members.
 A Q below the display Floor is drawn at the bottom edge without changing its
 threshold or time. Historical loop trials cannot annotate a newer MIDI segment.
+All three circles and O/P/Q labels use the MIDI colour.
+
+The selected response also has a faint MIDI-coloured gradient **under the audio
+profile**, from O to Q, fading towards the floor. Stereo/Split replace only the
+fill in that interval; the original audio contours retain their L/R colours.
+Overlay adds one linked fill behind both contours only for that selection.
+Peak or Peak + RMS fills under Peak; RMS-only selection fills under smoothed RMS.
+Hovering changes the response; pinning keeps it selected. A still-active response
+ends at the captured instant, without a fabricated Q. Excluded, interrupted or
+out-of-view responses do not invent a filled response interval. The highlight
+represents the combined audio during the selected response, never a separated
+voice or individual-note envelope.
 
 Clicking a point, response or MIDI bar optionally pins that trial. The gesture
 label says **Pinned**; click that label to follow the view again. Pinned trials
 outside the window remain identifiable in the row but do not add points to the
 new view. Hover each timing field for its full definition and temporal reference.
+Each valid timing value is followed by its eligible **batch median** in
+parentheses, e.g. `Onset +6.8 (+10.8) ms`. Both numbers share the displayed unit.
+Parentheses never mean arithmetic mean. Missing or pending current values keep
+their explicit state; no zero or median is invented. Hover a timing field for
+its median, valid/total count and min/max range; hover **MIDI→audio** for batch
+status, skipped events and detection settings.
+
 The row uses a fixed 16-pixel font: narrower windows first abbreviate labels,
-then omit whole fields behind **+more**, never truncate a numeric value. Excluded
+then omit whole fields behind **+more**, never truncate a numeric pair. Excluded
 trials show the reason rather than four N/A values; they do not hide other valid
 trials.
 
-**Details** opens a temporary, opaque popup without resizing the plot. Its
-**Response** tab shows all four values and temporal references; **Batch &
-detection** shows medians, ranges, eligible counts and detection settings.
-**+more** opens the Response tab directly. Close with **Close**, **Esc** or an
+There is no permanent **Details** button: the timing row uses the full available
+width. **+more** appears only when whole timing fields do not fit; it opens a
+temporary, opaque **Response** popup with all four values, medians and temporal
+references, without resizing the plot. There is no separate statistics tab:
+batch counts/ranges/settings remain in the status field tooltips and measurement
+controls remain under Param. Close with **Close**, **Esc** or an
 outside click. Short windows allow scrolling inside the popup; clicks and wheel
 input cannot pass through to the controls behind it. The selected response stays
-stable while Details is open. Track-name context is available in Details and by
+stable while the Response popup is open. Track-name context is available there and by
 hovering **MIDI→audio**.
 
 Calibration starts when the timing row is first enabled. Hiding it does not stop
@@ -265,7 +334,7 @@ validation and broad instrument coverage remain open. See the test README.
 ## MIDI colour configuration
 
 MIDI bars, pitch labels, heads, timing guides, velocity gates and **Vel** ticks/labels
-share one colour, initially coral red (`#FF6B6B`). The vertical axis line retains
+share one colour, initially light blue (`#80C8FF`). The vertical axis line retains
 the neutral plot-border colour; 0 and 127 have labels without outward ticks.
 Audio and grid colours are unchanged; general diagnostics retain their
 warning/readout colours. On/off
@@ -279,11 +348,11 @@ To customize it:
 
 ```ini
 # BloomScope user colors
-midi = #FF6B6B
+midi = #80C8FF
 ```
 
 The full location is `<resource>/Data/bloomscope/colors.txt`. For example, change
-`#FF6B6B` to `#80C8FF` to try light blue instead.
+`#80C8FF` to `#FF6B6B` to use coral red instead.
 
 Use exactly six hexadecimal digits after `#`; spaces, tabs and CRLF are accepted.
 Blank lines, full-line comments and unknown keys are ignored; inline comments
@@ -294,7 +363,7 @@ Parsing is bounded to 64 lines, with lines longer than 512 bytes ignored.
 This is shared user configuration, outside the installed effect sources. It is
 not shipped or overwritten by ReaPack, and it is not saved in a project/preset.
 Each instance reads it on its first GUI frame. After editing, right-click the
-plot/strip and choose **Reload colors** on each open instance to refresh it.
+plot/strip and choose **Colors → Reload colors** on each open instance to refresh it.
 Reload changes only the palette: no recompile, history reset or MIDI/audio edit.
 File I/O runs on the GUI path only, never per audio block or sample.
 

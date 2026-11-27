@@ -1,6 +1,7 @@
 // Optional velocity-gate overlay: an independent 0..127 axis, never a dB mapping.
 // Reads completed audio/MIDI snapshots, visibility and layout; no capture writes.
 // Uses note/plot geometry helpers, not another panel's renderer. No mem allocation.
+// Preview labels borrow MEM_MIDI_PITCH scratch; draw_notes resets it afterwards.
 @init
 
 function velocity_y(value, panel) (
@@ -28,7 +29,52 @@ function velocity_stem(t, value, off, target) local(x, p, y, bottom) (
   0;
 );
 
-function draw_velocity_gates() local(pass, k, p, on, end, off, value, x1, x2, y, row_h, target) (
+// Preview duplicates the strip's note glyph at velocity height, not at pitch.
+// Keep the plateau exact; inset only heads/labels at panel boundaries.
+function velocity_strip_note(k, panel) local(on, end, off, value, x1, x2, y, top, bottom,
+                                             head, base, tw, th, lx, ly, band, v, last) (
+  on = note_field(k, 0);
+  end = note_field(k, 5) == 0 ? snap_now_t : min(note_field(k, 1), snap_now_t);
+  off = note_field(k, 5) == 1 && note_field(k, 1) <= snap_now_t;
+  value = min(127, max(0, note_field(k, 4)));
+  x1 = max(g_plot_x, ev_x_of_time(on, snap_now_t, g_plot_w / max(slider2, 1)));
+  x2 = min(g_plot_x + g_plot_w, ev_x_of_time(end, snap_now_t, g_plot_w / max(slider2, 1)));
+  y = velocity_y(value, panel);
+  top = ceil(ev_panel_y(panel)); bottom = floor(ev_panel_y(panel) + g_panel_h);
+  head = g_note_marker_h;
+  x2 >= x1 ? (
+    event_colour(0, 1);
+    head > 0 && on >= snap_now_t - max(slider2, 1) && on <= snap_now_t ? (
+      base = max(top + head - 1, min(floor(y), bottom));
+      draw_note_arrow(x1, base, head, 0);
+    );
+    head > 0 && off ? (
+      base = max(top - 1, min(floor(y) - 1, bottom - head));
+      draw_note_arrow(x2, base, head, 1);
+    );
+    note_pitch_name(note_field(k, 2));
+    gfx_measurestr(#note_label, tw, th);
+    lx = x1 + 5;
+    ly = y - th - 3;
+    ly < top + 2 ? ly = y + 3;
+    ly = max(top + 2, min(ly, bottom - th - 2));
+    // Neighbouring velocities can have overlapping labels. Never shrink text;
+    // omit collisions using 128 existing scratch cells, reset for each panel.
+    band = ceil((th + 4) * 127 / max(g_panel_h, 1));
+    v = max(0, value - band); last = g_plot_x - 4;
+    loop(min(127, value + band) - v + 1,
+      last = max(last, mem[MEM_MIDI_PITCH + v]); v += 1;
+    );
+    th + 4 <= g_panel_h && lx >= last + 4 && lx + tw <= x2 - 4 ? (
+      note_colour(note_field(k, 3), 0.95);
+      gfx_x = lx; gfx_y = ly; gfx_drawstr(#note_label);
+      mem[MEM_MIDI_PITCH + value] = lx + tw;
+    );
+  );
+  0;
+);
+
+function draw_velocity_gates() local(pass, k, p, v, on, end, off, value, x1, x2, y, row_h, target) (
   g_velocity_active && g_panels_fit ? (
     row_h = (g_midi_h - MIDI_STRIP_HEADING) / max(g_midi_pitches, 1);
     // Paint continuous on/hold geometry first, then received dashed offs.
@@ -46,7 +92,7 @@ function draw_velocity_gates() local(pass, k, p, on, end, off, value, x1, x2, y,
             velocity_stem(on, value, 0, target);
             x1 = max(g_plot_x, ev_x_of_time(on, snap_now_t, g_plot_w / max(slider2, 1)));
             x2 = min(g_plot_x + g_plot_w, ev_x_of_time(end, snap_now_t, g_plot_w / max(slider2, 1)));
-            event_colour(0, 0.55);
+            event_colour(0, slider12 == 2 ? 0.95 : 0.55);
             p = 0;
             loop(g_panels,
               y = velocity_y(value, p);
@@ -58,6 +104,22 @@ function draw_velocity_gates() local(pass, k, p, on, end, off, value, x1, x2, y,
         k += 1;
       );
       pass += 1;
+    );
+    // Heads and readable labels draw above all stems. The lower strip remains.
+    slider12 == 2 ? (
+      gfx_setfont(1, "Arial", 16);
+      p = 0;
+      loop(g_panels,
+        v = 0;
+        loop(128, mem[MEM_MIDI_PITCH + v] = g_plot_x - 4; v += 1; );
+        k = 0;
+        loop(snap_midi_n,
+          mem[MEM_MIDI_VISIBLE + k] && note_field(k, 7) ? velocity_strip_note(k, p);
+          k += 1;
+        );
+        p += 1;
+      );
+      gfx_setfont(1, "Arial", FONT_SIZE);
     );
   );
   0;

@@ -2,7 +2,7 @@
 // palette_load is called ONLY from @gfx: first GUI frame or Reload colors.
 // User override: JS Data/bloomscope/colors.txt, never installed by ReaPack.
 @init
-PALETTE_DEFAULT_MIDI = 0xFF6B6B;
+PALETTE_DEFAULT_MIDI = 0x80C8FF;
 PALETTE_MAX_LINES = 64;
 PALETTE_MAX_LINE = 512;
 palette_loaded = 0;

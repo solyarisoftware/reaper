@@ -40,6 +40,72 @@ shared MIDI rendering and the absence of capture-reset or file-writing paths.
 These source/model checks do not establish native file-search or graphics behavior;
 verify the user override and Reload colors in REAPER before release.
 
+## Local velocity-strip preview — 2026-11-27
+
+The opt-in third MIDI display retains Timing=0 and Velocity gate=1; preview=2
+adds pitch labels and on/off heads at each velocity plateau while keeping the
+lower strip. Source/model checks cover menu indices, snapshot-only drawing,
+real versus clipped/open/truncated events, bounded label scratch/collision
+suppression and panel-edge head placement over all 128 velocity values.
+The palette default is now light blue, with coral still accepted as an override.
+
+On Windows / REAPER 7.86, the edited effect loaded and an Overlay instrument
+playback snapshot showed the duplicated note glyphs above the unchanged lower
+strip. Pixel inspection counted 1323 exact RGB 128/200/255 pixels in the sampled
+plot/strip region with the light-blue user override. Capture was frozen and
+playback stopped; master mute was preserved, and temporary Repeat/cursor changes
+were restored. This is a local unreleased smoke check, not broad visual
+acceptance: Split, velocity 127, dense chords, other guide modes and performance
+still require host checks. Recompilation discarded the earlier capture/batch.
+
+A follow-up local revision computes the marker size once before any MIDI
+renderer, so plateau and lower-strip heads use identical row-bounded glyphs.
+Both status rows share a 16-pixel font; the audio row starts with Audio amplitude
+and omits whole fields at narrow widths. The popup groups MIDI display, MIDI
+guides, MIDI→audio timing and Colors, without duplicating control-bar actions.
+The updated source/model suite has 150 cases (one known expected failure), plus
+46 arithmetic checks. An Overlay playback screenshot showed the shared small
+heads and both status rows; a native popup screenshot showed the four groups.
+Native dispatch of every submenu action and dense/Split/narrow acceptance are
+not established by those screenshots.
+
+## Selected-response review — 2026-11-27 (local, unreleased)
+
+The shared guide raster now matches the arrow raster. Before the fix, one
+sampled full-screen frame had the off-head vertex at x=1338 and its dashed guide
+at x=1337. In a subsequent FX-only frame, both were at client x=179; the head
+vertex was on row 277 and the following guide dashes on that same column.
+
+The timing row has explicit normal-font labels and MIDI-coloured point/median
+pairs with one unit. O/P/Q circles/letters share the MIDI palette. Batch counts,
+ranges, skipped events and detection settings remain in tooltips; Details now
+has only the Response content. No calibration formulas or capture buffers changed.
+
+The updated actual-source native UI fixture completed **62 assertions with zero
+failures** in REAPER 7.86. Checks include median-pair strings, selection bounds,
+invalid-frame fill suppression, popup scrolling/dismissal and the non-interactive
+former tab heading. Its temporary track had master send disabled and was muted;
+the track and installed probe file were removed afterwards.
+
+A separate muted instrument capture was inspected in Stereo, Split and Overlay.
+FX-only snapshots showed the selected response's blue gradient under the audio,
+unchanged L/R contour colours, blue timing values/landmarks and a single-unit
+median display. Temporary view changes were restored to Stereo; playback stopped,
+Freeze remained on, cursor restored and master mute preserved. These sampled
+frames do not establish the complete dense/narrow/RMS-only/live-hover matrix or
+performance. Source/model checks: 164 unittest cases (one known expected failure)
+and 46 arithmetic checks. Recompilation discarded the previous history/batch.
+
+## No fixed Details button — 2026-11-27 (local, unreleased)
+
+The timing row no longer reserves or paints a permanent Details button. The
+conditional +more field still opens Response when whole value pairs do not fit.
+The actual-source native UI fixture passed 63 assertions with zero failures,
+including +more opening and existing modal/scroll/dismissal checks. An FX-only
+snapshot confirmed the wide row has no Details button. Parameters were preserved
+through recompilation; history/batch were cleared. Source/model checks: 165
+unittest cases (one known expected failure) plus 46 arithmetic checks.
+
 ## Generated-index release guard
 
 After `reapack-index --commit`, deployment runs:

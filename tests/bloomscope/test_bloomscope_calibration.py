@@ -189,14 +189,16 @@ class CalibrationTests(unittest.TestCase):
         self.assertIn("(slider13 ? TIMING_STATUS_HEIGHT : 0)", layout)
         self.assertNotIn("g_timing_visible", layout)
         self.assertNotIn("INSPECTOR_WIDTH", self.timing)
-        self.assertIn("CAL_ROW_FONT = 16", self.timing)
+        self.assertIn("CAL_ROW_FONT = STATUS_FONT", self.timing)
         self.assertIn("x + w <= right", self.timing)
         self.assertIn("g_cal_row_overflow", self.timing)
         self.assertIn('"+more"', self.timing)
-        self.assertIn("timing_row_field(7, g_cal_details_x", self.timing)
+        self.assertNotIn("timing_row_field(7,", self.timing)
+        self.assertNotIn("g_cal_details_x", self.timing)
+        self.assertIn("right = gfx_w - PLOT_RIGHT", self.timing)
         help_text = (SRC / "bloomscope_help.jsfx-inc").read_text()
-        self.assertIn("%sUnit: Note|%sUnit: Phrase / Gesture", help_text)
-        self.assertIn("slider19 = choice - 9", help_text)
+        self.assertIn(">Calibration unit|%sNote|<%sPhrase / Gesture", help_text)
+        self.assertIn("slider19 = choice - 8", help_text)
 
     def test_automatic_landmarks_and_optional_pin_have_no_selected_only_gate(self):
         draw = self.timing.split("function draw_calibration_markers", 1)[1].split("function timing_hover_content", 1)[0]
@@ -216,7 +218,9 @@ class CalibrationTests(unittest.TestCase):
         self.assertIn("MIDI analysis lost some events", self.timing)
         self.assertIn("Other gestures can still have valid values", self.timing)
         self.assertIn("cal_put(k, 13, isolated ? 0 : cal_queue_lost ? 3", self.engine)
-        self.assertIn("g_cal_popup_tab ? (\n        cal_statistics()", self.timing)
+        self.assertIn("ready ? cal_statistics()", self.timing)
+        self.assertNotIn("Batch & detection", self.timing)
+        self.assertNotIn("g_cal_popup_tab", self.timing)
         self.assertNotIn('"%s: N/A"', self.timing)
 
     def test_details_popup_is_modal_dismissible_and_scrollable(self):

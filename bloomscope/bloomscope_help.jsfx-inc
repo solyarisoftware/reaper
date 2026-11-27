@@ -24,27 +24,29 @@ function help_guide_menu(ready) local(right, choice) (
   right && !help_prev_right && ready && !g_cal_details && !g_cal_modal_block && cbm_open() == 0 &&
   mouse_x >= g_plot_x && mouse_x < gfx_w &&
   mouse_y >= g_plot_y && mouse_y < g_midi_y + g_midi_h ? (
+    // Only selectable leaves count in gfx_showmenu's result. Separators and
+    // submenu headings do not add actions; keep dispatch in the same leaf order.
     sprintf(#help_guide_menu,
-            "%sGuides: Off|%sGuides: Plot only|%sGuides: Linked to MIDI|%sMIDI: Timing|%sMIDI: Velocity gate|Reload colors|%sMIDI-to-audio timing|Reset calibration|"
-            "%sUnit: Note|%sUnit: Phrase / Gesture",
+            ">MIDI display|%sTiming|%sVelocity gate|<%sVelocity strip (preview)|"
+            ">MIDI guides|%sOff|%sPlot only|<%sLinked to MIDI||"
+            ">MIDI→audio timing|%sShow timing row|>Calibration unit|%sNote|<%sPhrase / Gesture|<Reset calibration||"
+            ">Colors|<Reload colors",
+            slider12 == 0 ? "!" : "", slider12 == 1 ? "!" : "", slider12 == 2 ? "!" : "",
             slider10 == 0 ? "!" : "", slider10 == 1 ? "!" : "", slider10 == 2 ? "!" : "",
-            slider12 == 0 ? "!" : "", slider12 == 1 ? "!" : "", slider13 ? "!" : "",
-            slider19 == 0 ? "!" : "", slider19 == 1 ? "!" : "");
+            slider13 ? "!" : "", slider19 == 0 ? "!" : "", slider19 == 1 ? "!" : "");
     gfx_x = mouse_x; gfx_y = mouse_y;
     choice = gfx_showmenu(#help_guide_menu);
     choice > 0 && choice <= 3 ? (
-      slider10 = choice - 1;
-      sliderchange(slider10);
-    ) : choice >= 4 && choice <= 5 ? (
-      slider12 = choice - 4;
-      sliderchange(slider12);
-    ) : choice == 6 ? palette_load() : choice == 7 ? (
+      slider12 = choice - 1; sliderchange(slider12);
+    ) : choice >= 4 && choice <= 6 ? (
+      slider10 = choice - 4; sliderchange(slider10);
+    ) : choice == 7 ? (
       slider13 = 1 - slider13; sliderchange(slider13);
-    ) : choice == 8 ? (
+    ) : choice == 8 || choice == 9 ? (
+      slider19 = choice - 8; sliderchange(slider19);
+    ) : choice == 10 ? (
       slider17 = 1; sliderchange(slider17);
-    ) : choice == 9 || choice == 10 ? (
-      slider19 = choice - 9; sliderchange(slider19);
-    );
+    ) : choice == 11 ? palette_load();
   );
   help_prev_right = right;
   0;
@@ -112,7 +114,7 @@ function help_note_content(k) (
     #help_body = "A received note-off without a captured matching note-on. No start time, velocity or note duration is invented.";
   );
   strcat(#help_body, " Pitch uses MIDI 60 = C4. With overlapping notes, the audio plot shows their combined signal, not separate note envelopes.");
-  slider12 == 1 ? strcat(#help_body, " Velocity gate is MIDI data, not a predicted audio level. Note-off ends the gate, not sustain-pedal sound or audio release.");
+  slider12 > 0 ? strcat(#help_body, " Velocity gate is MIDI data, not a predicted audio level. Note-off ends the gate, not sustain-pedal sound or audio release.");
   0;
 );
 

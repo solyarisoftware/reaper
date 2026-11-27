@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 SRC = Path(__file__).resolve().parents[2] / "bloomscope"
-DEFAULT = 0xFF6B6B
+DEFAULT = 0x80C8FF
 
 
 def parse_line(line):
@@ -43,8 +43,9 @@ class PaletteTests(unittest.TestCase):
     def test_default_comments_missing_and_unknown_bindings(self):
         self.assertEqual(load_palette([]), DEFAULT)
         self.assertEqual(load_palette(["# comment", "; comment", "", "audio=#FFFFFF"]), DEFAULT)
-        self.assertEqual(load_palette(["midi = #FF6B6B"]), DEFAULT)
-        self.assertIn("PALETTE_DEFAULT_MIDI = 0xFF6B6B", self.palette)
+        self.assertEqual(load_palette(["midi = #80C8FF"]), DEFAULT)
+        self.assertEqual(load_palette(["midi = #FF6B6B"]), 0xFF6B6B)
+        self.assertIn("PALETTE_DEFAULT_MIDI = 0x80C8FF", self.palette)
 
     def test_exact_hex_rgb_and_whitespace(self):
         for value in (0, 1, 0x123456, 0x80C8FF, DEFAULT, 0xABCDEF, 0xFFFFFF):
@@ -97,8 +98,8 @@ class PaletteTests(unittest.TestCase):
         self.assertNotIn("palette_load();", audio)
         gfx = self.main.split("@gfx 900 420", 1)[1]
         self.assertIn("!palette_loaded ? palette_load();", gfx)
-        self.assertIn("|Reload colors", self.help)
-        self.assertIn("choice == 6 ? palette_load()", self.help)
+        self.assertIn(">Colors|<Reload colors", self.help)
+        self.assertIn("choice == 11 ? palette_load()", self.help)
         self.assertIn("palette_loaded = 1", self.palette)
 
     def test_reload_cannot_clear_or_recompile_capture(self):
@@ -108,7 +109,7 @@ class PaletteTests(unittest.TestCase):
 
     def test_readme_documents_default_override_and_reload_scope(self):
         readme = (SRC / "README.md").read_text()
-        for text in ("#FF6B6B", "<resource>/Data/bloomscope/colors.txt", "Reload colors",
+        for text in ("#80C8FF", "<resource>/Data/bloomscope/colors.txt", "Reload colors",
                      "not shipped or overwritten by ReaPack", "not saved in a project/preset",
                      "inline comments", "no recompile, history reset", "0 and 127 have labels"):
             self.assertIn(text, readme)

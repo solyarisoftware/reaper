@@ -1,7 +1,7 @@
 desc:BloomScope
 // @description BloomScope
 // @author Giorgio Robino
-// @version 0.1.6
+// @version 0.1.7
 // @about
 //   See how your instrument's sound unfolds in relation to MIDI notes.
 //
@@ -44,10 +44,10 @@ desc:BloomScope
 //
 //   Optional bus-0 MIDI notes appear below all three audio views, with shared
 //   note-on/off guides, readable pitch labels and channel/velocity tooltips.
-//   MIDI uses a configurable coral-red palette: note-on heads point up with continuous guides;
+//   MIDI uses a configurable light-blue palette: note-on heads point up with continuous guides;
 //   note-off heads point down with dashed guides, independently of channel.
-//   Right-click for Timing or Velocity gate: an independent right-hand 0..127
-//   scale and per-note gate plateaus, not velocity-to-dBFS conversion. Note-off
+//   Right-click for Timing, Velocity gate or the Velocity strip preview: an independent
+//   right-hand 0..127 scale and per-note gate plateaus, not velocity-to-dBFS conversion. Note-off
 //   ends the MIDI gate, not necessarily the sound; open gates have no false off.
 //   Override the MIDI colour in JS Data/bloomscope/colors.txt; right-click for
 //   Reload colors without clearing history. Missing/invalid values use defaults.
@@ -58,9 +58,11 @@ desc:BloomScope
 //   duration and eligible final tail. Switching unit starts a new batch; internal
 //   legato transitions are not measured. A second MIDI-to-audio status row follows
 //   the hovered response without clicking, leaving the full plot width available.
-//   All visible eligible trials have O/P/Q landmarks with value/reference tooltips;
-//   a temporary Details popup holds response references, batch medians/ranges and
-//   detection settings. Excluded responses explain their cause. No
+//   All visible eligible trials have MIDI-coloured O/P/Q landmarks and tooltips.
+//   The selected audio response has a subtle MIDI-coloured fill, preserving L/R contours.
+//   Timing values include batch medians in parentheses; tooltips hold counts/ranges/settings.
+//   No fixed Details button; narrow views expose a Response popup through +more.
+//   Excluded responses explain their cause. No
 //   polyphonic voice separation, PDC measurement or automatic negative offset.
 //   An optional track-context Main action supplies only the REAPER track name.
 //   No CC lanes. Not a loudness meter or an
@@ -87,9 +89,11 @@ desc:BloomScope
 //   [script main=main] bloomscope_loop_companion.lua
 //   [script main=main] bloomscope_track_context.lua
 // @changelog
-//   ALPHA prototype: note or aggregate-gesture calibration with per-response timing and batch statistics.
-//   Optional track-context action supplies the track name without sampler-specific metadata.
-//   Automatic timing landmarks with tooltips, a MIDI-to-audio status row and temporary Details popup.
+//   Light-blue MIDI palette, velocity-strip preview and pixel-aligned shared note-off guides.
+//   Highlight selected audio responses with a MIDI-coloured gradient while preserving L/R contours.
+//   Matching normal-font status rows show timing values and batch medians; tooltips retain counts and ranges.
+//   Group MIDI/timing/color actions in the context menu; replace the fixed Details button with conditional +more.
+//   Updated product-page demo: 44-second Full HD oboe video with audio.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 
@@ -117,7 +121,7 @@ slider10:2<0,2,1{Off,Plot only,Linked to MIDI}>-MIDI guides
 // Assigned only by the explicit companion action; 0 keeps standalone capture.
 slider11:0<0,1073741823,1>-Loop companion token
 // Appended, opt-in display only: old presets retain timing guides.
-slider12:0<0,1,1{Timing,Velocity gate}>-MIDI display
+slider12:0<0,2,1{Timing,Velocity gate,Velocity strip}>-MIDI display
 slider13:0<0,1,1>-MIDI-to-audio timing
 slider14:-60<-96,-6,1>-Calibration threshold (dBFS)
 slider15:500<10,5000,10>-Peak search window (ms)
@@ -464,10 +468,22 @@ frame_epoch = atomic_get(cap_lifecycle_epoch);
 // Copy audio first: later note events are clipped to its captured instant.
 frame_ok = snapshot_capture();
 frame_ok ? frame_ok = snapshot_midi();
+cal_frame_ok = snapshot_calibration();
 atomic_get(cap_lifecycle_epoch) != frame_epoch ? frame_ok = 0;
 frame_ok ? (
   prepare_notes();
   calculate_layout();
+  prepare_note_markers();
+  prepare_note_hover();
+) : (
+  g_midi_visible = 0;
+  calculate_layout();
+  g_note_hover = 0;
+);
+// Resolve current-frame selection before its audio fill is painted.
+timing_mouse(cal_frame_ok, frame_ok);
+prepare_response_fill(cal_frame_ok, frame_ok);
+frame_ok ? (
   draw_plot();
   draw_velocity_gates();
   draw_notes();
@@ -481,8 +497,6 @@ frame_ok ? (
   gfx_x = g_plot_x; gfx_y = g_plot_y;
   gfx_drawstr("Capture updating");
 );
-cal_frame_ok = snapshot_calibration();
-timing_mouse(cal_frame_ok, frame_ok);
 draw_calibration_markers(cal_frame_ok && frame_ok);
 cbm_draw();
 draw_timing_row(cal_frame_ok);

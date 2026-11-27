@@ -24,6 +24,7 @@
 
 // ========== PIXELS ==========
 FONT_SIZE = 16;
+STATUS_FONT = 16;       // identical audio and MIDI-to-audio status row text
 AXIS_FONT = 13;          // slightly larger time/dB tick labels
 AXIS_LABEL_SPACING = 18;
 BAR_FONT = FONT_SIZE - 3;
@@ -60,7 +61,7 @@ VIEW_STEREO = 0;
 VIEW_OVERLAY = 1;
 VIEW_SPLIT = 2;
 
-BLOOMSCOPE_VERSION = "0.1.6";
+BLOOMSCOPE_VERSION = "0.1.7";
 
 // ========== GEOMETRY (calculated every frame) ==========
 g_view = 0;         // slider6, clamped
@@ -103,7 +104,7 @@ function calculate_layout() local(top, bottom, w, h, short_notes, audio_min_h, r
   viewport_layout();
   top = CTRL_BAR_TOP + CTRL_BAR_HEIGHT + CTRL_BAR_GAP;
   bottom = gfx_h - STATUS_TEXT_MARGIN - (slider13 ? TIMING_STATUS_HEIGHT : 0) - TIME_AXIS_HEIGHT;
-  g_velocity_active = slider12 == 1 && slider10 > 0 && g_midi_visible > 0;
+  g_velocity_active = slider12 > 0 && slider10 > 0 && g_midi_visible > 0;
   w = g_content_right - PLOT_LEFT - (g_velocity_active ? VELOCITY_RIGHT : PLOT_RIGHT);
   g_view = slider6 < 0 ? 0 : slider6 > 2 ? 2 : slider6;
   g_panels = g_view == VIEW_SPLIT ? 2 : 1;

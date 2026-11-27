@@ -23,6 +23,17 @@ def gate_geometry(on, end, state, has_on, velocity, now, window, left, width, pa
             for top, height in panels]
 
 
+def strip_head_rows(y, top, height, off, head=8):
+    """Mirror panel-edge insets while keeping the velocity plateau unchanged."""
+    import math
+    top, bottom = math.ceil(top), math.floor(top + height)
+    if off:
+        base = max(top - 1, min(math.floor(y) - 1, bottom - head))
+        return [base + 1 + i for i in range(head)]
+    base = max(top + head - 1, min(math.floor(y), bottom))
+    return [base - i for i in range(head)]
+
+
 class VelocityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -87,13 +98,13 @@ class VelocityTests(unittest.TestCase):
         self.assertEqual(len({g[:2] for g in gates}), 1)
 
     def test_appended_opt_in_and_conditional_gutter(self):
-        self.assertIn("slider12:0<0,1,1{Timing,Velocity gate}>-MIDI display", self.main)
-        self.assertIn("g_velocity_active = slider12 == 1 && slider10 > 0 && g_midi_visible > 0", self.layout)
+        self.assertIn("slider12:0<0,2,1{Timing,Velocity gate,Velocity strip}>-MIDI display", self.main)
+        self.assertIn("g_velocity_active = slider12 > 0 && slider10 > 0 && g_midi_visible > 0", self.layout)
         self.assertIn("g_velocity_active ? VELOCITY_RIGHT : PLOT_RIGHT", self.layout)
-        self.assertIn("MIDI: Timing|%sMIDI: Velocity gate", self.help)
+        self.assertIn(">MIDI display|%sTiming|%sVelocity gate", self.help)
         self.assertIn("choice > 0 && choice <= 3", self.help)
-        self.assertIn("choice >= 4 && choice <= 5", self.help)
-        self.assertIn("slider12 = choice - 4", self.help)
+        self.assertIn("choice >= 4 && choice <= 6", self.help)
+        self.assertIn("slider12 = choice - 1", self.help)
 
     def test_package_and_rejected_frame_pipeline(self):
         self.assertIn("//   bloomscope_velocity.jsfx-inc\n", self.main)
@@ -122,7 +133,73 @@ class VelocityTests(unittest.TestCase):
         self.assertIn("draw_guide_line(x, velocity_y(value, 0), target, off)", self.module)
         self.assertIn("event_colour(off, 0.16)", self.module)
         self.assertIn("event_colour(off, 0.42)", self.module)
-        self.assertIn("event_colour(0, 0.55)", self.module)
+        self.assertIn("event_colour(0, slider12 == 2 ? 0.95 : 0.55)", self.module)
+
+    def test_preview_is_opt_in_and_menu_groups_preserve_parameter_values(self):
+        self.assertIn("<%sVelocity strip (preview)", self.help)
+        self.assertIn("slider12 = choice - 1; sliderchange(slider12)", self.help)
+        self.assertIn("choice == 11 ? palette_load()", self.help)
+        self.assertIn("choice == 8 || choice == 9", self.help)
+        self.assertIn("slider12 == 2 ? (", self.module)
+        self.assertIn("velocity_strip_note(k, p)", self.module)
+        self.assertIn('gfx_setfont(1, "Arial", 16)', self.module)
+        self.assertIn("th + 4 <= g_panel_h", self.module)
+        self.assertIn("lx + tw <= x2 - 4", self.module)
+        self.assertIn("lx >= last + 4", self.module)
+        self.assertIn("loop(128, mem[MEM_MIDI_PITCH + v]", self.module)
+        self.assertIn("draw_notes();", self.main)
+
+    def test_preview_heads_fit_all_velocities_in_split_and_short_panels(self):
+        for top, height in ((38, 40), (38.25, 40), (38, 200), (244, 200)):
+            for value in range(128):
+                y = velocity_y(value, top, height)
+                for off in (False, True):
+                    rows = strip_head_rows(y, top, height, off)
+                    self.assertEqual(len(rows), 8)
+                    self.assertTrue(all(top <= row <= top + height for row in rows))
+                    # Insetting the head never changes the plateau's transform.
+                    self.assertEqual(y, velocity_y(value, top, height))
+
+    def test_preview_uses_real_snapshot_heads_and_no_false_clipped_events(self):
+        preview = self.module.split("function velocity_strip_note(", 1)[1].split(
+            "function draw_velocity_gates(", 1)[0]
+        self.assertIn("y = velocity_y(value, panel)", preview)
+        self.assertIn("on >= snap_now_t - max(slider2, 1) && on <= snap_now_t", preview)
+        self.assertIn("note_field(k, 5) == 1 && note_field(k, 1) <= snap_now_t", preview)
+        self.assertIn("head > 0 && off ? (", preview)
+        self.assertIn("draw_note_arrow(x1, base, head, 0)", preview)
+        self.assertIn("draw_note_arrow(x2, base, head, 1)", preview)
+        for state, has_on, on, end, expected in (
+            (0, True, 2, 0, (True, False)),
+            (2, True, 2, 3, (True, False)),
+            (1, True, 0, 4, (False, True)),
+            (1, True, 2, 7, (True, False)),
+        ):
+            gate = gate_geometry(on, end, state, has_on, 127, 5, 3,
+                                 46, 600, [(38, 200)])[0]
+            self.assertEqual(gate[3:], expected)
+        self.assertEqual(gate_geometry(2, 3, 1, False, 64, 5, 3,
+                                       46, 600, [(38, 200)]), [])
+
+    def test_preview_and_strip_share_row_bounded_marker_size_in_same_frame(self):
+        from test_bloomscope_midi import midi_strip_layout, note_arrow_primitives
+        self.assertIn("head = g_note_marker_h", self.module)
+        self.assertIn("head > 0 && off", self.module)
+        self.assertIn("function prepare_note_markers()", self.notes)
+        frame = self.main.split("  prepare_notes();", 1)[1]
+        self.assertLess(frame.index("calculate_layout();"), frame.index("prepare_note_markers();"))
+        self.assertLess(frame.index("prepare_note_markers();"), frame.index("draw_velocity_gates();"))
+        for height in (200, 400, 800):
+            for pitches in (1, 4, 8, 30, 128):
+                for view in (0, 1, 2):
+                    layout = midi_strip_layout(height, pitches, view)
+                    for off in (False, True):
+                        strip = note_arrow_primitives(100, 100, layout.marker_h, 46, 588, off)
+                        overlay = note_arrow_primitives(100, 300, layout.marker_h, 46, 588, off)
+                        self.assertEqual([(kind, x, w, h) for kind, x, y, w, h in strip],
+                                         [(kind, x, w, h) for kind, x, y, w, h in overlay])
+                        self.assertEqual(len(strip_head_rows(300, 250, 100, off, layout.marker_h)),
+                                         layout.marker_h)
 
     def test_neutral_axis_keeps_endpoint_labels_without_ticks(self):
         axis = self.module.split("function draw_velocity_axis()", 1)[1]

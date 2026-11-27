@@ -68,6 +68,14 @@ function ui_mouse(frame) (
   ctl_mouse_guarded(); timing_mouse(1, frame);
   0;
 );
+function ui_open_more() local(width) (
+  width = probe_gfx_w; probe_gfx_w = 360; calculate_layout();
+  probe_mouse_cap = 0; ui_mouse(1);
+  probe_mouse_x = g_cal_more_x + 1; probe_mouse_y = g_cal_row_y + 2; probe_mouse_cap = 1;
+  ui_mouse(1);
+  probe_gfx_w = width; calculate_layout();
+  0;
+);
 function ui_tests() local(kind, width, height, old_w, old_h, old_value) (
   width = probe_gfx_w; height = probe_gfx_h;
   gmem[0] = 0; gmem[1] = 0; gmem[2] = 0;
@@ -85,6 +93,15 @@ function ui_tests() local(kind, width, height, old_w, old_h, old_value) (
   ui_assert(mem[MEM_CAL_VISIBLE] == 0);
   ui_assert(mem[MEM_CAL_VISIBLE + 1] && mem[MEM_CAL_VISIBLE + 2] && mem[MEM_CAL_VISIBLE + 3]);
   ui_assert(g_cal_selected == 3 && !g_cal_pinned);
+  prepare_response_fill(1, 1);
+  ui_assert(g_response_fill);
+  ui_assert(abs(g_response_fill_left - ev_x_of_time(8.02, snap_now_t, g_plot_w / slider2)) < 0.01);
+  ui_assert(abs(g_response_fill_right - ev_x_of_time(10, snap_now_t, g_plot_w / slider2)) < 0.01);
+  cal_statistics(); timing_format_value(20, 0); timing_add_median(20, 0);
+  ui_assert(strcmp(#timing_value, "+20.0 (+20.0) ms") == 0);
+  timing_format_value(2000, 2); timing_add_median(2000, 2);
+  ui_assert(strcmp(#timing_value, "2.00 (1.98) s") == 0);
+  prepare_response_fill(1, 0); ui_assert(!g_response_fill);
   // Every visible response has landmarks without ever receiving a click.
   kind = 0;
   loop(3,
@@ -115,8 +132,8 @@ function ui_tests() local(kind, width, height, old_w, old_h, old_value) (
   probe_mouse_x = g_cal_subject_x + 2; probe_mouse_y = g_cal_row_y + 2; probe_mouse_cap = 1;
   ui_mouse(1); ui_assert(!g_cal_pinned && g_cal_selected == 3);
   probe_mouse_cap = 0; ui_mouse(1);
-  probe_mouse_x = g_cal_details_x + 10; probe_mouse_cap = 1;
-  ui_mouse(1); ui_assert(g_cal_details == 1);
+  ui_assert((g_cal_row_drawn & (1 << 7)) == 0);
+  ui_open_more(); ui_assert(g_cal_details == 1);
   ui_assert(g_plot_w == old_w);
   ui_mouse(1); ui_assert(g_cal_details == 1);
   probe_mouse_cap = 0; ui_mouse(1);
@@ -129,7 +146,7 @@ function ui_tests() local(kind, width, height, old_w, old_h, old_value) (
   ui_mouse(1); ui_assert(cbm_value(1) == old_value);
   probe_mouse_cap = 0; ui_mouse(1); ui_assert(!g_cal_modal_block && cbm_value(1) == old_value);
   // Test all supported dismissal paths and short-window scrolling.
-  probe_mouse_x = g_cal_details_x + 10; probe_mouse_y = g_cal_row_y + 2; probe_mouse_cap = 1; ui_mouse(1);
+  ui_open_more();
   timing_popup_key(27); ui_assert(!g_cal_details && g_cal_modal_block);
   probe_mouse_cap = 0; ui_mouse(1);
   g_cal_details = 1; timing_popup_layout();
@@ -144,12 +161,14 @@ function ui_tests() local(kind, width, height, old_w, old_h, old_value) (
   probe_gfx_w = 360; calculate_layout(); ui_mouse(1); timing_row_layout(1, 0);
   ui_assert(g_cal_row_overflow && (g_cal_row_drawn & (1 << 8)));
   ui_assert(g_cal_row_max_end <= 360 - PLOT_RIGHT + 0.01);
-  g_cal_details = 1; g_cal_popup_tab = 1; timing_popup_layout();
+  g_cal_details = 1; timing_popup_layout();
   ui_assert(g_cal_popup_max_scroll > 0);
   probe_mouse_x = g_cal_popup_x + 30; probe_mouse_y = g_cal_popup_body + 30; probe_mouse_wheel -= 120;
   ui_mouse(1); ui_assert(g_cal_popup_scroll > 0);
+  // The former tab row is now a heading: clicking it cannot switch/reset content.
+  old_value = g_cal_popup_scroll;
   probe_mouse_y = g_cal_popup_y + 78; probe_mouse_cap = 1; ui_mouse(1);
-  ui_assert(g_cal_popup_tab == 0 && g_cal_popup_scroll == 0);
+  ui_assert(g_cal_details && g_cal_popup_scroll == old_value);
   probe_mouse_cap = 0; ui_mouse(1); timing_popup_key(27); ui_mouse(1);
   probe_gfx_w = width; probe_gfx_h = height; calculate_layout();
   probe_mouse_x = -10; probe_mouse_y = -10; ui_mouse(1); timing_row_layout(1, 0);
@@ -165,6 +184,7 @@ function ui_tests() local(kind, width, height, old_w, old_h, old_value) (
   cal_put(3, 10, CAL_BAD); cal_put(3, 13, 1); snapshot_calibration(); timing_state(3);
   ui_assert(strcmp(#timing_state, "No confirmed quiet before the first note") == 0);
   ui_mouse(0); ui_assert(g_cal_selected == -1 && g_cal_marker == -1);
+  prepare_response_fill(1, 0); ui_assert(!g_response_fill);
   ui_fixture();
   gmem[0] = 9226;
   0;
@@ -177,6 +197,7 @@ gmem[8] ? ( cal_put(3, 10, CAL_BAD); cal_put(3, 13, 1); ) :
 snapshot_calibration();
 probe_mouse_x = mouse_x; probe_mouse_y = mouse_y; probe_mouse_cap = mouse_cap; probe_mouse_wheel = mouse_wheel;
 calculate_layout();
+prepare_note_markers();
 gmem[10] ? (
   cal_landmark(1, 1, 0); probe_mouse_x = g_cal_mark_x; probe_mouse_y = g_cal_mark_y;
 );
@@ -195,7 +216,7 @@ loop(3,
 g_cal_details ? timing_popup_key(gfx_getchar());
 draw_notes(); ui_mouse(1);
 gmem[9] != ui_prev_popup ? (
-  g_cal_details = gmem[9] != 0; g_cal_popup_tab = gmem[9] == 2 ? 0 : 1; ui_prev_popup = gmem[9];
+  g_cal_details = gmem[9] != 0; ui_prev_popup = gmem[9];
 );
 g_now_peak_db = -20; g_now_rms_db = -24; g_hold_db = -3.1; snap_n = 1;
 draw_status(); draw_calibration_markers(1); draw_timing_row(1); draw_context_help(1); draw_timing_popup(1);
@@ -205,7 +226,7 @@ gmem[102] = time_precise() - help_since; gmem[103] = g_cal_marker;
 gmem[104] = probe_mouse_cap; gmem[105] = g_cal_row_drawn;
 gmem[106] = g_cal_row_overflow; gmem[107] = g_plot_w;
 gmem[108] = g_cal_row_y; gmem[109] = g_status_y;
-gmem[110] = g_cal_details; gmem[111] = g_cal_popup_tab;
+gmem[110] = g_cal_details; gmem[111] = 0; // former tab telemetry, now one Response popup
 gfx_r = 1; gfx_g = 1; gfx_b = 1; gfx_a = 1; gfx_x = 10; gfx_y = 8;
 sprintf(#ui_result, "SYNTHETIC UI FIXTURE | checks %d | failures %d", gmem[1], gmem[2]); gfx_drawstr(#ui_result);
 '''

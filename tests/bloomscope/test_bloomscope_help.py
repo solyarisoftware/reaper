@@ -52,9 +52,10 @@ class HelpTests(unittest.TestCase):
 
     def test_status_hover_uses_only_painted_fields(self):
         status = self.plot.split("function draw_status()", 1)[1]
-        self.assertIn('gfx_setfont(1, "Arial", 14)', status)
+        self.assertIn('gfx_setfont(1, "Arial", STATUS_FONT, 0)', status)
         self.assertIn("g_status_hover = 0", status)
-        self.assertIn("hx = status_hover_span(1, #ev_now, g_plot_x)", status)
+        self.assertIn("hx = show_now ? status_hover_span(1, #ev_now, g_plot_x)", status)
+        self.assertIn("show_window ? status_hover_span(4", status)
         self.assertIn("fit ? (\n    hx = status_hover_span(2, #ev_rms, hx);", status)
         for field, text in ((3, "hold"), (4, "window"), (5, "state"),
                             (6, "position"), (7, "flag")):
@@ -64,6 +65,33 @@ class HelpTests(unittest.TestCase):
         self.assertIn('strcpy(#status_hover_current, text)', self.plot)
         self.assertIn('"status:%d", g_status_hover', self.help)
         self.assertIn("help_status_content(g_status_hover)", self.help)
+
+    def test_audio_and_timing_rows_share_font_and_audio_prefix(self):
+        layout = (SRC / "bloomscope_layout.jsfx-inc").read_text()
+        timing = (SRC / "bloomscope_timing.jsfx-inc").read_text()
+        status = self.plot.split("function draw_status()", 1)[1]
+        self.assertIn("STATUS_FONT = 16", layout)
+        self.assertIn("CAL_ROW_FONT = STATUS_FONT", timing)
+        self.assertIn('gfx_setfont(1, "Arial", STATUS_FONT, 0)', status)
+        self.assertIn('"Audio amplitude · now %.1f dB"', status)
+        self.assertIn('"Audio amplitude · now L %.1f / R %.1f dB"', status)
+        self.assertIn("tw > g_plot_w", status)
+        self.assertIn('strcpy(#ev_stat_alt, #ev_now); show_window = 0', status)
+        self.assertIn('#ev_stat_alt = "Audio amplitude"; show_now = 0', status)
+
+    def test_menu_groups_are_plugin_actions_not_duplicate_controlbar_actions(self):
+        menu = self.help.split("function help_guide_menu(", 1)[1].split(
+            "function help_control_content(", 1)[0]
+        for group in (">MIDI display", ">MIDI guides", ">MIDI→audio timing", ">Calibration unit", ">Colors"):
+            self.assertIn(group, menu)
+        for text in ("slider12 = choice - 1", "slider10 = choice - 4", "choice == 7",
+                     "slider19 = choice - 8", "choice == 10", "slider17 = 1",
+                     "choice == 11 ? palette_load()"):
+            self.assertIn(text, menu)
+        for parameter in ("slider1;", "slider2", "slider3", "slider4", "slider5",
+                          "slider6", "slider8", "slider9", "capture_reset()"):
+            self.assertNotIn(parameter, menu)
+        self.assertIn("!g_cal_details && !g_cal_modal_block", menu)
 
     def test_status_help_definitions_and_no_recalculation(self):
         content = self.help.split("function help_status_content", 1)[1].split(

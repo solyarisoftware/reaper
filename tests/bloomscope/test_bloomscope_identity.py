@@ -19,7 +19,7 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(main.splitlines()[0], 'desc:BloomScope')
         self.assertIn('// @description BloomScope\n', main)
         version = re.search(r'^// @version (\S+)$', main, re.MULTILINE).group(1)
-        self.assertEqual(version, '0.1.6')
+        self.assertEqual(version, '0.1.7')
         self.assertIn('//   ' + TAGLINE, main)
         layout = (PACKAGE / 'bloomscope_layout.jsfx-inc').read_text()
         self.assertIn('BLOOMSCOPE_VERSION = "' + version + '";', layout)
@@ -33,8 +33,13 @@ class IdentityTests(unittest.TestCase):
         self.assertIn('**ALPHA**', main)
         self.assertRegex((ROOT / 'README.md').read_text(),
                          r'(?m)^\| \[BloomScope\].*status-ALPHA-yellow')
-        change = re.search(r'^// @changelog\n//   (.+)$', main, re.MULTILINE).group(1)
-        self.assertIn('- ' + change, (PACKAGE / 'CHANGELOG.md').read_text())
+        version = re.search(r'^// @version (\S+)$', main, re.MULTILINE).group(1)
+        changes = re.search(r'^// @changelog\n((?://   .*\n)+)', main, re.MULTILINE).group(1)
+        changes = [line.removeprefix('//   ').strip() for line in changes.splitlines()]
+        section = (PACKAGE / 'CHANGELOG.md').read_text().split('## ' + version + ' ', 1)[1].split('\n## ', 1)[0]
+        documented = [re.sub(r'\s*\(https?://[^\s)]+\)', '', line[2:]).strip()
+                      for line in section.splitlines() if line.startswith('- ')]
+        self.assertEqual(changes, documented)
 
     def test_description_covers_combined_audio_and_optional_midi(self):
         main = (PACKAGE / 'bloomscope.jsfx').read_text()
@@ -50,6 +55,13 @@ class IdentityTests(unittest.TestCase):
                        'MIDI is optional', 'note-off is not necessarily the end of the sound',
                        'Playback-only acquisition', 'Project playrate 1'):
             self.assertIn(phrase, readme)
+
+    def test_demo_uses_a_standalone_github_video_attachment(self):
+        readme = (PACKAGE / 'README.md').read_text()
+        demo = readme.split('## Demo\n', 1)[1].split('\n## ', 1)[0]
+        urls = re.findall(r'^https://github\.com/user-attachments/assets/[0-9a-f-]+$', demo, re.MULTILINE)
+        self.assertEqual(len(urls), 1)
+        self.assertIn('\n\n' + urls[0] + '\n\n', demo)
 
     def test_namespace_is_shared_by_plugin_action_and_host_probe(self):
         namespace = 'BloomScope_Loop_v1'

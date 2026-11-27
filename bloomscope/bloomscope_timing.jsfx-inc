@@ -1,7 +1,7 @@
 // MIDI-to-audio timing status row, modal Details popup and GUI-owned selection.
 // Reads accepted calibration snapshots. No measurement or capture writes.
 @init
-CAL_ROW_FONT = 16;
+CAL_ROW_FONT = STATUS_FONT;
 CAL_ROW_GAP = 14;
 g_cal_selected = -1;
 g_cal_pinned = 0;
@@ -14,8 +14,10 @@ g_cal_marker = -1;
 g_cal_marker_kind = -1;
 g_cal_row_hover = -1;
 g_cal_modal_block = 0;
-g_cal_popup_tab = 1;
 g_cal_popup_scroll = 0;
+g_response_fill = 0;
+g_response_fill_left = 0;
+g_response_fill_right = 0;
 timing_prev_wheel = 0;
 context_nonce = 1 + floor(rand(1073741823));
 #context_track = "Track name unavailable";
@@ -127,7 +129,7 @@ function cal_landmark(k, kind, panel) local(flags, amp, db, valid) (
 // Pixel-bounded text without changing font size; truncate only prose, never
 // a numeric status field (those are admitted whole by timing_row_layout).
 function timing_text(text, x, y, size, bright, width) local(tw, th, ew, i, c, clipped) (
-  gfx_setfont(1, "Arial", size);
+  gfx_setfont(1, "Arial", size, 0);
   gfx_r = bright; gfx_g = bright; gfx_b = bright; gfx_a = 1;
   strcpy(#timing_fit, text); gfx_measurestr(#timing_fit, tw, th);
   clipped = tw > width;
@@ -154,6 +156,29 @@ function timing_format_value(value, metric) (
   value < 0 ? #timing_value = "Not measured" : metric == 2 && value >= 1000 ?
     sprintf(#timing_value, "%.2f s", value / 1000) :
     sprintf(#timing_value, metric < 2 ? "+%.1f ms" : "%.1f ms", value);
+  0;
+);
+
+// One unit for both values; parentheses always mean the eligible batch median.
+// Missing/pending current values retain their existing state, never an invented 0.
+function timing_add_median(value, metric) local(n, median) (
+  n = mem[MEM_CAL_STATS + metric * 4];
+  value >= 0 && n > 0 ? (
+    median = mem[MEM_CAL_STATS + metric * 4 + 1];
+    metric == 2 && max(value, median) >= 1000 ?
+      sprintf(#timing_value, "%.2f (%.2f) s", value / 1000, median / 1000) :
+      sprintf(#timing_value, metric < 2 ? "+%.1f (+%.1f) ms" : "%.1f (%.1f) ms", value, median);
+  );
+  0;
+);
+
+// Numeric fields are admitted whole by the row layout, never clipped here.
+function timing_midi_value(text, x, y, size, width) local(w, h) (
+  gfx_setfont(1, "Arial", size, 0);
+  gfx_measurestr(text, w, h);
+  w <= width ? (
+    palette_midi(1); gfx_x = x; gfx_y = y; gfx_drawstr(text);
+  );
   0;
 );
 
@@ -219,7 +244,7 @@ function timing_state(k) local(flags, reason, exclusion) (
 function timing_row_text(field, compact) local(k, m, mode, value) (
   k = g_cal_selected; mode = g_cal_count > 0 ? g_cal_mode : slider19;
   field == 0 ? #cal_field_text = "MIDI→audio" :
-  field == 7 ? #cal_field_text = "Details" : field == 8 ? #cal_field_text = "+more" :
+  field == 8 ? #cal_field_text = "+more" :
   field == 6 ? strcpy(#cal_field_text, #cal_row_message) :
   field == 1 ? (
     compact ? sprintf(#cal_field_text, "%s%s%d · %dn", g_cal_pinned ? "Pinned " : "", mode ? "G" : "N", k + 1, cal_snap_field(k, 20)) :
@@ -227,7 +252,7 @@ function timing_row_text(field, compact) local(k, m, mode, value) (
               cal_snap_field(k, 20), cal_snap_field(k, 20) == 1 ? "" : "s");
   ) : (
     m = field - 2; value = cal_metric(k, m);
-    timing_format_value(value, m); timing_metric_reference(k, m);
+    timing_format_value(value, m); timing_metric_reference(k, m); timing_add_median(value, m);
     compact && value < 0 ? #timing_value = strcmp(#timing_value, "Waiting...") == 0 ? "wait" : "—";
     m == 0 ? #cal_field_label = compact ? "O" : "Onset" :
     m == 1 ? #cal_field_label = compact ? "P" : "Early peak" :
@@ -237,15 +262,23 @@ function timing_row_text(field, compact) local(k, m, mode, value) (
   0;
 );
 
-function timing_row_field(field, x, width, paint) (
+function timing_row_field(field, x, width, paint) local(w, h) (
   g_cal_row_max_end = max(g_cal_row_max_end, x + width);
   field == 1 ? ( g_cal_subject_x = x; g_cal_subject_w = width; );
   field == 2 ? g_cal_onset_x = x;
+  field == 8 ? g_cal_more_x = x;
   mouse_y >= g_cal_row_y - 2 && mouse_y < g_cal_row_y + 20 && mouse_x >= x && mouse_x < x + width ? (
     g_cal_row_hover = field; g_cal_row_hover_x = x; g_cal_row_hover_right = x + width;
     strcpy(#cal_row_hover_text, #cal_field_text);
   );
-  paint ? timing_text(#cal_field_text, x, g_cal_row_y, CAL_ROW_FONT, field == 6 ? 0.9 : 0.94, width);
+  paint ? (
+    field >= 2 && field <= 5 ? (
+      sprintf(#timing_label_space, "%s ", #cal_field_label);
+      gfx_setfont(1, "Arial", CAL_ROW_FONT, 0); gfx_measurestr(#timing_label_space, w, h);
+      timing_text(#timing_label_space, x, g_cal_row_y, CAL_ROW_FONT, 0.80, w + 1);
+      timing_midi_value(#timing_value, x + w, g_cal_row_y, CAL_ROW_FONT, width - w);
+    ) : timing_text(#cal_field_text, x, g_cal_row_y, CAL_ROW_FONT, 0.80, width);
+  );
   g_cal_row_drawn |= 1 << field;
   0;
 );
@@ -254,9 +287,10 @@ function timing_row_field(field, x, width, paint) (
 // labels, then omit whole fields with an explicit +more link; never clip values.
 function timing_row_layout(ready, paint) local(k, full, compact, total, field, x, w, h, right, more_w, order, i) (
   g_cal_row_hover = -1; g_cal_row_drawn = 0; g_cal_row_overflow = 0;
-  g_cal_row_max_end = 0; g_cal_subject_w = 0;
+  g_cal_row_max_end = 0; g_cal_subject_w = 0; g_cal_more_x = -1;
   slider13 ? (
-    gfx_setfont(1, "Arial", CAL_ROW_FONT);
+    gfx_setfont(1, "Arial", CAL_ROW_FONT, 0);
+    ready ? cal_statistics();
     k = g_cal_selected;
     g_cal_row_data = ready && !slider17 && k >= 0 && k < g_cal_count;
     #cal_row_message = "";
@@ -271,9 +305,8 @@ function timing_row_layout(ready, paint) local(k, full, compact, total, field, x
       timing_row_text(field, 1); gfx_measurestr(#cal_field_text, w, h); compact += w + CAL_ROW_GAP;
       field += 1;
     );
-    timing_row_text(7, 0); gfx_measurestr(#cal_field_text, w, h);
-    g_cal_details_x = max(g_plot_x, gfx_w - PLOT_RIGHT - w - 16);
-    g_cal_details_w = w + 16; right = g_cal_details_x - CAL_ROW_GAP;
+    // No permanent Details button: the row can use the full available width.
+    right = gfx_w - PLOT_RIGHT;
     g_cal_row_compact = full > right - g_plot_x;
     g_cal_row_overflow = g_cal_row_data && strlen(#cal_row_message) == 0 && compact > right - g_plot_x;
     timing_row_text(8, 0); gfx_measurestr(#cal_field_text, more_w, h);
@@ -299,11 +332,6 @@ function timing_row_layout(ready, paint) local(k, full, compact, total, field, x
     g_cal_row_overflow ? (
       timing_row_text(8, 0); timing_row_field(8, right + CAL_ROW_GAP, more_w, paint);
     );
-    paint ? (
-      gfx_r = 0.12; gfx_g = 0.12; gfx_b = 0.14; gfx_a = 1;
-      gfx_rect(g_cal_details_x, g_cal_row_y - 3, g_cal_details_w, 23);
-    );
-    timing_row_text(7, 0); timing_row_field(7, g_cal_details_x + 8, g_cal_details_w - 8, paint);
     gfx_setfont(1, "Arial", FONT_SIZE);
   );
   0;
@@ -316,7 +344,7 @@ function timing_popup_layout() (
   g_cal_popup_y = max(6, g_status_y - g_cal_popup_h - 8);
   g_cal_popup_body = g_cal_popup_y + 104;
   g_cal_popup_bottom = g_cal_popup_y + g_cal_popup_h - 28;
-  g_cal_popup_max_scroll = max(0, (g_cal_popup_tab ? 326 : 306) - max(0, g_cal_popup_bottom - g_cal_popup_body));
+  g_cal_popup_max_scroll = max(0, 306 - max(0, g_cal_popup_bottom - g_cal_popup_body));
   g_cal_popup_scroll = min(g_cal_popup_max_scroll, max(0, g_cal_popup_scroll));
   0;
 );
@@ -395,13 +423,10 @@ function timing_mouse(ready, frame_ready) local(left, k, note, row, latest, kind
   !slider13 && g_cal_details ? timing_popup_close();
   left && !timing_prev_left && cbm_open() == 0 ? (
     g_cal_details ? (
-      !inside || (mouse_x >= g_cal_popup_x + g_cal_popup_w - 68 && mouse_y < g_cal_popup_y + 36) ? timing_popup_close() :
-      mouse_y >= g_cal_popup_y + 66 && mouse_y < g_cal_popup_y + 94 ? (
-        g_cal_popup_tab = mouse_x < g_cal_popup_x + 140 ? 0 : 1; g_cal_popup_scroll = 0;
-      );
+      !inside || (mouse_x >= g_cal_popup_x + g_cal_popup_w - 68 && mouse_y < g_cal_popup_y + 36) ? timing_popup_close();
     ) : !g_cal_modal_block ? (
-      slider13 && (g_cal_row_hover == 7 || g_cal_row_hover == 8) ? (
-        g_cal_details = 1; g_cal_popup_tab = g_cal_row_hover == 8 ? 0 : 1; g_cal_popup_scroll = 0;
+      slider13 && g_cal_row_hover == 8 ? (
+        g_cal_details = 1; g_cal_popup_scroll = 0;
       ) : slider13 && g_cal_row_hover == 1 && ready ? (
         g_cal_pinned = 1 - g_cal_pinned;
         !g_cal_pinned ? g_cal_selected = latest;
@@ -409,6 +434,26 @@ function timing_mouse(ready, frame_ready) local(left, k, note, row, latest, kind
     );
   );
   timing_prev_left = left;
+  0;
+);
+
+// Pure selection bounds from the accepted frame, never a per-note envelope.
+// Completed O→Q responses may fill; active responses stop at captured now.
+// Interrupted/excluded responses have no fabricated quiet/end boundary.
+function prepare_response_fill(ready, frame_ready) local(k, start, finish) (
+  g_response_fill = 0;
+  k = g_cal_selected;
+  ready && frame_ready && slider13 && g_panels_fit && g_cal_row_data &&
+  k >= 0 && k < g_cal_count && mem[MEM_CAL_VISIBLE + k] && cal_metric(k, 0) >= 0 &&
+  (cal_metric(k, 2) >= 0 || cal_snap_field(k, 11) == 0) ? (
+    start = cal_snap_field(k, 5);
+    finish = cal_metric(k, 2) >= 0 ? cal_snap_field(k, 7) : snap_now_t;
+    finish >= snap_now_t - max(slider2, 1) && start <= snap_now_t && finish >= start ? (
+      g_response_fill_left = max(g_plot_x, ev_x_of_time(start, snap_now_t, g_plot_w / max(slider2, 1)));
+      g_response_fill_right = min(g_plot_x + g_plot_w, ev_x_of_time(finish, snap_now_t, g_plot_w / max(slider2, 1)));
+      g_response_fill = g_response_fill_right >= g_response_fill_left;
+    );
+  );
   0;
 );
 
@@ -432,48 +477,26 @@ function timing_popup_value(text, offset) local(w, h, y) (
   y = g_cal_popup_body + offset - g_cal_popup_scroll;
   y >= g_cal_popup_body && y + 21 <= g_cal_popup_bottom ? (
     gfx_setfont(1, "Arial", 18); gfx_measurestr(text, w, h);
-    timing_text(text, g_cal_popup_x + g_cal_popup_w - 16 - w, y, 18, 1, w + 1);
+    timing_midi_value(text, g_cal_popup_x + g_cal_popup_w - 16 - w, y, 18, w + 1);
   );
   0;
 );
 
-function draw_timing_popup(ready) local(k, m, n, y, mode) (
+function draw_timing_popup(ready) local(k, m, y, mode) (
   g_cal_details && slider13 ? (
     timing_popup_layout();
     gfx_r = 0; gfx_g = 0; gfx_b = 0; gfx_a = 1;
     gfx_rect(g_cal_popup_x, g_cal_popup_y, g_cal_popup_w, g_cal_popup_h);
     gfx_r = 0.35; gfx_g = 0.35; gfx_b = 0.39;
     gfx_rect(g_cal_popup_x, g_cal_popup_y, g_cal_popup_w, g_cal_popup_h, 0);
-    timing_text("MIDI→audio · Details", g_cal_popup_x + 16, g_cal_popup_y + 12, 19, 1, g_cal_popup_w - 108);
+    timing_text("MIDI→audio · Response", g_cal_popup_x + 16, g_cal_popup_y + 12, 19, 1, g_cal_popup_w - 108);
     timing_text("Close", g_cal_popup_x + g_cal_popup_w - 60, g_cal_popup_y + 14, 15, 0.9, 50);
     timing_text(#context_track, g_cal_popup_x + 16, g_cal_popup_y + 42, 14, 0.85, g_cal_popup_w - 32);
-    timing_text("Response", g_cal_popup_x + 16, g_cal_popup_y + 72, 16, g_cal_popup_tab == 0 ? 1 : 0.55, 112);
-    timing_text("Batch & detection", g_cal_popup_x + 148, g_cal_popup_y + 72, 16, g_cal_popup_tab == 1 ? 1 : 0.55, g_cal_popup_w - 164);
+    timing_text("Response", g_cal_popup_x + 16, g_cal_popup_y + 72, 16, 0.80, g_cal_popup_w - 32);
     ready && !slider17 ? (
       k = g_cal_selected;
       g_cal_popup_w < 300 || g_cal_popup_h < 200 ? timing_popup_line("Enlarge the window for details", 0, 14, 0.9) :
-      g_cal_popup_tab ? (
-        cal_statistics(); timing_popup_line("Batch medians · valid / total trials", 0, 16, 0.9);
-        m = 0;
-        loop(4,
-          timing_metric_name(m); n = mem[MEM_CAL_STATS + m * 4]; y = 28 + m * 50;
-          timing_popup_line(#timing_name, y, 15, 0.9);
-          timing_format_value(n > 0 ? mem[MEM_CAL_STATS + m * 4 + 1] : -1, m);
-          timing_popup_value(#timing_value, y);
-          n > 0 ? sprintf(#timing_line, "%d/%d valid · %.1f–%.1f ms", n, g_cal_count,
-                          mem[MEM_CAL_STATS + m * 4 + 2], mem[MEM_CAL_STATS + m * 4 + 3]) :
-            sprintf(#timing_line, "0/%d eligible trials", g_cal_count);
-          timing_popup_line(#timing_line, y + 23, 14, 0.8); m += 1;
-        );
-        sprintf(#timing_line, "Threshold %.0f dBFS · quiet %.0f ms", g_cal_count > 0 ? g_cal_db : slider14, g_cal_count > 0 ? g_cal_hold_ms : slider16);
-        timing_popup_line(#timing_line, 236, 15, 0.88);
-        sprintf(#timing_line, "Early-peak search window: %.0f ms max", g_cal_count > 0 ? g_cal_peak_ms : slider15);
-        timing_popup_line(#timing_line, 258, 15, 0.88);
-        sprintf(#timing_line, "%d pending · %d excluded · %d interrupted", g_cal_pending, g_cal_contaminated, g_cal_interrupted);
-        timing_popup_line(#timing_line, 280, 14, 0.8);
-        sprintf(#timing_line, "%d skipped (capacity / queue)", g_cal_skipped);
-        timing_popup_line(g_cal_queue_lost ? "MIDI events lost — Reset calibration" : #timing_line, 302, 14, 0.8);
-      ) : k >= 0 && k < g_cal_count ? (
+      k >= 0 && k < g_cal_count ? (
         mode = cal_snap_field(k, 22);
         sprintf(#timing_line, "%s %d · %d note%s%s", mode ? "Gesture" : "Note", k + 1,
                 cal_snap_field(k, 20), cal_snap_field(k, 20) == 1 ? "" : "s", g_cal_pinned ? " · Pinned" : "");
@@ -489,6 +512,7 @@ function draw_timing_popup(ready) local(k, m, n, y, mode) (
           loop(4,
             y = 60 + m * 50; timing_metric_name(m); timing_popup_line(#timing_name, y, 15, 0.9);
             timing_format_value(cal_metric(k, m), m); timing_metric_reference(k, m);
+            timing_add_median(cal_metric(k, m), m);
             timing_popup_value(#timing_value, y); timing_popup_line(#timing_reference, y + 23, 14, 0.82);
             m += 1;
           );
@@ -532,7 +556,7 @@ function draw_calibration_markers(ready) local(k, i, p, note, row_h, y, x1, x2, 
           p = 0;
           loop(g_panels,
             cal_landmark(k, i, p) ? (
-              gfx_r = 0.96; gfx_g = 0.96; gfx_b = 0.96; gfx_a = emphasis ? 1 : 0.8;
+              palette_midi(emphasis ? 1 : 0.8);
               gfx_circle(g_cal_mark_x, g_cal_mark_y, emphasis ? 4 : 3, 0, 1);
               gfx_setfont(1, "Arial", 13);
               gfx_x = min(g_plot_x + g_plot_w - 12, g_cal_mark_x + 6);
@@ -607,6 +631,18 @@ function timing_hover_content(k, kind) local(m, value, metric) (
   0;
 );
 
+function timing_batch_help(metric) local(n, median) (
+  n = mem[MEM_CAL_STATS + metric * 4];
+  n > 0 ? (
+    median = mem[MEM_CAL_STATS + metric * 4 + 1]; timing_format_value(median, metric);
+    sprintf(#timing_batch_line, "\nBatch median: %s; %d/%d valid trials; range %.1f–%.1f ms.",
+            #timing_value, n, g_cal_count, mem[MEM_CAL_STATS + metric * 4 + 2], mem[MEM_CAL_STATS + metric * 4 + 3]);
+  ) : sprintf(#timing_batch_line, "\nBatch median unavailable: 0/%d valid trials.", g_cal_count);
+  strcat(#help_body, #timing_batch_line);
+  strcat(#help_body, " Parentheses mean median, not arithmetic mean; each metric has its own eligible count.");
+  0;
+);
+
 function timing_status_content(field) local(k, m, mode) (
   k = g_cal_selected; mode = g_cal_count > 0 ? g_cal_mode : slider19;
   #help_compact = "";
@@ -614,12 +650,16 @@ function timing_status_content(field) local(k, m, mode) (
     #help_title = "MIDI→audio response timing";
     sprintf(#help_current, "%s · %s", #context_track, mode ? "Phrase / Gesture" : "Note");
     #help_body = "Audio-response measurements referenced to received MIDI at this effect, not MIDI-only statistics, internal legato transitions or host PDC.";
-    strcat(#help_body, " Right-click the plot to choose Unit: Note or Unit: Phrase / Gesture; switching unit starts a new batch.");
+    strcat(#help_body, " Right-click MIDI→audio timing / Calibration unit for Note or Phrase / Gesture; switching unit starts a new batch.");
+    sprintf(#timing_batch_line, "\nBatch: %d trials; %d pending; %d excluded; %d interrupted; %d skipped.",
+            g_cal_count, g_cal_pending, g_cal_contaminated, g_cal_interrupted, g_cal_skipped);
+    strcat(#help_body, #timing_batch_line);
+    sprintf(#timing_batch_line, "\nThreshold %.0f dBFS; quiet confirmation %.0f ms; early-peak search %.0f ms max.",
+            g_cal_count > 0 ? g_cal_db : slider14, g_cal_count > 0 ? g_cal_hold_ms : slider16,
+            g_cal_count > 0 ? g_cal_peak_ms : slider15);
+    strcat(#help_body, #timing_batch_line);
+    g_cal_queue_lost ? strcat(#help_body, " MIDI events lost: Reset calibration after releasing keys.");
     strcat(#help_body, " The optional bloomscope_track_context.lua Main action supplies only the track name. Restart it after recompilation.");
-  ) : field == 7 ? (
-    #help_title = "Timing Details"; #help_current = "Click to open a temporary popup";
-    #help_body = "Response shows all four values with temporal references. Batch & detection shows medians, ranges, eligible counts and detection settings.";
-    strcat(#help_body, " Close with Esc, Close or an outside click. Scroll inside the popup in shorter windows; the plot keeps its full width.");
   ) : field == 6 ? (
     #help_title = "Response timing status"; strcpy(#help_current, #cal_row_message);
     #help_body = "No timing values are invented when a response is incomplete or excluded.";
@@ -642,6 +682,7 @@ function timing_status_content(field) local(k, m, mode) (
       m == 2 ? #help_body = "Audio onset to confirmed response end; aggregate gestures include any internal quiet gaps in this span." :
       #help_body = "Eligible post-release audio: final matched note-off to confirmed quiet. The reference is key release, not pedal-up; a missing tail is not zero.";
       strcat(#help_body, " "); strcat(#help_body, #timing_reference); strcat(#help_body, ".");
+      timing_batch_help(m);
     );
   );
   strlen(#help_compact) == 0 ? strcpy(#help_compact, #help_body);

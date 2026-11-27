@@ -1,5 +1,13 @@
 # BloomScope changelog
 
+## 0.1.7 — 2026-11-27
+
+- Light-blue MIDI palette, velocity-strip preview and pixel-aligned shared note-off guides (https://github.com/solyarisoftware/reaper/discussions/33).
+- Highlight selected audio responses with a MIDI-coloured gradient while preserving L/R contours (https://github.com/solyarisoftware/reaper/discussions/31).
+- Matching normal-font status rows show timing values and batch medians; tooltips retain counts and ranges.
+- Group MIDI/timing/color actions in the context menu; replace the fixed Details button with conditional +more.
+- Updated product-page demo: 44-second Full HD oboe video with audio.
+
 ## 0.1.6 — 2026-11-26
 
 - ALPHA prototype: note or aggregate-gesture calibration with per-response timing and batch statistics.

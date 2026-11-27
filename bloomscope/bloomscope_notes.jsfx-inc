@@ -23,6 +23,24 @@ function note_row_bar(pitch, row_h) local(ly) (
   floor(ly + row_h * 0.75);
 );
 
+// Conductor prepares one size before any MIDI renderer runs. Dense rows
+// reduce both strip and plateau heads together, including omission at zero.
+function prepare_note_markers() local(row_h, p, ly, y) (
+  g_note_marker_h = 0;
+  g_midi_visible > 0 && g_panels_fit ? (
+    row_h = (g_midi_h - MIDI_STRIP_HEADING) / max(g_midi_pitches, 1);
+    g_note_marker_h = 8;
+    p = 0;
+    loop(g_midi_pitches,
+      ly = g_midi_y + MIDI_STRIP_HEADING + p * row_h;
+      y = floor(ly + row_h * 0.75);
+      g_note_marker_h = max(0, min(g_note_marker_h, min(y - ceil(ly), floor(ly + row_h) - 1 - y)));
+      p += 1;
+    );
+  );
+  0;
+);
+
 function note_pitch_name(pitch) local(pc) (
   pc = pitch % 12;
   pc == 0 ? #note_name = "C" : pc == 1 ? #note_name = "C#" :
@@ -54,6 +72,8 @@ function draw_note_arrow(x, base_y, height, off) local(i, half, left, right, py,
 );
 
 function draw_guide_line(x, top, bottom, off) local(y) (
+  // Match the shared arrow's raster column, without changing event times.
+  x = floor(x + 0.5);
   off ? (
     y = top;
     while (y < bottom) (
@@ -144,6 +164,31 @@ function draw_note_heading(dense, capped) local(tier, tw, th, avail) (
   0;
 );
 
+// Geometry-only hit test before timing selection and audio fill are painted.
+// This mirrors the strip's existing hover bands; it never measures audio.
+function prepare_note_hover() local(k, on, end, x1, x2, ly, row_h) (
+  g_note_hover = 0;
+  g_midi_visible > 0 && g_panels_fit ? (
+    row_h = (g_midi_h - MIDI_STRIP_HEADING) / max(g_midi_pitches, 1);
+    k = 0;
+    loop(snap_midi_n,
+      mem[MEM_MIDI_VISIBLE + k] ? (
+        on = note_field(k, 0);
+        end = note_field(k, 5) == 0 ? snap_now_t : min(note_field(k, 1), snap_now_t);
+        x1 = max(g_plot_x, ev_x_of_time(on, snap_now_t, g_plot_w / max(slider2, 1)));
+        x2 = min(g_plot_x + g_plot_w, ev_x_of_time(end, snap_now_t, g_plot_w / max(slider2, 1)));
+        ly = g_midi_y + MIDI_STRIP_HEADING + mem[MEM_MIDI_ROW + note_field(k, 2)] * row_h;
+        mouse_x >= g_plot_x && mouse_x <= g_plot_x + g_plot_w &&
+        mouse_x >= x1 - 4 && mouse_x <= x2 + 4 && mouse_y >= ly && mouse_y < ly + row_h ? (
+          g_note_hover = k + 1; g_note_hover_top = ly; g_note_hover_bottom = ly + row_h;
+        );
+      );
+      k += 1;
+    );
+  );
+  0;
+);
+
 function draw_notes() local(k, p, on, end, off, ch, has_on, pitch, x1, x2, y, ly,
                             row_h, tw, th, lx, right, label_end, label_h, target) (
   g_note_hover = 0;
@@ -151,16 +196,7 @@ function draw_notes() local(k, p, on, end, off, ch, has_on, pitch, x1, x2, y, ly
     gfx_setfont(1, "Arial", 11);
     // No separator above the MIDI strip: the shared time-axis row is enough.
     row_h = (g_midi_h - MIDI_STRIP_HEADING) / max(g_midi_pitches, 1);
-    // One integer size for every marker, fitting every pitch row even at
-    // fractional row heights. Dense rows may leave no room for a head.
-    g_note_marker_h = 8;
-    p = 0;
-    loop(g_midi_pitches,
-      ly = g_midi_y + MIDI_STRIP_HEADING + p * row_h;
-      y = floor(ly + row_h * 0.75);
-      g_note_marker_h = max(0, min(g_note_marker_h, min(y - ceil(ly), floor(ly + row_h) - 1 - y)));
-      p += 1;
-    );
+    // The conductor prepared the common strip/plateau marker size this frame.
     // Paint both guide types behind note bars, labels and opaque heads.
     p = 0;
     loop(2,
