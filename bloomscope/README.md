@@ -100,6 +100,12 @@ menu, rendered through REAPER's native popup-menu API:
 | MIDI guides | Off, Plot only, Linked to MIDI. |
 | MIDI→audio timing | Show timing row; Calibration unit → Note or Phrase / Gesture; Reset calibration. |
 | Calibration threshold | -60, -54, -48, -42, -36, -30 dBFS; changing it starts a new batch. |
+
+The menu has no affordance of its own on the plot, so the **control bar says it**. Every
+cell is packed from the left — WINDOW … GRID, then FREEZE and CLEAR — and the sentence
+`more options: right-click on the plot area` follows the last one, in the bar's own grey.
+Nothing moves to make room for it: where the sentence would not fit whole, it is simply
+not drawn.
 | Colors | Reload colors from the shared user file. |
 | Tooltips | Off (default), On. |
 

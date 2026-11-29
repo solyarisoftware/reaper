@@ -99,6 +99,32 @@ class HelpTests(unittest.TestCase):
                               f"the menu must not write {parameter}")
         self.assertIn("!g_cal_details && !g_cal_modal_block", menu)
 
+    def test_the_context_menu_is_announced_in_the_bar(self):
+        """Every cell packed left, then the sentence; no flash, no status field."""
+        self.assertIn('#ctl_menu_hint = "more options: right-click on the plot area";', self.main)
+        self.assertIn("cbm_group_right(0);   // every cell packed left, then the menu hint",
+                      self.main)
+        layout = self.main.split("function ctl_layout() (", 1)[1].split("// Drawn after", 1)[0]
+        self.assertIn("cbm_layout(PLOT_LEFT, g_content_right - PLOT_RIGHT, CTRL_BAR_TOP", layout)
+        self.assertNotIn("CTRL_CELL_GAP)", layout)          # nothing is reserved
+        hint = self.main.split("function ctl_draw_menu_hint() local(w, h, x) (", 1)[1].split("\n);", 1)[0]
+        # Immediately after the last cell, and only where it fits whole.
+        self.assertIn("x = PLOT_LEFT + cbm_total() + CTRL_CELL_GAP;", hint)
+        self.assertIn("x + w <= g_content_right - PLOT_RIGHT ? (", hint)
+        self.assertIn("gfx_r = 0.42; gfx_g = 0.43; gfx_b = 0.47", hint)
+        self.assertIn("cbm_has_labels() && ctl_menu_hint_width() > 0 ? (", hint)
+        # cbm_draw paints the bar band across the whole canvas: the hint goes after it.
+        self.assertIn("cbm_draw();\nctl_draw_menu_hint();", self.main)
+        # The width of the packed cells comes from the bar module itself.
+        bar = (SRC / "bloomscope_controlbar.jsfx-inc").read_text()
+        self.assertIn("function cbm_total() ( mem[g_cbm_base + CBM_TOTAL] );", bar)
+        # The earlier affordances are gone: no plot flash, no status field.
+        self.assertNotIn("draw_menu_hint", self.plot)
+        self.assertNotIn("g_menu_seen", self.plot)
+        self.assertNotIn("#ev_menu", self.plot)
+        self.assertNotIn("g_menu_seen", self.help)
+        self.assertNotIn("right-click for options", self.plot)
+
     def test_calibration_threshold_is_in_the_menu(self):
         """The threshold was reachable only from REAPER's Param list."""
         self.assertIn('">Calibration threshold|%s-60 dBFS|%s-54 dBFS|%s-48 dBFS|%s-42 dBFS|%s-36 dBFS|<%s-30 dBFS"',

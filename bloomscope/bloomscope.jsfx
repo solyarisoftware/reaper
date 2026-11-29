@@ -110,6 +110,7 @@ desc:BloomScope
 //   Close a Gesture at a rest in the MIDI, so a long release tail no longer merges every following note into one trial.
 //   Put the calibration threshold in the right-click menu instead of leaving it only in REAPER's Param list.
 //   Document how a response is highlighted: which trial is the subject, when its fill appears, and the exact shading with its alpha ramp.
+//   Put `more options: right-click on the plot area` in the control bar after the last cell, with every cell packed from the left.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 
@@ -190,7 +191,7 @@ capture_init();
 cbm_init(MEM_CBM_BASE, 8);
 cbm_style(CTRL_CELL_GAP, CTRL_CELL_PAD, CTRL_CORNER, CTRL_ITEM_HEIGHT,
           CTRL_MENU_ROWS, CTRL_MENU_MIN_WIDTH, CTRL_MENU_DROP);
-cbm_group_right(2);
+cbm_group_right(0);   // every cell packed left, then the menu hint
 cbm_cell(1, 0, 1, 60, 10);      // time window
 cbm_cell(2, 1, 0, 2, 2);        // detector
 cbm_cell(3, 0, -96, -24, -60);  // floor
@@ -375,11 +376,40 @@ function ctl_apply_changes() local(mask, i, v) (
   0;
 );
 
+// The native context menu leaves no trace on screen, so the bar says it exists.
+// Every cell is packed left and the sentence follows the last one, so nothing
+// moves to make room for it; where it would not fit whole, it is not drawn.
+#ctl_menu_hint = "more options: right-click on the plot area";
+
+function ctl_menu_hint_width() local(w, h) (
+  gfx_setfont(1, "Arial", BAR_FONT);
+  gfx_measurestr(#ctl_menu_hint, w, h);
+  w;
+);
+
 // Geometry runs on the text, so the texts go in first; the module leaves the
 // bar font in force, and the rest of the frame is FONT_SIZE.
 function ctl_layout() (
   cbm_layout(PLOT_LEFT, g_content_right - PLOT_RIGHT, CTRL_BAR_TOP, CTRL_BAR_HEIGHT, BAR_FONT);
   gfx_setfont(1, "Arial", FONT_SIZE);
+  0;
+);
+
+// Drawn after cbm_draw(), which paints the bar's band across the whole canvas.
+function ctl_draw_menu_hint() local(w, h, x) (
+  cbm_has_labels() && ctl_menu_hint_width() > 0 ? (
+    gfx_setfont(1, "Arial", BAR_FONT);
+    gfx_measurestr(#ctl_menu_hint, w, h);
+    // Immediately after the last cell, and only where it fits whole.
+    x = PLOT_LEFT + cbm_total() + CTRL_CELL_GAP;
+    x + w <= g_content_right - PLOT_RIGHT ? (
+      gfx_r = 0.42; gfx_g = 0.43; gfx_b = 0.47; gfx_a = 1;
+      gfx_x = x;
+      gfx_y = CTRL_BAR_TOP + floor((CTRL_BAR_HEIGHT - BAR_FONT) / 2);
+      gfx_drawstr(#ctl_menu_hint);
+    );
+    gfx_setfont(1, "Arial", FONT_SIZE);
+  );
   0;
 );
 
@@ -516,6 +546,7 @@ frame_ok ? (
 );
 draw_calibration_markers(cal_frame_ok && frame_ok);
 cbm_draw();
+ctl_draw_menu_hint();
 draw_timing_row(cal_frame_ok);
 cbm_draw_menu();
 ctl_draw_menu_items();

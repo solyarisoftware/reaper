@@ -958,6 +958,7 @@ function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width, hx, s
       gfx_x = x; gfx_y = g_status_y;
       gfx_drawstr(#ev_flag);
       status_hover_span(7, #ev_flag, x);
+      x += tw + 14;
     );
   );
 

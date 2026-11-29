@@ -214,6 +214,8 @@ function cbm_list_value(i, k) local(base) (
 function cbm_default(i) ( mem[g_cbm_base + CBM_DEF + i] );
 function cbm_value(i) ( mem[g_cbm_base + CBM_VAL + i] );
 function cbm_has_labels() ( mem[g_cbm_base + CBM_HAS_LABELS] );
+// Width the cells occupy when packed edge to edge, from the last layout.
+function cbm_total() ( mem[g_cbm_base + CBM_TOTAL] );
 function cbm_hover() ( mem[g_cbm_base + CBM_HOVER] );
 function cbm_open() ( mem[g_cbm_base + CBM_MENU_OPEN] );
 function cbm_cell_x(i) ( mem[g_cbm_base + CBM_X + i] );

@@ -15,6 +15,7 @@
 - Close a Gesture at a rest in the MIDI, so a long release tail no longer merges every following note into one trial.
 - Put the calibration threshold in the right-click menu instead of leaving it only in REAPER's Param list.
 - Document how a response is highlighted: which trial is the subject, when its fill appears, and the exact shading with its alpha ramp.
+- Put `more options: right-click on the plot area` in the control bar after the last cell, with every cell packed from the left.
 
 ## 0.1.7 — 2026-11-27
 
