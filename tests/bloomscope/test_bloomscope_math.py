@@ -516,6 +516,10 @@ class CaptureLifecycleModel:
         self.partial = []
         self.break_next = True
         self.points = []
+        # Monotonic capture clock: base at the first captured block, then samples.
+        self.stream_base = None
+        self.stream_n = 0
+        self.stream_t = 0.0
 
     def drop(self):
         self.partial.clear()
@@ -526,6 +530,8 @@ class CaptureLifecycleModel:
             self.rate = rate
             self.points.clear()
             self.drop()
+            self.stream_base = None
+            self.stream_n = 0
             self.previous_state = -1
             self.previous_freeze = freeze
         if state == 1 and self.rate > 0:
@@ -537,6 +543,8 @@ class CaptureLifecycleModel:
             else:
                 if reset and not freeze:
                     self.points.clear()
+                    self.stream_base = None
+                    self.stream_n = 0
                 self.drop()
         else:
             self.drop()
@@ -547,10 +555,16 @@ class CaptureLifecycleModel:
         self.previous_length = length
         self.previous_freeze = freeze
         if state == 1 and not freeze and self.rate > 0:
+            # Set after the transport rules, exactly like the plugin: a reset in
+            # this block must not stamp against a stale base.
+            if self.stream_n == 0 and self.stream_base is None:
+                self.stream_base = position
+            self.stream_t = self.stream_base + self.stream_n / self.rate
             for offset in range(1, length + 1):
                 self.partial.append(sample)
+                self.stream_n += 1
                 if len(self.partial) == HOP:
-                    self.points.append((position + offset / self.rate,
+                    self.points.append((self.stream_t + offset / self.rate,
                                         tuple(self.partial), self.break_next))
                     self.partial.clear()
                     self.break_next = False
@@ -568,6 +582,21 @@ def test_lifecycle_variable_blocks_and_partial_hop_locates():
     assert c.points[-1][1] == (3,) * HOP and c.points[-1][2]
     c.block(1 + 32 / c.rate, 32, sample=3)
     assert not c.points[-1][2]
+
+
+def test_capture_clock_is_monotonic_across_a_repeat_wrap():
+    """A Repeat restarts project time; the capture clock must not follow it."""
+    c = CaptureLifecycleModel(rate=48000)
+    loop_len = 0.02
+    for _ in range(3):
+        position = 0.0
+        while position < loop_len - 1e-9:
+            c.block(position, 32, reset=False)
+            position += 32 / c.rate
+    times = [point[0] for point in c.points]
+    assert times == sorted(times), "capture stamps must never go backwards"
+    assert len(set(times)) == len(times), "each hop keeps its own stamp"
+    assert times[-1] - times[0] >= 2.5 * loop_len, "history spans all three passes"
 
 
 def test_lifecycle_freeze_stop_restart_and_reset_policy():
@@ -616,9 +645,39 @@ def test_capture_source_uses_host_lifecycle_and_fixed_ui_map():
     assert "MEM_CBM_BASE = 0;" in main
     assert "srate != cap_rate ? capture_init();" in capture
     assert "floor((__memtop() - MEM_CAPTURE_BASE) / 24)" in capture
-    assert "cap_capacity <= stride" in capture
+    assert "cap_capacity > stride ? cap_capacity = stride;" in capture
+    assert "CAP_MIN_HOLD * srate / CAP_HOP" in capture
     assert "cap_ready && play_state == 1" in capture
     assert "slider7 && !cap_freeze" in capture
+
+
+def test_one_monotonic_capture_clock_stamps_audio_midi_and_calibration():
+    """Project time restarts on Repeat; the capture clock must not."""
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[2] / "bloomscope"
+    capture = (src / "bloomscope_capture.jsfx-inc").read_text()
+    midi = (src / "bloomscope_midi.jsfx-inc").read_text()
+    cal = (src / "bloomscope_calibration.jsfx-inc").read_text()
+    loop = (src / "bloomscope_loop.jsfx-inc").read_text()
+    assert "cap_stream_n == 0 && play_state == 1 && srate > 0 ? cap_stream_base = play_position;" in capture
+    assert "cap_stream_t = cap_stream_base + cap_stream_n / max(srate, 1);" in capture
+    assert "cap_stream_n += 1;" in capture
+    assert "capture_push(cap_stream_t + cap_s / srate" in capture
+    assert "cap_stream_n = 0;\n  cap_stream_base = 0;" in capture
+    assert "t = cap_stream_t + offset / cap_rate;" in midi
+    assert "midi_begin_segment(cap_stream_t);" in midi
+    assert "t = cap_stream_t + cal_s / srate;" in cal
+    # The loop companion keeps project time for its own anchor, and only the
+    # segment extents follow the audio clock.
+    assert "delta = (end - cap_play_t) * srate;" in loop
+    assert "cap_play_t = loop_start - loop_split / cap_rate;" in loop
+    assert "midi_begin_segment(cap_stream_t + loop_split / cap_rate);" in loop
+    assert "mem[r + 2] = cap_stream_t + loop_split / cap_rate;" in loop
+    # No stamping site still uses project time.
+    for source in (capture, midi, cal):
+        assert "cap_play_t + offset" not in source
+        assert "cap_play_t + cap_s" not in source
+        assert "cap_play_t + cal_s" not in source
 
 
 def segment_marks(points, anchor_times=None):

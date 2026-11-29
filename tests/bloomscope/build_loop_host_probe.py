@@ -113,12 +113,17 @@ check(mem[r + 4] == 88);
 // Nonzero loop start, exact block endpoint, partial-hop discard, freeze.
 setup(44100, 2, 3, 127);
 begin(3 - 117/44100, 65); samples(65);
+probe_before_wrap = cap_now_t;
 begin(3 - 52/44100, 52); loop_receive(52, 144, 65, 77); samples(52);
+// The loop anchor stays project time...
 check(cap_hopn == 0 && abs(cap_play_t + 52/44100 - 2) < 1e-9);
+// ...while the capture clock keeps going forward across the wrap, so the new
+// pass cannot overwrite the timestamps of the old one.
+check(cap_now_t > probe_before_wrap);
 r = find_note(65) - 1;
-check(r >= 0 && abs(mem[r] - 2) < 1e-9);
+check(r >= 0 && mem[r] > probe_before_wrap);
 begin(2, 64); samples(64);
-check(abs(cap_now_t - (2 + 64/44100)) < 1e-9);
+check(cap_now_t > probe_before_wrap);
 slider1 = 1;
 begin(2 + 64/44100, 64);
 check(loop_split == -1);

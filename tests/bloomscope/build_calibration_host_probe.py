@@ -36,7 +36,7 @@ function probe_scene(scene) local(start, i, t, amp, off_sample) (
   cal_reset_data(); cal_prev_running = 0;
   start = 0;
   while (start < (scene == 5 || scene == 7 ? 57600 : 38400)) (
-    cap_play_t = start / probe_rate;
+    cap_play_t = start / probe_rate; cap_stream_t = cap_play_t;
     cap_boundary = start == 0;
     scene == 4 && start >= 14400 ? probe_state = 0;
     cal_block();
@@ -116,7 +116,7 @@ function probe_phrase(scene) local(start, i, t, amp, flags) (
   cal_reset_data(); cal_prev_running = 0;
   start = 0;
   while (start < (scene == 4 ? 307200 : 76800)) (
-    cap_play_t = start / probe_rate; cap_boundary = start == 0;
+    cap_play_t = start / probe_rate; cap_stream_t = cap_play_t; cap_boundary = start == 0;
     cal_block();
     probe_phrase_event(4800, start, 144, 60);
     probe_phrase_event(9600, start, 144, 62);

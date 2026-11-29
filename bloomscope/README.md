@@ -75,7 +75,7 @@ No notes means the strip disappears and the space returns to the audio plot.
 
 | Control | Meaning |
 |---|---|
-| Window | Visible history in seconds: 1, 2, 5, 10, 20, 30 or 60. Changing it preserves capture. When the ring holds less than the chosen window, the status line says `holding N s`: nothing was erased, the history is simply shorter than the window. |
+| Window | Visible history in seconds: 1, 2, 5, 10, 20, 30 or 60. Changing it preserves capture. When the ring holds less than the chosen window, the status line says `holding N s`: nothing was erased, the history is simply shorter than the window. The horizontal axis is **capture time**, which starts at the project position and then only moves forward: with Repeat it keeps growing across the wrap, so the window fills and rolls instead of emptying at every loop. |
 | Detect | Peak, RMS or both. Peak is the largest absolute sample per 32-sample hop; RMS is the square root of mean sample power. |
 | Floor | Bottom of the dBFS scale; 0 dBFS is at the top. Values below the floor are clamped. |
 | RMS | Draw-time smoothing: one hop, 30, 100 or 300 ms; Peak is not smoothed. |
@@ -439,6 +439,19 @@ top-level FX, not master/input/container FX. Project switches, bypass/offline,
 invalid audio-device sample rate and non-unit playrate suspend correction. It never
 changes audio-device settings. It does not repair previously captured history.
 Technical contract: [docs/loop-companion.md](docs/loop-companion.md).
+
+## The horizontal axis is capture time, not project time
+
+Before the transport jumps, capture time and project time are the same number, so a
+linear take reads exactly as before. When the position jumps — a Repeat wrap, a locate,
+a fresh play — capture time keeps going forward while project time restarts. That is
+what makes a rolling window possible: with Repeat the plot fills once and then scrolls,
+and older passes stay where they are instead of being filtered out as "in the future".
+
+A jump is drawn as a **break** in the trace, and no silent time is inserted for a pause:
+the axis counts played time, not wall time. The beat grid still uses project time, because
+beats belong to the project. The x labels are plain seconds; past the first jump they read
+as seconds since the capture started.
 
 ## Requirements and limits
 

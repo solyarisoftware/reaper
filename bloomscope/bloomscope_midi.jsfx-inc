@@ -147,7 +147,7 @@ function midi_receive(offset, msg1, msg2, msg3) local(type, ch, pitch, vel, t, f
   midi_ready && cap_ready && play_state == 1 && !cap_freeze && midi_running ? (
     type = msg1 & 240; ch = msg1 & 15;
     pitch = msg2 & 127; vel = msg3 & 127;
-    t = cap_play_t + offset / cap_rate;
+    t = cap_stream_t + offset / cap_rate;
     type == 144 && vel > 0 ? midi_new_record(t, pitch, ch, vel, 1) :
     (type == 128 || (type == 144 && vel == 0)) ? (
       first = mem[MEM_MIDI_FIRST + ch * 128 + pitch];
@@ -170,9 +170,9 @@ function midi_block() local(seg, changed) (
       midi_end_segment(); changed = 1;
     );
     midi_ready && cap_ready && play_state == 1 ? (
-      !midi_running ? ( midi_begin_segment(cap_play_t); changed = 1; );
+      !midi_running ? ( midi_begin_segment(cap_stream_t); changed = 1; );
       seg = (midi_seg_head + MIDI_SEGMENTS - 1) % MIDI_SEGMENTS;
-      mem[MEM_MIDI_SEG + seg * MIDI_SEGMENT_FIELDS + 2] = cap_play_t + samplesblock / cap_rate;
+      mem[MEM_MIDI_SEG + seg * MIDI_SEGMENT_FIELDS + 2] = cap_stream_t + samplesblock / cap_rate;
     );
   );
   changed ? atomic_add(cap_lifecycle_epoch, 1);

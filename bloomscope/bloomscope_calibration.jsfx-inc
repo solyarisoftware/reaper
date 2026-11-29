@@ -222,7 +222,7 @@ function cal_sample(l, r) local(amp, t, b, k, flags, elapsed) (
   cal_guard ? (
     cal_running ? (
       amp = max(abs(l), abs(r));
-      t = cap_play_t + cal_s / srate;
+      t = cap_stream_t + cal_s / srate;
       cal_last_t >= 0 && abs(t - cal_last_t - 1 / srate) > 0.001 ? cal_interrupt(3);
       cal_last_t = t;
       while (cal_queue_pos < cal_queue_n && mem[MEM_CAL_QUEUE + cal_queue_pos * 4] <= cal_s) (

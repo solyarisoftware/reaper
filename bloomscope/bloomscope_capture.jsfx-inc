@@ -86,6 +86,14 @@ cap_a_rpk = 0;      // peak accumulator of the current hop, right
 cap_a_lsq = 0;      // sum of squares of the current hop, left
 cap_a_rsq = 0;      // sum of squares of the current hop, right
 cap_play_t = 0;     // play_position of the block being processed
+// Monotonic capture clock. It starts at the project position where this history
+// began and then counts played samples: a Repeat that restarts project time
+// cannot move it backwards, so the window fills and rolls instead of emptying
+// at every wrap. Audio, MIDI and calibration are stamped with this clock; the
+// beat grid keeps using the project time below.
+cap_stream_base = 0;  // project position at the start of this history
+cap_stream_n = 0;     // samples captured since then
+cap_stream_t = 0;     // base + n / srate, at the start of the block
 cap_s = 0;          // samples into the current block
 cap_freeze = 0;     // freeze, latched per block: a slider read per sample is waste
 cap_brk = 1;        // the next point starts a new segment
@@ -127,6 +135,9 @@ function capture_reset_data() (
   midi_reset_data();
   cap_n = 0;
   cap_head = 0;
+  cap_stream_n = 0;
+  cap_stream_base = 0;
+  cap_stream_t = 0;
   capture_drop_hop();
   cap_now_t = 0;
   cap_now_segment = 0;
@@ -286,6 +297,11 @@ function capture_block() local(expected, tol) (
   cap_prev_state = play_state;
   cap_last_pp = play_position;
   cap_last_block = samplesblock;
+  // The clock starts where the history starts, so a linear take keeps showing
+  // project time; after a jump it only goes forward. Set after the transport
+  // rules above, so a reset in this block cannot stamp against a stale base.
+  cap_stream_n == 0 && play_state == 1 && srate > 0 ? cap_stream_base = play_position;
+  cap_stream_t = cap_stream_base + cap_stream_n / max(srate, 1);
   cap_s = 0;
   0;
 );
@@ -306,9 +322,10 @@ function capture_sample(l, r) (
     cap_a_rsq += r * r;
     cap_hopn += 1;
     cap_s += 1;
+    cap_stream_n += 1;
 
     cap_hopn >= CAP_HOP ? (
-      capture_push(cap_play_t + cap_s / srate,
+      capture_push(cap_stream_t + cap_s / srate,
                    cap_a_lpk, sqrt(cap_a_lsq / cap_hopn),
                    cap_a_rpk, sqrt(cap_a_rsq / cap_hopn));
       cap_hopn = 0;

@@ -86,7 +86,8 @@ function loop_block() local(b, seq, token, nonce, enabled, start, end, rate, qn,
 function loop_limit_segment() local(r) (
   loop_split >= 0 && midi_running ? (
     r = MEM_MIDI_SEG + ((midi_seg_head + MIDI_SEGMENTS - 1) % MIDI_SEGMENTS) * MIDI_SEGMENT_FIELDS;
-    mem[r + 2] = loop_end;
+    // Capture time, not project time: the segment extent lives on the audio axis.
+    mem[r + 2] = cap_stream_t + loop_split / cap_rate;
   );
   0;
 );
@@ -121,9 +122,11 @@ function loop_sample_boundary() local(k, r, seg) (
     cap_last_pp = cap_play_t; // reconcile next host anchor without a second gap
     cap_beat_t = loop_start;
     cap_beat_b = loop_start_qn;
-    midi_begin_segment(loop_start);
+    // The capture clock keeps running across the wrap: the new pass continues
+    // after the old one instead of overwriting its timestamps.
+    midi_begin_segment(cap_stream_t + loop_split / cap_rate);
     seg = MEM_MIDI_SEG + ((midi_seg_head + MIDI_SEGMENTS - 1) % MIDI_SEGMENTS) * MIDI_SEGMENT_FIELDS;
-    mem[seg + 2] = cap_play_t + samplesblock / cap_rate;
+    mem[seg + 2] = cap_stream_t + samplesblock / cap_rate;
     k = 0;
     loop(loop_queued,
       r = MEM_LOOP_QUEUE + k * LOOP_QUEUE_FIELDS;
