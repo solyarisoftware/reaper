@@ -53,7 +53,10 @@ def check(package=PACKAGE, index_path=ROOT / "index.xml", blob_loader=git_blob):
             errors.append(f"Cannot read indexed Git source: {filename}")
             continue
         if runtime_bytes(filename, data) != runtime_bytes(filename, (package / filename).read_bytes()):
-            errors.append(f"Indexed source differs from current package: {filename}")
+            # Name the pinned commit: a mismatch is either a stale pin or a stale
+            # package, and the sha is what tells the two apart.
+            errors.append(f"Indexed source differs from current package: {filename}"
+                          f" (pinned at {match.group(1)[:10]})")
     return errors
 
 
