@@ -6,6 +6,8 @@
 - Make the left and right audio colours configurable with `left` and `right` in `colors.txt`; the rms and fill tones are derived from each side's contour colour.
 - Draw the O/P/Q landmark letters on a dark-outlined MIDI badge instead of 13 px text beside a 1 px ring, so they stay readable over an audio trace.
 - Make hover tooltips optional and off by default, with a `Tooltips` entry in the right-click menu; hovering still highlights and selects.
+- Release the pin when the pinned response leaves the window, or on a click over empty plot, so the response fill follows the view again.
+- Include the running response in the batch medians, so the parenthesised values move while it sounds instead of only when it completes.
 
 ## 0.1.7 — 2026-11-27
 

@@ -200,6 +200,43 @@ class CalibrationTests(unittest.TestCase):
         self.assertIn(">Calibration unit|%sNote|<%sPhrase / Gesture", help_text)
         self.assertIn("slider19 = choice - 8", help_text)
 
+    def test_a_pin_is_released_when_its_response_leaves_the_view(self):
+        """A pin is a subject, not a latch: out of view, the view follows again."""
+        pin = self.timing.split("g_cal_pinned ? (", 1)[1].split("// Keep the hovered response stable", 1)[0]
+        self.assertIn("stuck = max(0, min(g_cal_selected, CAL_CAPACITY - 1))", pin)
+        self.assertIn("!mem[MEM_CAL_VISIBLE + stuck] ? ( g_cal_pinned = 0; g_cal_selected = latest; )", pin)
+        # Placement: only where the visibility flags were just computed, never on
+        # a dropped frame or with the timing row off (the flags are zeroed then).
+        visibility = self.timing.index("latest = max(latest, row);")
+        self.assertLess(visibility, self.timing.index("g_cal_pinned ? ("))
+        self.assertLess(self.timing.index("g_cal_pinned ? ("),
+                        self.timing.index("!g_cal_details && !g_cal_modal_block ? (", visibility))
+        # The click that chooses a subject also releases it, over empty plot.
+        click = self.timing.split("left && !timing_prev_left && cbm_open() == 0 ? (", 1)[1].split("timing_prev_left = left", 1)[0]
+        self.assertIn("ready && g_cal_hover >= 0 ? ( g_cal_selected = g_cal_hover; g_cal_pinned = 1; )", click)
+        self.assertIn("g_cal_pinned = 0; g_cal_selected = latest;", click)
+        self.assertIn("mouse_x >= g_plot_x && mouse_x <= g_plot_x + g_plot_w", click)
+        self.assertIn("mouse_y >= g_plot_y && mouse_y <= g_plot_y + g_plot_h", click)
+
+    def test_medians_include_the_running_response_without_per_frame_sorts(self):
+        """The live value moves the median, but the sort stays throttled."""
+        metrics = self.engine.split("function cal_metric(", 1)[1]
+        self.assertIn("k == g_cal_active_trial && (flags & CAL_SEEN) && g_cal_elapsed_ms >= 0", metrics)
+        # A completed trial still reports its quiet-derived duration first.
+        self.assertLess(metrics.index("(flags & CAL_QUIET) && (cal_snap_field(k, 22) == 0"),
+                        metrics.index("k == g_cal_active_trial"))
+        snapshot = self.engine.split("function snapshot_calibration()", 1)[1].split("// Metric index", 1)[0]
+        self.assertIn("g_cal_active_trial = cal_active", snapshot)
+        self.assertIn("(cal_clock - cal_on_clock) * 1000 / max(srate, 1) : -1", snapshot)
+        self.assertLess(snapshot.index("g_cal_active_trial = cal_active"),
+                        snapshot.index("rev == atomic_get(cal_revision)"))
+        stats = self.timing.split("function cal_statistics()", 1)[1].split("function cal_note_matches", 1)[0]
+        self.assertIn("CAL_LIVE_STEP", stats)
+        self.assertIn("CAL_LIVE_PERIOD", stats)
+        self.assertIn("g_cal_stats_rev != g_cal_summary_rev || live", stats)
+        self.assertIn("CAL_LIVE_STEP = 25", self.timing)
+        self.assertIn("CAL_LIVE_PERIOD = 0.25", self.timing)
+
     def test_automatic_landmarks_and_optional_pin_have_no_selected_only_gate(self):
         draw = self.timing.split("function draw_calibration_markers", 1)[1].split("function timing_hover_content", 1)[0]
         self.assertIn("loop(g_cal_count", draw)

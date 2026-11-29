@@ -227,11 +227,18 @@ represents the combined audio during the selected response, never a separated
 voice or individual-note envelope.
 
 Clicking a point, response or MIDI bar optionally pins that trial. The gesture
-label says **Pinned**; click that label to follow the view again. Pinned trials
-outside the window remain identifiable in the row but do not add points to the
-new view. Hover each timing field for its full definition and temporal reference.
+label says **Pinned**; click that label to follow the view again, or **click
+anywhere on the empty plot** to release it. A pin is not a latch: when the
+pinned response leaves the visible window it is released automatically, so the
+fill and the row always have a subject in view. Pinned trials outside the window
+remain identifiable in the row but do not add points to the new view.
+Hover each timing field for its full definition and temporal reference.
 Each valid timing value is followed by its eligible **batch median** in
 parentheses, e.g. `Onset +6.8 (+10.8) ms`. Both numbers share the displayed unit.
+The medians **include the response that is still sounding**, so they move while it
+plays: a running trial contributes its elapsed duration, which grows until the
+quiet confirmation ends it. Treat the live value as provisional and the value
+after the response ends as the measured one.
 Parentheses never mean arithmetic mean. Missing or pending current values keep
 their explicit state; no zero or median is invented. Hover a timing field for
 its median, valid/total count and min/max range; hover **MIDI→audio** for batch

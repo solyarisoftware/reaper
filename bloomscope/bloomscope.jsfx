@@ -67,7 +67,8 @@ desc:BloomScope
 //   the letter in dark on the MIDI colour with a dark outline, and a small dot stays on the
 //   measurement point; the badge moves below the point when the panel has no room above it.
 //   The selected audio response has a subtle MIDI-coloured fill, preserving L/R contours.
-//   Timing values include batch medians in parentheses; tooltips hold counts/ranges/settings.
+//   Timing values include batch medians in parentheses, and those medians include the response
+//   still sounding, so they move while it plays; tooltips hold counts/ranges/settings.
 //   No fixed Details button; narrow views expose a Response popup through +more.
 //   Excluded responses explain their cause. No
 //   polyphonic voice separation, PDC measurement or automatic negative offset.
@@ -100,6 +101,8 @@ desc:BloomScope
 //   Make the left and right audio colours configurable with `left` and `right` in `colors.txt`; the rms and fill tones are derived from each side's contour colour.
 //   Draw the O/P/Q landmark letters on a dark-outlined MIDI badge instead of 13 px text beside a 1 px ring, so they stay readable over an audio trace.
 //   Make hover tooltips optional and off by default, with a `Tooltips` entry in the right-click menu; hovering still highlights and selects.
+//   Release the pin when the pinned response leaves the window, or on a click over empty plot, so the response fill follows the view again.
+//   Include the running response in the batch medians, so the parenthesised values move while it sounds instead of only when it completes.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 

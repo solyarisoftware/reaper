@@ -5,6 +5,15 @@ CAL_ROW_FONT = STATUS_FONT;
 CAL_ROW_GAP = 14;
 g_cal_selected = -1;
 g_cal_pinned = 0;
+// Medians include the running trial: these carry its live duration and the
+// throttle that keeps the recompute off the per-frame path.
+CAL_LIVE_STEP = 25;         // ms the live duration must move before a recompute
+CAL_LIVE_PERIOD = 0.25;     // seconds, a floor when the value stands still
+g_cal_active_trial = -1;
+g_cal_elapsed_ms = -1;
+cal_live_value = -1;
+cal_live_t = 0;
+g_cal_live_value = -1;
 g_cal_seen_epoch = -1;
 g_cal_stats_rev = -1;
 timing_prev_left = 0;
@@ -41,8 +50,19 @@ function track_context_refresh() local(token, b, seq, n, i, age) (
   0;
 );
 
-function cal_statistics() local(m, k, value, n, j, base, mid) (
-  g_cal_stats_rev != g_cal_summary_rev ? (
+function cal_statistics() local(m, k, value, n, j, base, mid, live, now) (
+  // The medians include the running trial, so they move while it sounds. The
+  // recompute is an insertion sort over the batch: pay it when a trial
+  // completes, and otherwise only when the live value has moved enough or a
+  // period has passed -- never on every frame.
+  now = time_precise();
+  live = 0;
+  cal_live_value = g_cal_active_trial >= 0 ? cal_metric(g_cal_active_trial, 2) : -1;
+  cal_live_value >= 0 && (abs(cal_live_value - g_cal_live_value) >= CAL_LIVE_STEP ||
+                          now - cal_live_t >= CAL_LIVE_PERIOD) ? live = 1;
+  g_cal_stats_rev != g_cal_summary_rev || live ? (
+    g_cal_live_value = cal_live_value;
+    cal_live_t = now;
     g_cal_pending = 0; g_cal_contaminated = 0; g_cal_interrupted = 0;
     k = 0;
     loop(g_cal_count,
@@ -359,7 +379,7 @@ function timing_popup_key(key) (
   0;
 );
 
-function timing_mouse(ready, frame_ready) local(left, k, note, row, latest, kind, panel, d, best, t, finish, inside, wd) (
+function timing_mouse(ready, frame_ready) local(left, k, note, row, latest, kind, panel, d, best, t, finish, inside, wd, stuck) (
   left = mouse_cap & 1;
   g_cal_hover = -1; g_cal_marker = -1; g_cal_marker_kind = -1;
   latest = -1; memset(MEM_CAL_VISIBLE, 0, CAL_CAPACITY);
@@ -374,6 +394,14 @@ function timing_mouse(ready, frame_ready) local(left, k, note, row, latest, kind
         mem[MEM_CAL_NOTE_TRIAL + note] = row;
         row >= 0 ? ( mem[MEM_CAL_VISIBLE + row] = 1; latest = max(latest, row); );
         note += 1;
+      );
+      // A pin is a subject chosen by the user, not a latch: when that response
+      // leaves the visible window there is nothing left to hold, and the view
+      // follows the newest response again. Checked only here, where the
+      // visibility flags were just computed -- never on a dropped frame.
+      g_cal_pinned ? (
+        stuck = max(0, min(g_cal_selected, CAL_CAPACITY - 1));
+        !mem[MEM_CAL_VISIBLE + stuck] ? ( g_cal_pinned = 0; g_cal_selected = latest; );
       );
       !g_cal_details && !g_cal_modal_block ? (
         g_note_hover > 0 ? g_cal_hover = mem[MEM_CAL_NOTE_TRIAL + g_note_hover - 1];
@@ -431,7 +459,14 @@ function timing_mouse(ready, frame_ready) local(left, k, note, row, latest, kind
       ) : slider13 && g_cal_row_hover == 1 && ready ? (
         g_cal_pinned = 1 - g_cal_pinned;
         !g_cal_pinned ? g_cal_selected = latest;
-      ) : ready && g_cal_hover >= 0 ? ( g_cal_selected = g_cal_hover; g_cal_pinned = 1; );
+      ) : ready && g_cal_hover >= 0 ? ( g_cal_selected = g_cal_hover; g_cal_pinned = 1; ) :
+      // A click on empty plot releases the pin: the same gesture that chose a
+      // subject takes it back, without hunting for the gesture label in the row.
+      ready && g_cal_row_hover < 0 &&
+      mouse_x >= g_plot_x && mouse_x <= g_plot_x + g_plot_w &&
+      mouse_y >= g_plot_y && mouse_y <= g_plot_y + g_plot_h ? (
+        g_cal_pinned = 0; g_cal_selected = latest;
+      );
     );
   );
   timing_prev_left = left;
@@ -701,7 +736,12 @@ function timing_status_content(field) local(k, m, mode) (
   ) : k >= 0 && k < g_cal_count ? (
     field == 1 || field == 8 ? (
       timing_hover_content(k, -1);
-      field == 1 ? strcat(#help_body, g_cal_pinned ? " Click the gesture label to unpin and follow the view." : " Click the gesture label to pin.") : (
+      field == 1 ? (
+        g_cal_pinned
+          ? strcat(#help_body, " Click the gesture label, or anywhere on empty plot, to unpin and follow the view.")
+          : strcat(#help_body, " Click the gesture label, or a response, to pin it.");
+        g_cal_pinned ? strcat(#help_body, " A pinned response that leaves the window is released automatically.");
+      ) : (
         #help_title = "Additional timing values"; strcat(#help_body, " Click +more for all values in the Response popup.");
       );
     ) : (
