@@ -5,8 +5,13 @@ desc:BloomScope
 // @about
 //   See how your instrument's sound unfolds in relation to MIDI notes.
 //
-//   **ALPHA**: parameters, file layout and saved-project compatibility may change
-//   without a migration path. Try a disposable project before relying on it.
+//   **ALPHA**: a preliminary version — expect bugs, and try it on a disposable project
+//   before relying on it. Parameters, file layout and saved-project compatibility may
+//   change without a migration path. A star on the repository is the cheapest way to
+//   support the project, and donations are welcome: both are voluntary and buy no
+//   priority. Bug reports and ideas are welcome too — an issue with the complete text
+//   (version, REAPER and OS, routing, expected and actual behaviour, reproduction) can
+//   be acted on, while feature requests belong in the discussions.
 //
 //   BloomScope visualizes the amplitude envelope of a sample-based instrument's
 //   combined audio output over time using Peak and RMS traces. Place it after

@@ -110,8 +110,8 @@ class SelectionTests(unittest.TestCase):
         readme = (SRC / "README.md").read_text()
         self.assertIn("### How a response is highlighted", readme)
         for text in ("**1 — Which response.**", "**2 — Whether the fill appears.**",
-                     "**3 — How it is painted.**", "alpha **0.28**", "decreasing by **0.25**",
-                     "about **0.03** at the panel floor", "before the contours",
+                     "**3 — How it is painted.**", "alpha **0.28**",
+                     "fading to almost nothing at the panel floor", "before the contours",
                      "a hovered response wins, otherwise the newest visible one",
                      "a pinned response is released when it leaves the visible window",
                      "never given a fabricated end"):

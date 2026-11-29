@@ -3,10 +3,25 @@
 *See how your instrument's sound unfolds in relation to MIDI notes.*
 
 > [!WARNING]
-> **ALPHA** — experimental audio-envelope analysis with optional MIDI context.
-> Parameters, file layout and saved-project compatibility may change without a
-> migration path. Try a disposable project first and read the limitations below.
+> **ALPHA** — a preliminary version, so **expect bugs**: try it on a project you can
+> throw away before you trust it on one you cannot. Parameters, file layout and
+> saved-project compatibility may change without a migration path. The limitations
+> below are part of the description, not small print.
 > Maturity levels: [CONTRIBUTING.md](../CONTRIBUTING.md#maturity-levels).
+
+**If it is useful to you**, a ⭐ on the
+[repository](https://github.com/solyarisoftware/reaper) is the cheapest way to say so,
+and the only signal GitHub shows to whoever is looking for a tool like this one.
+[Donations](https://www.paypal.com/donate/?hosted_button_id=AEV3EVJEUFM32) are welcome
+as well, and fund the investigation and testing behind the measurements it reports; they
+are voluntary, they buy no priority and no support, and they are never required to report
+a bug.
+
+**Bug reports and ideas are welcome — and a well-argued one is welcome twice.** An
+issue with the whole story (version, REAPER and OS, routing, what you expected, what
+happened, how to reproduce it) can be acted on; a sentence cannot. For feature
+requests, or to argue about how something *should* work, open or join a
+[discussion](https://github.com/solyarisoftware/reaper/discussions).
 
 BloomScope is a JSFX for REAPER that draws the **envelope** of a sound, not its
 waveform. A DAW shows the signal swinging positive and negative, cycle after cycle; that
@@ -319,18 +334,16 @@ A response excluded for want of a quiet baseline, or interrupted, has no fill, a
 the row says why. A running response is filled up to the captured instant.
 
 **3 — How it is painted.** One pixel column at a time, in the MIDI colour, over the
-audio fill: alpha **0.28** at the curve, decreasing by **0.25** across the column
-height, so the shading reaches about **0.03** at the panel floor. The audio fill uses
-the same shading constant, so the two differ only in the colour they start from.
-Stereo and Split paint the interval per panel, over their own fill; Overlay adds a
+audio fill: alpha **0.28** at the curve, fading to almost nothing at the panel floor, and
+the audio fill is shaded the same way, so the two differ only in the colour they start
+from. Stereo and Split paint the interval per panel, over their own fill; Overlay adds a
 single linked fill behind both contours and never between them. The fill is painted
 before the contours, so the L/R lines stay on top. With an RMS-only detector the fill
 runs under the smoothed RMS line instead of Peak.
 
-The same colour also draws the O/P/Q badges (alpha 0.92, or 1 when the trial is
-hovered or pinned), the dot on each measurement point (0.8, or 1 when emphasised),
-the timing values and their medians in the row, and the MIDI bars of the hovered or
-pinned response (white, alpha 0.65).
+The same colour also draws the O/P/Q badges and the dot on each measurement point, the
+timing values and their medians in the row, and the MIDI bars of the hovered or pinned
+response.
 
 With nothing selected, the row is the **batch readout**: `Batch · 7 gestures` and the
 four medians with the number of measurements that support each one, e.g.
@@ -581,12 +594,9 @@ keys may be present: an absent key keeps its default, and the derived tones foll
 contour colour. For example, change `right = #F2C261` to `right = #D55E00` for a
 vermillion right side.
 
-Use exactly six hexadecimal digits after `#`; spaces, tabs and CRLF are accepted.
-Blank lines, full-line comments and unknown keys are ignored; inline comments
-after a colour value are not supported. A missing file, or an invalid value for one
-key, restores that key's default without touching the others. If repeated, the last
-binding of a key wins.
-Parsing is bounded to 64 lines, with lines longer than 512 bytes ignored.
+Use six hexadecimal digits after `#`; spaces, tabs and CRLF are accepted, unknown
+keys and whole-line comments are ignored, inline comments after a value are not, and an
+invalid value restores that key's default without touching the others.
 
 This is shared user configuration, outside the installed effect sources. It is
 not shipped or overwritten by ReaPack, and it is not saved in a project/preset.
@@ -658,13 +668,10 @@ as seconds since the capture started.
   negative-delay recommendation, CC lanes or Bars window. Isolated-response
   calibration is an optional ALPHA prototype, not a processing-latency meter. This is not a waveform,
   LUFS or true-peak meter, nor an envelope generator.
-- Storage is bounded: 4096 note records, 256 segments, a 4096-event loop queue and
-  a 2048-column plot. Capped histories are flagged. The audio ring is sized for the
-  60 s window and then clipped to whatever the host's `mem[]` allows: measured
-  here, `mem[]` gives 8 388 608 slots, so 60 s costs 24 % of it at 44.1 kHz and 52 %
-  at 96 kHz, while 192 kHz cannot hold the full window and keeps the longer history
-  it can (about 58 s). Below 5 s of capacity the capture is disabled explicitly.
-  The status line reports `holding N s` whenever the ring holds less than the window.
+- Storage is bounded, and capped histories are flagged. The ring is sized for the 60 s
+  window and then clipped to whatever the host's memory allows: at very high sample
+  rates it cannot hold the whole window and keeps the longest history it can. The
+  status line says `holding N s` whenever the ring holds less than the window.
 - Capture is transient: Clear, reset-on-play, rate changes or recompilation can
   discard history. It is not a saved measurement archive.
 - Standalone capture cannot know where a loop is: a note the host delivers before the
@@ -679,14 +686,9 @@ as seconds since the capture started.
 - Ideas and design questions: https://github.com/solyarisoftware/reaper/discussions/categories/ideas
 
 Start titles with **BloomScope -** and include version, REAPER/OS, routing and
-reproduction steps. Issues and Discussions are the roadmap, not promises of delivery.
-See [CHANGELOG.md](CHANGELOG.md) for releases, and
-[../tests/bloomscope/README.md](../tests/bloomscope/README.md) for test scope.
-
-Follow-up topics:
-- Host-validation matrix: https://github.com/solyarisoftware/reaper/issues/35
-- Export and a note-aligned comparison: https://github.com/solyarisoftware/reaper/issues/37
-- Tempo-map-aware Bars windows: https://github.com/solyarisoftware/reaper/discussions/32
-- Velocity/CC dynamics context: https://github.com/solyarisoftware/reaper/discussions/33
+reproduction steps. Issues and Discussions are the roadmap, not promises of delivery:
+what is not verified yet is tracked there, and one pointer is enough —
+the [host-validation matrix](https://github.com/solyarisoftware/reaper/issues/35) lists
+what has been tested and what has not. See [CHANGELOG.md](CHANGELOG.md) for releases.
 
 MIT licensed; see [../LICENSE](../LICENSE).
