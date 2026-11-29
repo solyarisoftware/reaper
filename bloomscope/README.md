@@ -8,9 +8,28 @@
 > migration path. Try a disposable project first and read the limitations below.
 > Maturity levels: [CONTRIBUTING.md](../CONTRIBUTING.md#maturity-levels).
 
-Study how a sample-based instrument's sound develops through attack, sustain and
-release. BloomScope plots Peak and RMS level history in dBFS, with optional MIDI
-note bars and note-on/off guides on the same timeline.
+BloomScope is a JSFX for REAPER that draws the **envelope** of a sound, not its
+waveform. A DAW shows the signal swinging positive and negative, cycle after cycle; that
+is the right picture for editing audio and the wrong one for asking how a sampled
+instrument's level develops. A string section holding a whole note, a legato oboe, a
+staccato chord: what you want to see is where the level rises, where it holds, where it
+falls. BloomScope plots Peak and RMS in dBFS over capture time, for any audio at its
+point in the FX chain — one instrument, a sample library, or a whole ensemble already
+summed onto a track.
+
+MIDI note-on and note-off events can sit on that same timeline, and then the picture
+becomes a measurement: the distance from a note-on to the instant the audio actually
+leaves the instrument is the **attack latency** of that patch — the number that decides
+whether a staccato speaks on the beat or just after it. It has to be measured per
+instrument and per articulation; BloomScope reports audio onset, early peak, response
+span and final tail, with batch medians over the trials it has collected, and
+[Turning a median into a negative delay](#turning-a-median-into-a-negative-delay) takes
+the last step, back into the project.
+
+First measurements were taken with an oboe patch — **TIDES** (Orchestral Tools), legato
+and sustain. MIDI is optional: without it, BloomScope is the envelope view alone. What it
+reports is the observed delay at its own point in the chain, not host PDC; it applies no
+compensation itself.
 
 ## Demo
 
@@ -89,6 +108,26 @@ setup; macOS/Linux execution has not been verified.
 Place BloomScope **after the instrument**. Any effects between the instrument and
 BloomScope also affect the measured signal. The reading is taken at the analyzer's
 FX-chain position, **before the track fader**, not necessarily at the final track output.
+
+```text
+  ┌─────────────┐         ┌─────────────────────────────┐
+  │  MIDI item  │ MIDI    │  VSTi · sampled instrument  │
+  └─────────────┘         └─────────────────────────────┘
+                                         │
+                                         │  audio out of the instrument
+                                         ▼
+                          ┌─────────────────────────────┐
+                          │  BloomScope                 │
+                          │  envelope + received notes  │
+                          └─────────────────────────────┘
+                                         │
+                                         ▼
+                      track fader ─► track output ─► master
+```
+
+The source need not be an instrument: a folder or bus that already sums an orchestra, a
+recorded take, a microphone through the input FX, the master mix. Whatever reaches that
+point in the chain is what gets measured; only the note references require MIDI.
 
 The MIDI strip shows only note events actually received by BloomScope. Some
 instruments consume MIDI or replace their MIDI output with an empty stream. If
@@ -342,6 +381,63 @@ if the host is not currently processing audio blocks. Stop, Freeze,
 seeks and missing sample-time continuity interrupt unfinished responses rather
 than invent complete results. No capture occurs while paused or recording.
 
+### Turning a median into a negative delay
+
+The number is worth more back in the project than in the plot. Two mechanisms are
+involved and they are easy to confuse.
+
+**PDC (plugin delay compensation)** is what REAPER does with plugins that *declare*
+latency: it delays the other tracks by as much, so everything stays aligned. A sampled
+instrument's attack is not declared latency — it is part of the recorded sound, not
+something the plugin reports — so PDC never corrects it. That is why the envelope still
+starts late after the note-on, on every track, in perfect sync.
+
+**A negative delay** is the lever. REAPER ships the JSFX for it: **Time Adjustment
+Delay**, whose own description reads *Time Adjustment Delay or Negative Delay*. Put it on
+the instrument's track, set **Delay Amount (ms)** to the negative of the measured median,
+and the track runs that much earlier: the MIDI stays on the grid and the attack lands on
+the beat. The effect declares the shift to REAPER as plugin delay, so the rest of the
+project stays aligned with it.
+
+```text
+                    ┌──────────────────────────────────────────┐
+                    │  MIDI item ─► VSTi · sampled instrument  │
+                    └──────────────────────────────────────────┘
+                                          │
+                                          │  the attack latency you measured
+                                          ▼
+                             ┌─────────────────────────┐
+                             │  Time Adjustment Delay  │
+                             │  Delay Amount = -N ms   │
+                             └─────────────────────────┘
+                                          │
+                                          │  the negative of the median
+                                          ▼
+                                  ┌──────────────┐
+                                  │  BloomScope  │
+                                  └──────────────┘
+                                          │
+                                          │  what is left: the residual
+                                          ▼
+```
+
+A recipe that keeps the measurement honest:
+
+1. One articulation at a time, keys released, quiet before each trial, and a few dozen
+   trials rather than three.
+2. Read the **median**, not an average: onsets are skewed by the occasional mistimed
+   note. BloomScope shows the valid count and the min/max range beside it; a wide range
+   means the patch does not have one delay to correct.
+3. Apply the negative of that median, then measure again **with the correction in
+   place**. The residual should sit near zero. If it does not, the patch varies with
+   velocity or with the microphone mix, and no single value will fix it.
+4. One instance per instrument and articulation: the number belongs to the patch, not to
+   the library.
+
+The measured value includes everything upstream of BloomScope, so place it immediately
+after the instrument. It is not REAPER's recording input offset, which corrects a
+different delay — the path in, not the instrument's attack.
+
 Under REAPER **Param**, configure:
 
 | Parameter | Initial value | Meaning |
@@ -555,6 +651,9 @@ as seconds since the capture started.
   not been validated; the companion explicitly disables correction for them.
 - Audio channels 1/2 are analyzed. MIDI note references are captured on bus 0;
   other MIDI is not visualized. MIDI routing remains instrument-dependent.
+- It applies no correction: the measured delay is a reading, not a compensation, and no
+  negative offset is set for you. See
+  [Turning a median into a negative delay](#turning-a-median-into-a-negative-delay).
 - No per-note envelope separation, universal latency/attack/release model,
   negative-delay recommendation, CC lanes or Bars window. Isolated-response
   calibration is an optional ALPHA prototype, not a processing-latency meter. This is not a waveform,
