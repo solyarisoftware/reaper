@@ -105,6 +105,23 @@ class SelectionTests(unittest.TestCase):
         self.assertIsNone(response_interval(0, 1, 1, 5, 3))
         self.assertIsNone(response_interval(4, 3, 1, 5, 5))
 
+    def test_readme_documents_how_the_highlight_is_chosen_and_shaded(self):
+        """The published rule must not drift from the code it describes."""
+        readme = (SRC / "README.md").read_text()
+        self.assertIn("### How a response is highlighted", readme)
+        for text in ("**1 — Which response.**", "**2 — Whether the fill appears.**",
+                     "**3 — How it is painted.**", "alpha **0.28**", "decreasing by **0.25**",
+                     "about **0.03** at the panel floor", "before the contours",
+                     "a hovered response wins, otherwise the newest visible one",
+                     "a pinned response is released when it leaves the visible window",
+                     "never given a fabricated end"):
+            self.assertIn(text, readme)
+        # The numbers the README promises are the ones the source uses.
+        fill = self.plot.split("function fill_audio_column(", 1)[1].split("function fill_audio_series(", 1)[0]
+        self.assertIn("palette_midi(0.28)", fill)
+        self.assertIn("FILL_FADE = 0.25;", self.plot)
+        self.assertIn("FILL_FADE / span", fill)
+
     def test_window_clips_fill_without_extending_response(self):
         self.assertEqual(response_interval(0, 4, 1, 5, 3), (2, 4))
         self.assertEqual(response_interval(2, 8, 1, 5, 3), (2, 5))

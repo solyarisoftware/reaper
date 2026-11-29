@@ -216,16 +216,47 @@ threshold or time. Historical loop trials cannot annotate a newer MIDI segment.
 All three circles and O/P/Q labels use the MIDI colour.
 
 The selected response also has a faint MIDI-coloured gradient **under the audio
-profile**, from O to Q, fading towards the floor. Stereo/Split replace only the
-fill in that interval; outside it the audio fill is shaded the same way in the
-side's own colour, and both contours keep their L/R colours.
-Overlay adds one linked fill behind both contours only for that selection.
-Peak or Peak + RMS fills under Peak; RMS-only selection fills under smoothed RMS.
-Hovering changes the response; pinning keeps it selected. A still-active response
-ends at the captured instant, without a fabricated Q. Excluded, interrupted or
-out-of-view responses do not invent a filled response interval. The highlight
-represents the combined audio during the selected response, never a separated
-voice or individual-note envelope.
+profile**, from O to Q. [How a response is highlighted](#how-a-response-is-highlighted)
+gives the exact rule: which response, when the fill appears, and how it is shaded.
+The highlight represents the combined audio during the selected response, never a
+separated voice or individual-note envelope.
+
+### How a response is highlighted
+
+Three separate decisions, in this order.
+
+**1 — Which response.** Unless a trial is pinned, the highlight follows the pointer:
+a hovered response wins, otherwise the newest visible one. Clicking a response pins
+it; a pinned response is released when it leaves the visible window, when the plot is
+clicked away from any response, or when its label in the timing row is clicked. That
+selected trial is the subject of everything below.
+
+**2 — Whether the fill appears.** All of these must hold:
+
+- the timing row is on (**MIDI-to-audio timing**);
+- both panels fit the window, Split included;
+- the selected trial is visible in the window;
+- an audio onset was measured for it;
+- its response span is measured, **or** it is still running — a running response is
+  never given a fabricated end;
+- the interval overlaps the visible window.
+
+A response excluded for want of a quiet baseline, or interrupted, has no fill, and
+the row says why. A running response is filled up to the captured instant.
+
+**3 — How it is painted.** One pixel column at a time, in the MIDI colour, over the
+audio fill: alpha **0.28** at the curve, decreasing by **0.25** across the column
+height, so the shading reaches about **0.03** at the panel floor. The audio fill uses
+the same shading constant, so the two differ only in the colour they start from.
+Stereo and Split paint the interval per panel, over their own fill; Overlay adds a
+single linked fill behind both contours and never between them. The fill is painted
+before the contours, so the L/R lines stay on top. With an RMS-only detector the fill
+runs under the smoothed RMS line instead of Peak.
+
+The same colour also draws the O/P/Q badges (alpha 0.92, or 1 when the trial is
+hovered or pinned), the dot on each measurement point (0.8, or 1 when emphasised),
+the timing values and their medians in the row, and the MIDI bars of the hovered or
+pinned response (white, alpha 0.65).
 
 With nothing selected, the row is the **batch readout**: `Batch · 7 gestures` and the
 four medians with the number of measurements that support each one, e.g.
