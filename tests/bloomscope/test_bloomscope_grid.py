@@ -56,7 +56,8 @@ class GridTests(unittest.TestCase):
         """FREEZE and CLEAR are their label: no reserved value width."""
         bar = (SRC / "bloomscope_controlbar.jsfx-inc").read_text()
         measure = function_body(bar, "cbm_measure_cells")
-        self.assertIn("key_w = 0;", measure)
+        # Measuring "" does not reset the destination, so both start at zero.
+        self.assertIn("key_w = 0; tw = 0;", measure)
         self.assertIn("gfx_measurestr(#cbm_str, key_w, th);", measure)
         self.assertIn("w += key_w;", measure)
         self.assertIn("tw > 0 ? ( w += (key_w > 0 ? 8 : 0) + tw );", measure)

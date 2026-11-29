@@ -398,7 +398,9 @@ function cbm_measure_cells() local(i, w, tw, th, key_w) (
   i = 1;
   loop(cbm_cells(),
     w = mem[g_cbm_base + CBM_ST_PAD] * 2;
-    key_w = 0;
+    // Measuring an empty string does not reset the result: both widths start at
+    // zero every iteration, or a cell without a value inherits the previous one.
+    key_w = 0; tw = 0;
     cbm_shows_key(i) ? (
       cbm_key_widest(i);
       gfx_measurestr(#cbm_str, key_w, th);
