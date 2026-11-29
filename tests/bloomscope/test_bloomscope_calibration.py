@@ -71,6 +71,19 @@ class CalibrationTests(unittest.TestCase):
         self.assertIn("cal_skipped = 0; cal_queue_lost = 0", self.engine)
         self.assertIn("probe_scene(6)", build())
 
+    def test_a_gesture_closes_at_a_midi_rest(self):
+        """A long release tail must not merge every following note into one trial."""
+        self.assertIn("cal_last_off_clock = -1;   // clock at the last released key", self.engine)
+        self.assertIn("cal_last_off_clock = cal_clock;", self.engine)
+        self.assertIn("cal_mode && cal_active >= 0 && cal_notes_down == 0 && cal_last_off_clock >= 0 &&",
+                      self.engine)
+        self.assertIn("cal_clock - cal_last_off_clock >= cal_quiet_samples ? cal_finish(9);", self.engine)
+        # The rest is checked before the new note joins, and only in Gesture mode.
+        event = self.engine.split("cal_clock - cal_last_off_clock >= cal_quiet_samples ? cal_finish(9);", 1)[1]
+        self.assertIn("cal_mode && cal_active >= 0 ? cal_join_phrase(t, amp)", event)
+        self.assertIn('"Gesture closed at a rest"', self.timing)
+        self.assertIn("span and tail need a quiet end", self.timing)
+
     def test_a_capture_that_could_not_observe_quiet_still_accepts_the_first_note(self):
         """Missing evidence is not evidence of sound: only the first hops."""
         self.assertIn("cal_notes_down == 0 &&", self.engine)

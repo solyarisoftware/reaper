@@ -31,11 +31,14 @@ function help_guide_menu(ready) local(right, choice) (
             ">MIDI guides|%sOff|%sPlot only|<%sLinked to MIDI||"
             ">MIDI→audio timing|%sShow timing row|>Calibration unit|%sNote|<%sPhrase / Gesture|<Reset calibration||"
             ">Colors|<Reload colors||"
-            ">Tooltips|%sOff|<%sOn",
+            ">Tooltips|%sOff|<%sOn||"
+            ">Calibration threshold|%s-60 dBFS|%s-54 dBFS|%s-48 dBFS|%s-42 dBFS|%s-36 dBFS|<%s-30 dBFS",
             slider12 == 0 ? "!" : "", slider12 == 1 ? "!" : "", slider12 == 2 ? "!" : "",
             slider10 == 0 ? "!" : "", slider10 == 1 ? "!" : "", slider10 == 2 ? "!" : "",
             slider13 ? "!" : "", slider19 == 0 ? "!" : "", slider19 == 1 ? "!" : "",
-            slider20 == 0 ? "!" : "", slider20 == 1 ? "!" : "");
+            slider20 == 0 ? "!" : "", slider20 == 1 ? "!" : "",
+            slider14 == -60 ? "!" : "", slider14 == -54 ? "!" : "", slider14 == -48 ? "!" : "",
+            slider14 == -42 ? "!" : "", slider14 == -36 ? "!" : "", slider14 == -30 ? "!" : "");
     gfx_x = mouse_x; gfx_y = mouse_y;
     choice = gfx_showmenu(#help_guide_menu);
     choice > 0 && choice <= 3 ? (
@@ -51,6 +54,12 @@ function help_guide_menu(ready) local(right, choice) (
     ) : choice == 11 ? palette_load()
     : choice == 12 || choice == 13 ? (
       slider20 = choice - 12; sliderchange(slider20);
+    ) : choice >= 14 && choice <= 19 ? (
+      // One click instead of REAPER's Param list. Changing it starts a new batch,
+      // exactly as when the value moves by any other route.
+      slider14 = choice == 14 ? -60 : choice == 15 ? -54 : choice == 16 ? -48 :
+                 choice == 17 ? -42 : choice == 18 ? -36 : -30;
+      sliderchange(slider14);
     );
   );
   help_prev_right = right;

@@ -99,6 +99,7 @@ menu, rendered through REAPER's native popup-menu API:
 | MIDI display | Timing, Velocity gate, Velocity strip (preview). |
 | MIDI guides | Off, Plot only, Linked to MIDI. |
 | MIDI→audio timing | Show timing row; Calibration unit → Note or Phrase / Gesture; Reset calibration. |
+| Calibration threshold | -60, -54, -48, -42, -36, -30 dBFS; changing it starts a new batch. |
 | Colors | Reload colors from the shared user file. |
 | Tooltips | Off (default), On. |
 
@@ -333,6 +334,16 @@ combined signal at the effect, potentially including reverb or other sources.
 This mode measures **phrase-start alignment, not internal legato transitions**.
 An isolated note naturally forms a one-note gesture. Note and gesture statistics
 are never mixed; changing unit resets the batch.
+
+In **Gesture** mode a gesture ends at the first **rest in the MIDI**: a new note-on that
+finds no key held and at least **Quiet confirmation** of silence since the last release closes
+the running gesture and starts a new one, even when the audio never falls below the calibration
+threshold. Onset and early peak of that gesture are measured; span and tail are not, because
+they need a confirmed quiet end. Without this rule a long release tail merged every following
+note into one trial.
+
+The **Calibration threshold** is also in the right-click menu (`-60 … -30 dBFS`), because it is
+the setting that decides whether a release tail counts as silence. Changing it starts a new batch.
 
 A note that arrives when the capture does not yet hold enough history to have observed
 the required quiet lead-in — the first hops after play starts or after Clear — is accepted

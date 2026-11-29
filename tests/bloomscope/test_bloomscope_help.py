@@ -99,6 +99,15 @@ class HelpTests(unittest.TestCase):
                               f"the menu must not write {parameter}")
         self.assertIn("!g_cal_details && !g_cal_modal_block", menu)
 
+    def test_calibration_threshold_is_in_the_menu(self):
+        """The threshold was reachable only from REAPER's Param list."""
+        self.assertIn('">Calibration threshold|%s-60 dBFS|%s-54 dBFS|%s-48 dBFS|%s-42 dBFS|%s-36 dBFS|<%s-30 dBFS"',
+                      self.help)
+        self.assertIn("slider14 == -60 ? \"!\" : \"\", slider14 == -54", self.help)
+        self.assertIn("choice >= 14 && choice <= 19 ? (", self.help)
+        self.assertIn("slider14 = choice == 14 ? -60 : choice == 15 ? -54 : choice == 16 ? -48 :", self.help)
+        self.assertIn("sliderchange(slider14);", self.help)
+
     def test_batch_medians_are_readable_without_a_selection(self):
         """The row is a statistics readout, not only a selected-response view."""
         self.assertIn("g_cal_row_batch = ready && !slider17 && !g_cal_row_data && g_cal_row_have;",

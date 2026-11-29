@@ -255,6 +255,9 @@ function timing_state(k) local(flags, reason, exclusion) (
   ) : reason == 4 || reason == 8 ? (
     #timing_state = reason == 8 ? "No response to the latest note within 5 s" : "No audio onset detected within 5 s";
     #timing_hint = "Check MIDI/audio reach this effect";
+  ) : reason == 9 ? (
+    #timing_state = "Gesture closed at a rest";
+    #timing_hint = "Onset and peak are measured; span and tail need a quiet end";
   ) : reason == 7 ? (
     #timing_state = "Audio did not become quiet within 30 s";
     #timing_hint = "Response end and tail are not measured";

@@ -107,6 +107,8 @@ desc:BloomScope
 //   Stamp the history with a monotonic capture clock, so a Repeat wrap no longer empties the window: it fills once and then rolls, whatever the window length.
 //   Show the batch medians with their counts whenever no response is selected, so the status row is always a statistics readout.
 //   Accept the first note of a capture as isolated when the capture had not yet observed the required quiet lead-in.
+//   Close a Gesture at a rest in the MIDI, so a long release tail no longer merges every following note into one trial.
+//   Put the calibration threshold in the right-click menu instead of leaving it only in REAPER's Param list.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 

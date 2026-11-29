@@ -25,6 +25,7 @@ cal_prev_running = 0;
 cal_clock = 0;
 cal_prequiet = 0;
 cal_notes_down = 0;
+cal_last_off_clock = -1;   // clock at the last released key, kept across phrase joins
 cal_queue_n = 0;
 cal_queue_pos = 0;
 cal_skipped = 0;
@@ -81,6 +82,7 @@ function cal_reset_data() (
   cal_active = -1;
   cal_clock = 0;
   cal_prequiet = 0;
+  cal_last_off_clock = -1;
   cal_last_t = -1;
   cal_notes_down = 0;
   memset(MEM_CAL_KEYS, 0, 2048);
@@ -181,6 +183,12 @@ function cal_event(msg1, pitch, velocity, t, amp) local(type, ch, key, flags, k,
       flags = cal_field(cal_active, 10);
       (flags & CAL_OFF) && (flags & CAL_QUIET) && !cal_waiting_latest ? cal_complete();
     );
+    // Gesture mode: a rest in the MIDI closes the running gesture even when the
+    // audio never falls below the threshold. With no key held for the configured
+    // quiet time, the next attack is a new gesture; without this, a long release
+    // tail merged every following note into one trial.
+    cal_mode && cal_active >= 0 && cal_notes_down == 0 && cal_last_off_clock >= 0 &&
+    cal_clock - cal_last_off_clock >= cal_quiet_samples ? cal_finish(9);
     mem[key] += 1; cal_notes_down += 1;
     cal_mode && cal_active >= 0 ? cal_join_phrase(t, amp) : (
       cal_active >= 0 ? (
@@ -206,7 +214,7 @@ function cal_event(msg1, pitch, velocity, t, amp) local(type, ch, key, flags, k,
     );
   ) : (
     matched = mem[key] > 0;
-    matched ? ( mem[key] -= 1; cal_notes_down = max(0, cal_notes_down - 1); );
+    matched ? ( mem[key] -= 1; cal_notes_down = max(0, cal_notes_down - 1); cal_last_off_clock = cal_clock; );
     cal_active >= 0 && matched &&
     (cal_mode ? cal_notes_down == 0 : cal_field(cal_active, 0) == pitch && cal_field(cal_active, 1) == ch) ? (
       flags = cal_field(cal_active, 10);
