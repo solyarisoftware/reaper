@@ -26,6 +26,7 @@
 FONT_SIZE = 16;
 STATUS_FONT = 16;       // identical audio and MIDI-to-audio status row text
 AXIS_FONT = 13;          // slightly larger time/dB tick labels
+PLOT_LEGEND_FONT = 13;   // the Overlay legend: a key to be read, not a caption
 AXIS_LABEL_SPACING = 18;
 BAR_FONT = FONT_SIZE - 3;
 

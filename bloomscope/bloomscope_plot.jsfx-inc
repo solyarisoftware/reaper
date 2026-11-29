@@ -705,13 +705,73 @@ function draw_split_hint() local(tw, th, x, y) (
 );
 
 /**
+ * One key of the Overlay legend: a short line in the exact colour and weight the
+ * plot uses for that series, then its name. It returns how far the next key
+ * starts, so nothing is ever placed at a guessed offset. With dry set, nothing is
+ * painted and only the width comes back — that is how the fit is measured.
+ */
+function legend_key(x, y, dry, side, series, name) local(w, th, r, g, b) (
+  side ? palette_right(series) : palette_left(series);
+  r = pal_r; g = pal_g; b = pal_b;
+  gfx_setfont(1, "Arial", PLOT_LEGEND_FONT);
+  gfx_measurestr(name, w, th);
+  !dry ? (
+    gfx_r = r; gfx_g = g; gfx_b = b; gfx_a = 1;
+    gfx_rect(x, y + 6, 12, series == PALETTE_PEAK ? 2 : 1);
+    gfx_x = x + 17; gfx_y = y;
+    gfx_drawstr(name);
+  );
+  17 + w;
+);
+
+/**
+ * The legend of the Overlay view: which colour is which series, on which side.
+ * Letters alone were a code to be cracked, and two words left the peak and the
+ * rms line indistinguishable. It names only what is drawn — two keys when the
+ * detector selects one series — and it folds to two rows (left keys, then right
+ * keys) before letting a word run past the panel. Too narrow even for that and it
+ * steps aside: the plot matters more than its key.
+ */
+function draw_overlay_legend(show_peak, show_rms) local(
+  x, y, gapx, row_l, row_r, keys, one_row
+) (
+  gapx = 14;
+  row_l = 0; row_r = 0;
+  show_peak ? (
+    row_l += legend_key(0, 0, 1, 0, PALETTE_PEAK, "Left Peak") + gapx;
+    row_r += legend_key(0, 0, 1, 1, PALETTE_PEAK, "Right Peak") + gapx;
+  );
+  show_rms ? (
+    row_l += legend_key(0, 0, 1, 0, PALETTE_RMS_LO, "Left RMS") + gapx;
+    row_r += legend_key(0, 0, 1, 1, PALETTE_RMS_LO, "Right RMS") + gapx;
+  );
+  keys = (show_peak ? 1 : 0) + (show_rms ? 1 : 0);
+  one_row = (row_l + row_r - gapx) <= g_plot_w - 12;
+  keys > 0 && (max(row_l, row_r) - gapx) <= g_plot_w - 12 ? (
+    x = g_plot_x + 6; y = g_panel_y0 + 4;
+    show_peak ? ( x += legend_key(x, y, 0, 0, PALETTE_PEAK, "Left Peak") + gapx; );
+    // The gap closes the left group even when the right one folds to the next row,
+    // where x is reset anyway: one rule, no special case to forget.
+    show_rms ? ( x += legend_key(x, y, 0, 0, PALETTE_RMS_LO, "Left RMS") + gapx; );
+    one_row ? (
+      show_peak ? ( x += legend_key(x, y, 0, 1, PALETTE_PEAK, "Right Peak") + gapx; );
+      show_rms ? ( x += legend_key(x, y, 0, 1, PALETTE_RMS_LO, "Right RMS"); );
+    ) : (
+      x = g_plot_x + 6; y += PLOT_LEGEND_FONT + 4;
+      show_peak ? ( x += legend_key(x, y, 0, 1, PALETTE_PEAK, "Right Peak") + gapx; );
+      show_rms ? ( x += legend_key(x, y, 0, 1, PALETTE_RMS_LO, "Right RMS"); );
+    );
+  );
+);
+
+/**
  * Everything the plot owns, in the order the caller must not change.
  *
  * Peak and RMS are painted according to slider4: 0 = peak only, 1 = rms only,
  * 2 = both. Detector selection affects drawing, never the stored history.
  */
 function draw_plot() local(
-    show_peak, show_rms, p, idx, tw, th
+    show_peak, show_rms, p, idx
 ) (
   show_peak = slider4 == 0 || slider4 == 2;
   show_rms = slider4 == 1 || slider4 == 2;
@@ -753,19 +813,7 @@ function draw_plot() local(
       show_peak ? line_series(0, pal_r, pal_g, pal_b, 1, 1);
       palette_right(PALETTE_RMS_LO);
       show_rms ? line_series(0, pal_r, pal_g, pal_b, 0, 0);
-      // The words, not the initials: at this size there is room for them, and the
-      // right one is placed after the measured left one rather than at a guess.
-      gfx_setfont(1, "Arial", 11);
-      gfx_y = g_panel_y0 + 4;
-      gfx_measurestr("Left", tw, th);
-      gfx_x = g_plot_x + 6;
-      palette_left(PALETTE_PEAK);
-      gfx_r = pal_r; gfx_g = pal_g; gfx_b = pal_b; gfx_a = 1;
-      gfx_drawstr("Left");
-      gfx_x = g_plot_x + 6 + tw + 12;
-      palette_right(PALETTE_PEAK);
-      gfx_r = pal_r; gfx_g = pal_g; gfx_b = pal_b;
-      gfx_drawstr("Right");
+      draw_overlay_legend(show_peak, show_rms);
     ) : g_view == VIEW_SPLIT ? (
       // Two filled panels, same scale, same time axis, L above R.
       aggregate(1);

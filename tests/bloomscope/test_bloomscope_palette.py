@@ -3,6 +3,17 @@ from pathlib import Path
 import unittest
 
 SRC = Path(__file__).resolve().parents[2] / "bloomscope"
+
+
+def function_body(source, name):
+    """Extract an EEL2 function through the next definition/doc boundary."""
+    import re
+    match = re.search(rf"function {name}\([^\n]*", source)
+    if not match:
+        raise AssertionError(f"Missing function: {name}")
+    tail = source[match.start():]
+    end = re.search(r"\n(?:function |/\*\*)", tail[1:])
+    return tail if end is None else tail[:end.start() + 1]
 DEFAULT = {"midi": 0x80C8FF, "left": 0x8CD9B2, "right": 0xF2C261}
 KEYS = (("midi", "midi="), ("left", "left="), ("right", "right="))
 
@@ -182,7 +193,7 @@ class PaletteTests(unittest.TestCase):
         self.assertEqual(overlay.count("line_series(0, pal_r, pal_g, pal_b, 1, 1)"), 2)
         self.assertEqual(overlay.count("line_series(0, pal_r, pal_g, pal_b, 0, 0)"), 2)
         self.assertNotIn("fill_peak", overlay)
-        self.assertIn('palette_left(PALETTE_PEAK);\n      gfx_r = pal_r;', overlay)
+        self.assertIn("draw_overlay_legend(show_peak, show_rms);", overlay)
         # Split and Stereo: fill, peak, rms — one palette call per tone.
         for view in (") : g_view == VIEW_SPLIT ? (", ") : (\n      // Stereo"):
             block = self.plot.split(view, 1)[1]
@@ -251,3 +262,44 @@ class PaletteTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class OverlayLegendTest(unittest.TestCase):
+    """The Overlay legend names the colours instead of leaving a code to be read."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plot = (SRC / "bloomscope_plot.jsfx-inc").read_text()
+
+    def test_legend_lists_the_series_it_draws(self):
+        legend = function_body(self.plot, "draw_overlay_legend")
+        for name in ('"Left Peak"', '"Left RMS"', '"Right Peak"', '"Right RMS"'):
+            self.assertIn(name, legend)
+        # Only what is visible: the keys follow the detector, not the palette size.
+        self.assertIn('row_l += legend_key(0, 0, 1, 0, PALETTE_PEAK, "Left Peak")', legend)
+        self.assertIn('row_r += legend_key(0, 0, 1, 1, PALETTE_PEAK, "Right Peak")', legend)
+        self.assertIn("keys = (show_peak ? 1 : 0) + (show_rms ? 1 : 0);", legend)
+
+    def test_legend_key_mirrors_the_plot_weight_and_colour(self):
+        key = function_body(self.plot, "legend_key")
+        self.assertIn("side ? palette_right(series) : palette_left(series);", key)
+        self.assertIn("gfx_r = r; gfx_g = g; gfx_b = b; gfx_a = 1;", key)
+        # A peak line is two pixels thick on the plot, an rms line one: the key
+        # looks like the thing it describes.
+        self.assertIn("series == PALETTE_PEAK ? 2 : 1", key)
+        # A legend is read, not guessed at: the size is a named constant, not a literal.
+        self.assertIn('gfx_setfont(1, "Arial", PLOT_LEGEND_FONT);', key)
+        self.assertNotIn('gfx_setfont(1, "Arial", 11);', key)
+        # The advance comes from the measured text, never from a guessed offset.
+        self.assertIn("gfx_measurestr(name, w, th);", key)
+        self.assertIn("17 + w;", key)
+
+    def test_legend_folds_and_steps_aside_before_it_overflows(self):
+        legend = function_body(self.plot, "draw_overlay_legend")
+        self.assertIn("one_row = (row_l + row_r - gapx) <= g_plot_w - 12;", legend)
+        self.assertIn("keys > 0 && (max(row_l, row_r) - gapx) <= g_plot_w - 12 ? (", legend)
+        # Two rows means the right keys go one line down, back at the left margin.
+        self.assertIn("x = g_plot_x + 6; y += PLOT_LEGEND_FONT + 4;", legend)
+        # The initials are gone.
+        self.assertNotIn('gfx_drawstr("L")', self.plot)
+        self.assertNotIn('gfx_drawstr("R")', self.plot)
