@@ -873,7 +873,8 @@ function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width, hx, s
   // look like a buffer that erases data.
   held = snap_n > 1 ? snap_now_t - plot_time(0) : 0;
   sprintf(#ev_window, "%d s", floor(slider2));
-  held < slider2 - 1 ? sprintf(#ev_window, "%d s · holding %.0f s", floor(slider2), max(0, held));
+  held >= 1 && held < slider2 - 1 ?
+    sprintf(#ev_window, "%d s · holding %.0f s", floor(slider2), held);
   sprintf(#ev_stat, "%s   %s   %s   %s", #ev_now, #ev_rms, #ev_hold, #ev_window);
   sprintf(#ev_stat_alt, "%s   %s", #ev_now, #ev_window);
   // Reserve the transport state and measurement position before choosing

@@ -42,7 +42,9 @@ class GridTests(unittest.TestCase):
         # The status line never lets a window pass for history it does not hold.
         status = function_body(self.plot, "draw_status")
         self.assertIn("held = snap_n > 1 ? snap_now_t - plot_time(0) : 0;", status)
-        self.assertIn('held < slider2 - 1 ? sprintf(#ev_window, "%d s · holding %.0f s"', status)
+        self.assertIn("held >= 1 && held < slider2 - 1 ?", status)
+        self.assertIn('"%d s · holding %.0f s"', status)
+        self.assertIn("floor(slider2), held)", status)
 
     def test_appended_parameter_preserves_old_slider_meanings(self):
         self.assertIn("slider9:0<0,2,1{Full,Levels,Off}>-Audio grid", self.main)
