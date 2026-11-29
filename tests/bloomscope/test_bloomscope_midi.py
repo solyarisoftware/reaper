@@ -44,9 +44,17 @@ class BloomScopeMidiModel:
         self.previous_length = 0
         self.output = []
         self.revision = 0
+        # Monotonic stream clock (bloomscope_capture): the base is stamped where the
+        # history starts, then the sample count moves it — a wrap cannot move it back.
+        self.stream_base = 0.0
+        self.stream_n = 0
+        self.stream_t = 0.0
 
     def reset_data(self):
         self.revision += 1
+        self.stream_base = 0.0
+        self.stream_n = 0
+        self.stream_t = 0.0
         self.n = self.head = self.dropped = 0
         self.first[:] = [0] * 2048
         self.last[:] = [0] * 2048
@@ -87,18 +95,29 @@ class BloomScopeMidiModel:
         self.n = min(self.n + 1, self.capacity)
         self.written += 1
 
+    # The MIDI-only model has no @sample pass: it accounts a whole block at a time.
+    # The joint model overrides this and counts each captured sample instead.
+    counts_samples_per_block = True
+
     def held(self):
         return [self.records[(self.head - self.n + k) % self.capacity]
                 for k in range(self.n)]
 
-    def end_segment(self):
+    def end_segment(self, keep_open=False):
+        """Close the segment; keep_open models a discontinuity that is not a stop.
+
+        A loop wrap or a locate ends the segment but not the notes: they keep their
+        measured onset and are re-homed by the next begin_segment, so their note-off
+        still pairs. Only a stop closes them at the segment end and drops the table.
+        """
         if self.running:
             end = self.segments[-1][2]
-            for r in self.held():
-                if r.kind == 0:
-                    r.kind, r.end = 2, end
-            self.first[:] = [0] * 2048
-            self.last[:] = [0] * 2048
+            if not keep_open:
+                for r in self.held():
+                    if r.kind == 0:
+                        r.kind, r.end = 2, end
+                self.first[:] = [0] * 2048
+                self.last[:] = [0] * 2048
             self.running = False
 
     def block(self, t, length, events=(), state=1, freeze=False,
@@ -124,18 +143,28 @@ class BloomScopeMidiModel:
         boundary |= freeze != self.previous_freeze
         if before_drain:
             before_drain(boundary)
+        # The clock is stamped after the transport rules, exactly as in the plugin:
+        # a reset in this block cannot leave it against a stale base.
+        if self.stream_n == 0 and state == 1:
+            self.stream_base = t
+        self.stream_t = self.stream_base + self.stream_n / self.rate
         writing = not freeze and (self.running or (ready and state == 1))
         changed = False
         if writing:
             self.revision += 1
             if (boundary or state != 1 or not ready) and self.running:
-                self.end_segment()
+                self.end_segment(boundary and state == 1 and ready)
                 changed = True
             if ready and state == 1:
                 if not self.running:
                     self.segment_id += 1
                     self.segments.append([self.segment_id, t, t, 0])
                     self.segments[:] = self.segments[-self.segment_capacity:]
+                    # Measured at or after this segment's start: the host published the
+                    # jump late (a loop wrap). It now belongs to this audio.
+                    for r in self.held():
+                        if r.kind == 0 and r.on >= t - 1 / self.rate:
+                            r.segment = self.segment_id
                     self.running = True
                     changed = True
                 self.segments[-1][2] = t + length / self.rate
@@ -145,7 +174,7 @@ class BloomScopeMidiModel:
             self.output.append((offset, msg1, msg2, msg3))
             if writing and ready and state == 1 and self.running:
                 typ, ch, pitch, vel = msg1 & 240, msg1 & 15, msg2 & 127, msg3 & 127
-                time = t + offset / self.rate
+                time = self.stream_t + offset / self.rate
                 if typ == 144 and vel > 0:
                     self.new(time, pitch, ch, vel, True)
                 elif typ == 128 or (typ == 144 and vel == 0):
@@ -160,6 +189,8 @@ class BloomScopeMidiModel:
                 during_drain(self)
         if writing:
             self.revision += 1
+        if self.counts_samples_per_block and state == 1 and not freeze and ready:
+            self.stream_n += length
         self.previous_state = state
         self.previous_position = t
         self.previous_length = length
@@ -212,6 +243,8 @@ class AudioSnapshot:
 
 class BloomScopeJointModel(BloomScopeMidiModel):
     """Separate @block/drain, @sample and joint @gfx phases, without modeling DSP."""
+
+    counts_samples_per_block = False
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.epoch = self.cap_revision = self.audio_written = 0
@@ -259,11 +292,12 @@ class BloomScopeJointModel(BloomScopeMidiModel):
         for _ in range(length):
             self.partial += 1
             self.sample_offset += 1
+            self.stream_n += 1
             if self.partial == 32:
                 self.cap_revision += 1
                 self.audio_written += 1
                 self.publish_audio_hop(self.audio_written)
-                self.audio_now = self.block_time + self.sample_offset / self.rate
+                self.audio_now = self.stream_t + self.sample_offset / self.rate
                 self.audio_segment = self.segment_id
                 self.audio_points.append((self.audio_now, self.audio_segment, self.break_next))
                 capacity = math.ceil(30.3 * self.rate / 32) + 2
@@ -496,20 +530,31 @@ class BloomScopeMidiTests(unittest.TestCase):
         m.block(8, 512, [off()], freeze=True)
         self.assertEqual(repr((m.held(), m.segments)), before)
         m.block(8 + 512 / 48000, 512, [off()], reset=False)
-        old, orphan = m.held()
-        self.assertEqual(old.kind, 2)
-        self.assertAlmostEqual(old.end, 512 / 48000)
-        self.assertFalse(orphan.has_on)  # no pairing across Freeze acquisition gap
+        # Nothing was captured while frozen, so the clock did not move: the off is
+        # one block after the on in captured time, and it pairs instead of orphaning.
+        self.assertEqual(m.n, 1)
+        self.assertEqual(m.held()[0].kind, 1)
+        self.assertAlmostEqual(m.held()[0].end, 512 / 48000)
 
-    def test_stop_seek_dropped_block_and_recording_terminate_without_false_off(self):
-        for next_time, state in ((10, 1), (-2, 1), (3 * 512 / 48000, 1),
-                                 (512 / 48000, 0), (512 / 48000, 5)):
+    def test_stop_terminates_a_note_but_a_jump_with_the_transport_running_does_not(self):
+        # A discontinuity while the transport runs — a seek, a dropped block, a loop
+        # wrap — is not a stop: the note keeps sounding, so its note-off still pairs
+        # instead of becoming an unmatched off (issue #34).
+        for next_time in (10, -2, 3 * 512 / 48000):
             m = BloomScopeMidiModel()
             m.block(0, 512, [on()], reset=False)
-            m.block(next_time, 512, [off()], state=state, reset=False)
+            m.block(next_time, 512, [off()], reset=False)
+            self.assertEqual(m.n, 1)
+            self.assertEqual(m.held()[0].kind, 1)
+            self.assertAlmostEqual(m.held()[0].end, m.stream_t)
+        # A stop, or leaving play, still closes every sounding note at the segment
+        # end, and an off arriving then has nothing to pair with.
+        for state in (0, 5):
+            m = BloomScopeMidiModel()
+            m.block(0, 512, [on()], reset=False)
+            m.block(512 / 48000, 512, [off()], state=state, reset=False)
+            self.assertEqual(len(m.held()), 1)
             self.assertEqual(m.held()[0].kind, 2)
-            if state == 1:
-                self.assertFalse(m.held()[1].has_on)
 
     def test_reset_on_play_clear_and_rate_reset_both_histories(self):
         for action in ("clear", "rate", "restart"):
@@ -980,9 +1025,10 @@ class BloomScopeJointTests(unittest.TestCase):
         j.block(.5, 8, [on(1, pitch=64)], reset=False)
         self.assertEqual(j.partial, 8)
         self.assertEqual(j.segments[-1][3], 0)
-        # The original time-only ownership path hides the old note prematurely.
-        legacy_visible = visible_notes(j.held(), j.segments, j.audio_now, 2)
-        self.assertEqual([r.pitch for r in legacy_visible], [64])
+        # A backward seek does not rewind the capture clock: the note stamped after
+        # it is still ahead of the last published hop, so the old frame stands until
+        # the next hop publishes the new segment.
+        self.assertGreater(j.held()[-1].on, j.audio_now)
         after_seek = j.frame()
         self.assertEqual(after_seek, baseline)
         self.assertLess(after_seek[0].segment, j.segment_id)
@@ -1003,7 +1049,7 @@ class BloomScopeJointTests(unittest.TestCase):
         self.assertEqual(audio.written, previous_written + 1)
         self.assertEqual(j.segments[-1][3], audio.written)
         self.assertEqual(audio.segment, j.segment_id)
-        self.assertAlmostEqual(audio.now, .5 + 32 / 48000)
+        self.assertAlmostEqual(audio.now, (48000 + 32) / 48000)
         self.assertTrue(audio.points[-1][2])
         self.assertEqual([r.pitch for r in visible], [64])
 

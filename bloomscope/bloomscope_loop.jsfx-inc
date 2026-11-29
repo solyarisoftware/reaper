@@ -117,7 +117,9 @@ function loop_sample_boundary() local(k, r, seg) (
     atomic_add(cap_revision, 1);
     atomic_add(midi_revision, 1);
     capture_drop_hop();
-    midi_end_segment();
+    // The split closes sounding notes on purpose: the queue delivers them again
+    // at the exact boundary, so nothing is lost and nothing is guessed.
+    midi_end_segment(0);
     cap_play_t = loop_start - loop_split / cap_rate;
     cap_last_pp = cap_play_t; // reconcile next host anchor without a second gap
     cap_beat_t = loop_start;

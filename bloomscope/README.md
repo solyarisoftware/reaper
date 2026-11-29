@@ -472,9 +472,13 @@ File I/O runs on the GUI path only, never per audio block or sample.
 
 ## Optional Repeat sync helper
 
-Standalone capture has a known limitation: a note-on arriving at an intra-block
-loop wrap can be assigned to the preceding iteration, leaving an unmatched note-off.
-The optional **Repeat sync helper** supplies boundary context, not musical loops,
+Standalone capture handles the wrap itself as far as it can: a note-on arriving at
+an intra-block loop wrap keeps the instant it was measured at — the first sample of
+the new pass — and keeps sounding across the boundary, so its note-off still pairs
+and the bar keeps its real length. A wrap is not a stop. What standalone mode still
+cannot know is the loop itself: a note the host delivers *before* the block that
+contains the wrap, or a note the host never delivers, cannot be placed. The
+optional **Repeat sync helper** supplies that boundary context, not musical loops,
 MIDI routing or audio processing. Its installed filename remains
 `bloomscope_loop_companion.lua` for compatibility. For corrected Repeat timing:
 
@@ -491,10 +495,9 @@ warning for its meaning and remedy.
 
 Without the helper, JSFX cannot reliably read the host's Repeat-enabled state,
 so absence of a warning does not guarantee corrected Repeat timing. Standalone
-capture retains the boundary limitation described above. Re-running the same
+capture keeps the pairing across a wrap but cannot know where the loop is: see the
+limitation described above. Re-running the same
 action stops it. Restart it after recompiling the JSFX; recompilation clears history.
-
-The standalone limitation is tracked at https://github.com/solyarisoftware/reaper/issues/34.
 
 The action binds to one project, track and FX instance. It supports normal tracks'
 top-level FX, not master/input/container FX. Project switches, bypass/offline,

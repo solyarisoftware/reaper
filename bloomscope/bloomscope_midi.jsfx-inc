@@ -74,27 +74,41 @@ function midi_unlink(idx) local(r, key, next, prev) (
 );
 
 /** A discontinuity terminates bars, but never fabricates a received note-off. */
-function midi_end_segment() local(k, r, seg, t) (
+/**
+ * Close the current segment.
+ *
+ * keep_open is for a discontinuity that is not a stop — a loop wrap or a locate
+ * while the transport runs. The segment and its audio end there; the notes still
+ * sounding do not, because the transport did not stop them. They keep the instant
+ * they were measured at and midi_begin_segment re-homes them onto the new segment,
+ * so their note-off still finds them and the bar keeps its real length.
+ *
+ * Only a stop closes every sounding note at the segment end and drops the pairing
+ * table: after it, nothing is pending any more.
+ */
+function midi_end_segment(keep_open) local(k, r, seg, t) (
   midi_running ? (
-    seg = (midi_seg_head + MIDI_SEGMENTS - 1) % MIDI_SEGMENTS;
-    t = mem[MEM_MIDI_SEG + seg * MIDI_SEGMENT_FIELDS + 2];
-    k = 0;
-    loop(midi_n,
-      r = MEM_MIDI_RECORD + ((midi_head - midi_n + k + MIDI_CAPACITY) % MIDI_CAPACITY) * MIDI_RECORD_STRIDE;
-      mem[r + 5] == 0 ? ( mem[r + 1] = t; mem[r + 5] = 2; );
-      k += 1;
-    );
-    k = 0;
-    loop(MIDI_KEYS,
-      mem[MEM_MIDI_FIRST + k] = 0; mem[MEM_MIDI_LAST + k] = 0;
-      k += 1;
+    !keep_open ? (
+      seg = (midi_seg_head + MIDI_SEGMENTS - 1) % MIDI_SEGMENTS;
+      t = mem[MEM_MIDI_SEG + seg * MIDI_SEGMENT_FIELDS + 2];
+      k = 0;
+      loop(midi_n,
+        r = MEM_MIDI_RECORD + ((midi_head - midi_n + k + MIDI_CAPACITY) % MIDI_CAPACITY) * MIDI_RECORD_STRIDE;
+        mem[r + 5] == 0 ? ( mem[r + 1] = t; mem[r + 5] = 2; );
+        k += 1;
+      );
+      k = 0;
+      loop(MIDI_KEYS,
+        mem[MEM_MIDI_FIRST + k] = 0; mem[MEM_MIDI_LAST + k] = 0;
+        k += 1;
+      );
     );
     midi_running = 0;
   );
   0;
 );
 
-function midi_begin_segment(t) local(r) (
+function midi_begin_segment(t) local(r, k, idx) (
   midi_segment_id += 1;
   r = MEM_MIDI_SEG + midi_seg_head * MIDI_SEGMENT_FIELDS;
   mem[r] = midi_segment_id; mem[r + 1] = t; mem[r + 2] = t;
@@ -102,6 +116,18 @@ function midi_begin_segment(t) local(r) (
   midi_seg_head = (midi_seg_head + 1) % MIDI_SEGMENTS;
   midi_seg_n = min(midi_seg_n + 1, MIDI_SEGMENTS);
   midi_running = 1;
+  // A note already sounding when the segment was cut keeps the segment it started
+  // in — that is where its audio was. A note measured at or after this start was
+  // timestamped before the host published the jump (the loop-wrap case): it keeps
+  // its onset, its pending note-off and gets this segment, which is the audio that
+  // plays from that instant on. Nothing is moved, nothing is invented.
+  k = 0;
+  loop(midi_n,
+    idx = (midi_head - midi_n + k + MIDI_CAPACITY) % MIDI_CAPACITY;
+    r = MEM_MIDI_RECORD + idx * MIDI_RECORD_STRIDE;
+    mem[r + 5] == 0 && mem[r] >= t - 1 / max(srate, 1) ? mem[r + 6] = midi_segment_id;
+    k += 1;
+  );
   0;
 );
 
@@ -167,7 +193,9 @@ function midi_block() local(seg, changed) (
   // Freeze never rewrites note history, even through stop/start or incoming offs.
   !cap_freeze ? (
     (cap_boundary || play_state != 1 || !cap_ready) && midi_running ? (
-      midi_end_segment(); changed = 1;
+      // A wrap or a locate while the transport runs is not a stop: the segment ends,
+      // the sounding notes stay open for their own note-off.
+      midi_end_segment(cap_boundary && play_state == 1 && cap_ready); changed = 1;
     );
     midi_ready && cap_ready && play_state == 1 ? (
       !midi_running ? ( midi_begin_segment(cap_stream_t); changed = 1; );
