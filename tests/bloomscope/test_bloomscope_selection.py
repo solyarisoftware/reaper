@@ -52,10 +52,34 @@ class SelectionTests(unittest.TestCase):
 
     def test_landmarks_share_midi_palette_without_renaming_quiet(self):
         markers = self.timing.split("function draw_calibration_markers(", 1)[1].split("function timing_hover_content(", 1)[0]
+        badge = self.timing.split("function landmark_badge(", 1)[1].split(
+            "function draw_calibration_markers(", 1)[0]
         self.assertIn("palette_midi(emphasis ? 1 : 0.8)", markers)
-        self.assertIn('i == 0 ? "O" : i == 1 ? "P" : "Q"', markers)
-        self.assertIn("gfx_circle(g_cal_mark_x", markers)
+        self.assertIn('kind == 0 ? "O" : kind == 1 ? "P" : "Q"', badge)
+        self.assertIn("gfx_circle(g_cal_mark_x", markers)          # the dot on the point
+        self.assertIn("landmark_badge(g_cal_mark_x, g_cal_mark_y, p, i", markers)
         self.assertIn("not digital zero or a MIDI note-off", self.timing)
+
+    def test_landmark_badge_is_outlined_and_stays_inside_the_plot(self):
+        """Dark outline, MIDI fill, dark letter: readable over any trace."""
+        badge = self.timing.split("function landmark_badge(", 1)[1].split(
+            "function draw_calibration_markers(", 1)[0]
+        order = ["gfx_rect(bx - 1, by - 1, bw + 2, bh + 2)",
+                 "palette_midi(bright)",
+                 "gfx_rect(bx, by, bw, bh)",
+                 "gfx_drawstr(#mark_letter)"]
+        positions = [badge.index(text) for text in order]
+        self.assertEqual(positions, sorted(positions))
+        self.assertEqual(badge.count("gfx_r = 0.04; gfx_g = 0.05; gfx_b = 0.07"), 2)
+        # Clamped to the plot, and moved below the point when there is no room above.
+        self.assertIn("bx + bw > right ? bx = right - bw", badge)
+        self.assertIn("by < top ? by = y + 6", badge)
+        self.assertIn("by + bh > bottom ? by = bottom - bh", badge)
+        self.assertIn("bw = tw + 8", badge)
+        self.assertIn("bh = max(14, ceil(th) + 4)", badge)
+        # The old 13 px letter beside a 1 px ring is gone.
+        self.assertNotIn("gfx_circle(g_cal_mark_x, g_cal_mark_y, emphasis ? 4 : 3", self.timing)
+        self.assertNotIn("gfx_x = min(g_plot_x + g_plot_w - 12", self.timing)
 
     def test_complete_response_uses_audio_onset_and_quiet_not_midi_gate(self):
         self.assertEqual(response_interval(2.02, 4.6, 1, 5, 5), (2.02, 4.6))
@@ -97,13 +121,21 @@ class SelectionTests(unittest.TestCase):
         fill = self.plot.split("function fill_audio_column(", 1)[1].split("function fill_audio_series(", 1)[0]
         self.assertIn("x >= g_response_fill_left && x <= g_response_fill_right", fill)
         self.assertIn("palette_midi(0.28)", fill)
-        self.assertIn("gfx_gradrect", fill)
-        self.assertIn("-0.25 / span", fill)
         self.assertIn("!selected_only", fill)
+        # One shading mode for both fills: the audio area is no longer a solid
+        # rect, it loses FILL_FADE alpha from the curve down to the panel floor.
+        self.assertIn("FILL_FADE = 0.25;", self.plot)
+        self.assertEqual(fill.count("gfx_gradrect"), 2)
+        self.assertNotIn("gfx_rect", fill)
+        self.assertEqual(fill.count("-FILL_FADE / span"), 2)
+        fade = 0.25
         for span in (1, 40, 100, 700):
-            alphas = [0.28 - 0.25 * i / span for i in range(span)]
-            self.assertTrue(all(0.03 <= a <= 0.28 for a in alphas))
-            self.assertGreaterEqual(alphas[0], alphas[-1])
+            selected = [0.28 - fade * i / span for i in range(span)]
+            self.assertTrue(all(0.03 <= a <= 0.28 for a in selected))
+            self.assertGreaterEqual(selected[0], selected[-1])
+            audio = [0.55 - fade * i / span for i in range(span)]
+            self.assertTrue(all(0.30 <= a <= 0.55 for a in audio))
+            self.assertGreaterEqual(audio[0], audio[-1])
         series = self.plot.split("function fill_audio_series(", 1)[1].split("function fill_peak(", 1)[0]
         self.assertIn("mem[MEM_COLS_BRK + c] == 0", series)
 
@@ -111,8 +143,10 @@ class SelectionTests(unittest.TestCase):
         overlay = self.plot.split("    g_view == VIEW_OVERLAY ? (", 1)[1].split("    ) : g_view == VIEW_SPLIT ? (", 1)[0]
         self.assertIn("aggregate(0); fill_selected_response(0, show_peak)", overlay)
         self.assertLess(overlay.index("fill_selected_response"), overlay.index("line_series"))
-        self.assertIn("line_series(0, 0.55, 0.85, 0.70", overlay)
-        self.assertIn("line_series(0, 0.95, 0.76, 0.38", overlay)
+        # Each side keeps its own contour colour, resolved from the palette.
+        self.assertIn("palette_left(PALETTE_PEAK);", overlay)
+        self.assertIn("palette_right(PALETTE_PEAK);", overlay)
+        self.assertEqual(overlay.count("line_series(0, pal_r, pal_g, pal_b"), 4)
         self.assertIn("!show_peak ? fill_selected_response(1, 0)", self.plot)
         self.assertIn("MEM_COLS_RMS + c", self.plot)
 

@@ -1,12 +1,32 @@
-// MIDI palette and bounded user-file parser. No capture/memory-map changes.
-// palette_load is called ONLY from @gfx: first GUI frame or Reload colors.
+// MIDI and audio palettes plus a bounded user-file parser. No capture/memory-map
+// changes. palette_load is called ONLY from @gfx: first GUI frame or Reload colors.
 // User override: JS Data/bloomscope/colors.txt, never installed by ReaPack.
 @init
 PALETTE_DEFAULT_MIDI = 0x80C8FF;
+PALETTE_DEFAULT_LEFT = 0x8CD9B2;
+PALETTE_DEFAULT_RIGHT = 0xF2C261;
+
+// One hex per side, four tones derived from it. The peak contour is the colour
+// the user writes; the rest follows, so one side can never end up as two colours
+// that disagree with each other.
+PALETTE_PEAK = 0;
+PALETTE_RMS_HI = 1;         // rms in a filled view: half-way to white
+PALETTE_RMS_LO = 2;         // rms in Overlay: darker, so the two rms lines differ
+PALETTE_FILL = 3;           // area fill: darker again, shaded by the plot
+PALETTE_RMS_WHITEN = 0.5;
+PALETTE_RMS_DARKEN = 0.7;
+PALETTE_FILL_DARKEN = 0.42;
+
 PALETTE_MAX_LINES = 64;
 PALETTE_MAX_LINE = 512;
 palette_loaded = 0;
 palette_midi_rgb = PALETTE_DEFAULT_MIDI;
+palette_left_rgb = PALETTE_DEFAULT_LEFT;
+palette_right_rgb = PALETTE_DEFAULT_RIGHT;
+palette_key = 0;        // last recognised key: 1 midi, 2 left, 3 right
+pal_r = 0;              // palette_side() output: one tone of one side
+pal_g = 0;
+pal_b = 0;
 
 function palette_hex_digit(c) (
   c >= 48 && c <= 57 ? c - 48 :
@@ -14,10 +34,27 @@ function palette_hex_digit(c) (
   c >= 97 && c <= 102 ? c - 87 : -1;
 );
 
-// -2: irrelevant/comment; -1: invalid MIDI binding; otherwise packed RGB.
-function palette_parse_line(line) local(n, i, c, value, digit, valid, result) (
+// Six hex digits starting at byte `start`; -1 when any digit is not hex.
+function palette_hex(s, start) local(i, digit, value, valid, result) (
+  i = 0;
+  value = 0;
+  valid = 1;
+  loop(6,
+    digit = palette_hex_digit(str_getchar(s, start + i));
+    digit < 0 ? valid = 0 : value = value * 16 + digit;
+    i += 1;
+  );
+  result = valid ? value : -1;
+  result;
+);
+
+// -2: irrelevant/comment; -1: invalid binding for a recognised key; otherwise
+// packed RGB. palette_key always names the key found, so the caller knows which
+// default to fall back to.
+function palette_parse_line(line) local(n, i, c, key, klen, result) (
   result = -2;
   n = strlen(line);
+  palette_key = 0;
   n <= PALETTE_MAX_LINE ? (
     #palette_clean = "";
     i = 0;
@@ -27,17 +64,16 @@ function palette_parse_line(line) local(n, i, c, value, digit, valid, result) (
         str_setchar(#palette_clean, strlen(#palette_clean), c);
       i += 1;
     );
-    strncmp(#palette_clean, "midi=", 5) == 0 ? (
-      result = -1;
-      strlen(#palette_clean) == 12 && str_getchar(#palette_clean, 5) == 35 ? (
-        value = 0; valid = 1; i = 6;
-        loop(6,
-          digit = palette_hex_digit(str_getchar(#palette_clean, i));
-          digit < 0 ? valid = 0 : value = value * 16 + digit;
-          i += 1;
-        );
-        valid ? result = value;
-      );
+    key = 0;
+    klen = 5;
+    strncmp(#palette_clean, "midi=", 5) == 0 ? key = 1;
+    strncmp(#palette_clean, "left=", 5) == 0 ? key = 2;
+    strncmp(#palette_clean, "right=", 6) == 0 ? ( key = 3; klen = 6; );
+    palette_key = key;
+    key == 0 ? result = -2 : (
+      strlen(#palette_clean) == klen + 7 &&
+      str_getchar(#palette_clean, klen) == 35 ?
+        result = palette_hex(#palette_clean, klen + 1) : result = -1;
     );
   );
   result;
@@ -45,6 +81,8 @@ function palette_parse_line(line) local(n, i, c, value, digit, valid, result) (
 
 function palette_load() local(handle, lines, parsed) (
   palette_midi_rgb = PALETTE_DEFAULT_MIDI;
+  palette_left_rgb = PALETTE_DEFAULT_LEFT;
+  palette_right_rgb = PALETTE_DEFAULT_RIGHT;
   // Standard JSFX search: current effect, then JS Data. No shipped file shadows it.
   handle = file_open("bloomscope/colors.txt");
   handle >= 0 ? (
@@ -53,8 +91,16 @@ function palette_load() local(handle, lines, parsed) (
       #palette_line = "";
       file_string(handle, #palette_line);
       parsed = palette_parse_line(#palette_line);
-      parsed >= 0 ? palette_midi_rgb = parsed :
-      parsed == -1 ? palette_midi_rgb = PALETTE_DEFAULT_MIDI;
+      parsed == -1 ? (
+        // An invalid value resets only the key it belongs to.
+        palette_key == 1 ? palette_midi_rgb = PALETTE_DEFAULT_MIDI;
+        palette_key == 2 ? palette_left_rgb = PALETTE_DEFAULT_LEFT;
+        palette_key == 3 ? palette_right_rgb = PALETTE_DEFAULT_RIGHT;
+      ) : parsed >= 0 ? (
+        palette_key == 1 ? palette_midi_rgb = parsed :
+        palette_key == 2 ? palette_left_rgb = parsed :
+                           palette_right_rgb = parsed;
+      );
       lines += 1;
     );
     file_close(handle);
@@ -63,10 +109,47 @@ function palette_load() local(handle, lines, parsed) (
   0;
 );
 
-function palette_midi(alpha) (
-  gfx_r = ((palette_midi_rgb >> 16) & 255) / 255;
-  gfx_g = ((palette_midi_rgb >> 8) & 255) / 255;
-  gfx_b = (palette_midi_rgb & 255) / 255;
+function palette_unpack(rgb, alpha) (
+  gfx_r = ((rgb >> 16) & 255) / 255;
+  gfx_g = ((rgb >> 8) & 255) / 255;
+  gfx_b = (rgb & 255) / 255;
   gfx_a = alpha;
   0;
+);
+
+function palette_midi(alpha) (
+  palette_unpack(palette_midi_rgb, alpha);
+);
+
+// One tone of one side, written to pal_r/pal_g/pal_b: a call site needs three
+// numbers and EEL2 returns one, so the tone is read back from these globals.
+function palette_side(rgb, tier) local(r, g, b) (
+  r = ((rgb >> 16) & 255) / 255;
+  g = ((rgb >> 8) & 255) / 255;
+  b = (rgb & 255) / 255;
+  tier == PALETTE_RMS_HI ? (
+    r = r + (1 - r) * PALETTE_RMS_WHITEN;
+    g = g + (1 - g) * PALETTE_RMS_WHITEN;
+    b = b + (1 - b) * PALETTE_RMS_WHITEN;
+  ) : tier == PALETTE_RMS_LO ? (
+    r = r * PALETTE_RMS_DARKEN;
+    g = g * PALETTE_RMS_DARKEN;
+    b = b * PALETTE_RMS_DARKEN;
+  ) : tier == PALETTE_FILL ? (
+    r = r * PALETTE_FILL_DARKEN;
+    g = g * PALETTE_FILL_DARKEN;
+    b = b * PALETTE_FILL_DARKEN;
+  );
+  pal_r = r;
+  pal_g = g;
+  pal_b = b;
+  0;
+);
+
+function palette_left(tier) (
+  palette_side(palette_left_rgb, tier);
+);
+
+function palette_right(tier) (
+  palette_side(palette_right_rgb, tier);
 );

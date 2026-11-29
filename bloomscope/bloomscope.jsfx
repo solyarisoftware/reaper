@@ -46,19 +46,26 @@ desc:BloomScope
 //   note-on/off guides, readable pitch labels and channel/velocity tooltips.
 //   MIDI uses a configurable light-blue palette: note-on heads point up with continuous guides;
 //   note-off heads point down with dashed guides, independently of channel.
+//   Each audio side has its own colour (left green, right amber) for the peak contour, and the
+//   area under it is shaded from the curve towards the panel floor.
 //   Right-click for Timing, Velocity gate or the Velocity strip preview: an independent
 //   right-hand 0..127 scale and per-note gate plateaus, not velocity-to-dBFS conversion. Note-off
 //   ends the MIDI gate, not necessarily the sound; open gates have no false off.
-//   Override the MIDI colour in JS Data/bloomscope/colors.txt; right-click for
+//   Override the MIDI colour and each side's contour colour with midi, left and right in
+//   JS Data/bloomscope/colors.txt; right-click for
 //   Reload colors without clearing history. Missing/invalid values use defaults.
-//   Hover visible status fields for level, capture and Repeat-warning definitions.
+//   Hover help is optional and off by default: with Hover tooltips off, hovering still highlights
+//   a control, a note, a response or a status field, but no definition is drawn. Enable it from
+//   the right-click menu (Tooltips, Off / On).
 //   Full/Levels/Off grids and contextual control help are available. Received MIDI passes
 //   unchanged. Optional ALPHA calibration measures isolated notes or aggregate
 //   Phrase / Gesture responses from linked samples: onset, bounded prefix peak,
 //   duration and eligible final tail. Switching unit starts a new batch; internal
 //   legato transitions are not measured. A second MIDI-to-audio status row follows
 //   the hovered response without clicking, leaving the full plot width available.
-//   All visible eligible trials have MIDI-coloured O/P/Q landmarks and tooltips.
+//   All visible eligible trials have MIDI-coloured O/P/Q landmarks and tooltips. A badge carries
+//   the letter in dark on the MIDI colour with a dark outline, and a small dot stays on the
+//   measurement point; the badge moves below the point when the panel has no room above it.
 //   The selected audio response has a subtle MIDI-coloured fill, preserving L/R contours.
 //   Timing values include batch medians in parentheses; tooltips hold counts/ranges/settings.
 //   No fixed Details button; narrow views expose a Response popup through +more.
@@ -89,11 +96,10 @@ desc:BloomScope
 //   [script main=main] bloomscope_loop_companion.lua
 //   [script main=main] bloomscope_track_context.lua
 // @changelog
-//   Light-blue MIDI palette, velocity-strip preview and pixel-aligned shared note-off guides.
-//   Highlight selected audio responses with a MIDI-coloured gradient while preserving L/R contours.
-//   Matching normal-font status rows show timing values and batch medians; tooltips retain counts and ranges.
-//   Group MIDI/timing/color actions in the context menu; replace the fixed Details button with conditional +more.
-//   Updated product-page demo: 44-second Full HD oboe video with audio.
+//   Shade the audio area under the peak in Stereo and Split, from the curve towards the floor, the way a selected MIDI response already was.
+//   Make the left and right audio colours configurable with `left` and `right` in `colors.txt`; the rms and fill tones are derived from each side's contour colour.
+//   Draw the O/P/Q landmark letters on a dark-outlined MIDI badge instead of 13 px text beside a 1 px ring, so they stay readable over an audio trace.
+//   Make hover tooltips optional and off by default, with a `Tooltips` entry in the right-click menu; hovering still highlights and selects.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 
@@ -129,7 +135,7 @@ slider16:50<1,500,1>-Quiet confirmation (ms)
 slider17:0<0,1,1>-Reset calibration
 slider18:0<0,1073741823,1>-Track context token
 slider19:0<0,1,1{Note,Phrase / Gesture}>-Calibration unit
-
+slider20:0<0,1,1{Off,On}>-Hover tooltips
 // ===================================================================
 // IMPORTS - dependency order: MIDI reset precedes capture lifecycle hooks;
 // layout defines axes, then plot/notes render the two completed snapshots.

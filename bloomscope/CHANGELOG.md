@@ -1,5 +1,12 @@
 # BloomScope changelog
 
+## 0.1.8 — 2026-11-29
+
+- Shade the audio area under the peak in Stereo and Split, from the curve towards the floor, the way a selected MIDI response already was.
+- Make the left and right audio colours configurable with `left` and `right` in `colors.txt`; the rms and fill tones are derived from each side's contour colour.
+- Draw the O/P/Q landmark letters on a dark-outlined MIDI badge instead of 13 px text beside a 1 px ring, so they stay readable over an audio trace.
+- Make hover tooltips optional and off by default, with a `Tooltips` entry in the right-click menu; hovering still highlights and selects.
+
 ## 0.1.7 — 2026-11-27
 
 - Light-blue MIDI palette, velocity-strip preview and pixel-aligned shared note-off guides (https://github.com/solyarisoftware/reaper/discussions/33).

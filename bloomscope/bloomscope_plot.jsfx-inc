@@ -22,6 +22,7 @@
 //
 // COST: the trace scan is linear in the points held (45 000 at 48 kHz for a
 // 30 s window) and runs once per channel: twice per frame in Overlay and Split.
+// Each filled column is one gfx_gradrect, selected response and audio area alike.
 // ===================================================================
 
 @init
@@ -38,6 +39,11 @@ g_hold_r_db = -100;
 g_agg_hold = 0;         // the aggregate() scratch, not a readout
 g_channels_differ_db = 0;
 g_window_differ = 0;    // either peak or RMS differs by >= 0.05 dB in the window
+
+// One shading mode for both fills: solid at the curve, fading towards the panel
+// floor by this much alpha. The selected response and the audio area differ in
+// the colour they start from, never in how the fill reads.
+FILL_FADE = 0.25;
 
 #ev_lbl = "";
 #ev_stat = "";
@@ -568,17 +574,18 @@ function draw_panel_label(p) local(y) (
  * contour. One column at a time, because a column is what the aggregate gives.
  */
 // Selection replaces only the fill; the audio contours and detectors stay intact.
+// Both branches shade the same way: strong at the curve, fading towards the floor.
 function fill_audio_column(x, y, bottom, r, g, b, a, selected_only) local(span) (
   span = max(0, bottom - y);
   span > 0 ? (
     g_response_fill && x >= g_response_fill_left && x <= g_response_fill_right ? (
       palette_midi(0.28);
-      // Stronger near the curve, fading towards the panel floor.
       gfx_gradrect(x, y, 1, span, gfx_r, gfx_g, gfx_b, gfx_a,
-                   0, 0, 0, 0, 0, 0, 0, -0.25 / span);
+                   0, 0, 0, 0, 0, 0, 0, -FILL_FADE / span);
     ) : !selected_only ? (
       gfx_r = r; gfx_g = g; gfx_b = b; gfx_a = a;
-      gfx_rect(x, y, 1, span);
+      gfx_gradrect(x, y, 1, span, gfx_r, gfx_g, gfx_b, gfx_a,
+                   0, 0, 0, 0, 0, 0, 0, -FILL_FADE / span);
     );
   );
   0;
@@ -735,46 +742,62 @@ function draw_plot() local(
       g_response_fill ? ( aggregate(0); fill_selected_response(0, show_peak); );
       aggregate(1);
       g_hold_l_db = g_agg_hold >= 0 ? ev_db_of_amp(g_agg_hold) : -100;
-      show_peak ? line_series(0, 0.55, 0.85, 0.70, 1, 1);
-      show_rms ? line_series(0, 0.38, 0.62, 0.52, 0, 0);
+      palette_left(PALETTE_PEAK);
+      show_peak ? line_series(0, pal_r, pal_g, pal_b, 1, 1);
+      palette_left(PALETTE_RMS_LO);
+      show_rms ? line_series(0, pal_r, pal_g, pal_b, 0, 0);
 
       aggregate(2);
       g_hold_r_db = g_agg_hold >= 0 ? ev_db_of_amp(g_agg_hold) : -100;
-      show_peak ? line_series(0, 0.95, 0.76, 0.38, 1, 1);
-      show_rms ? line_series(0, 0.68, 0.54, 0.27, 0, 0);
+      palette_right(PALETTE_PEAK);
+      show_peak ? line_series(0, pal_r, pal_g, pal_b, 1, 1);
+      palette_right(PALETTE_RMS_LO);
+      show_rms ? line_series(0, pal_r, pal_g, pal_b, 0, 0);
       gfx_setfont(1, "Arial", 11);
       gfx_x = g_plot_x + 6; gfx_y = g_panel_y0 + 4;
-      gfx_r = 0.55; gfx_g = 0.85; gfx_b = 0.70; gfx_a = 1;
+      palette_left(PALETTE_PEAK);
+      gfx_r = pal_r; gfx_g = pal_g; gfx_b = pal_b; gfx_a = 1;
       gfx_drawstr("L");
       gfx_x = g_plot_x + 24; gfx_y = g_panel_y0 + 4;
-      gfx_r = 0.95; gfx_g = 0.76; gfx_b = 0.38;
+      palette_right(PALETTE_PEAK);
+      gfx_r = pal_r; gfx_g = pal_g; gfx_b = pal_b;
       gfx_drawstr("R");
     ) : g_view == VIEW_SPLIT ? (
       // Two filled panels, same scale, same time axis, L above R.
       aggregate(1);
       g_hold_l_db = g_agg_hold >= 0 ? ev_db_of_amp(g_agg_hold) : -100;
-      show_peak ? fill_peak(0, 0.16, 0.36, 0.32, 0.55);
+      palette_left(PALETTE_FILL);
+      show_peak ? fill_peak(0, pal_r, pal_g, pal_b, 0.55);
       !show_peak ? fill_selected_response(0, 0);
-      show_peak ? line_series(0, 0.55, 0.85, 0.70, 1, 1);
-      show_rms ? line_series(0, 0.75, 0.92, 0.82, 0, 0);
+      palette_left(PALETTE_PEAK);
+      show_peak ? line_series(0, pal_r, pal_g, pal_b, 1, 1);
+      palette_left(PALETTE_RMS_HI);
+      show_rms ? line_series(0, pal_r, pal_g, pal_b, 0, 0);
 
       aggregate(2);
       g_hold_r_db = g_agg_hold >= 0 ? ev_db_of_amp(g_agg_hold) : -100;
-      show_peak ? fill_peak(1, 0.40, 0.30, 0.14, 0.55);
+      palette_right(PALETTE_FILL);
+      show_peak ? fill_peak(1, pal_r, pal_g, pal_b, 0.55);
       !show_peak ? fill_selected_response(1, 0);
-      show_peak ? line_series(1, 0.95, 0.76, 0.38, 1, 1);
-      show_rms ? line_series(1, 0.98, 0.88, 0.66, 0, 0);
+      palette_right(PALETTE_PEAK);
+      show_peak ? line_series(1, pal_r, pal_g, pal_b, 1, 1);
+      palette_right(PALETTE_RMS_HI);
+      show_rms ? line_series(1, pal_r, pal_g, pal_b, 0, 0);
 
       draw_panel_label(0);
       draw_panel_label(1);
     ) : (
-      // Stereo: one linked curve, filled, with the rms line on top.
+      // Stereo: one linked curve, filled, with the rms line on top. It uses the
+      // left side's palette, as it did before the colours became configurable.
       aggregate(0);
       g_hold_db = g_agg_hold >= 0 ? ev_db_of_amp(g_agg_hold) : -100;
-      show_peak ? fill_peak(0, 0.16, 0.36, 0.32, 0.55);
+      palette_left(PALETTE_FILL);
+      show_peak ? fill_peak(0, pal_r, pal_g, pal_b, 0.55);
       !show_peak ? fill_selected_response(0, 0);
-      show_peak ? line_series(0, 0.55, 0.85, 0.70, 1, 1);
-      show_rms ? line_series(0, 0.75, 0.92, 0.82, 0, 0);
+      palette_left(PALETTE_PEAK);
+      show_peak ? line_series(0, pal_r, pal_g, pal_b, 1, 1);
+      palette_left(PALETTE_RMS_HI);
+      show_rms ? line_series(0, pal_r, pal_g, pal_b, 0, 0);
     );
   );
 

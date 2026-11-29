@@ -21,6 +21,7 @@ g_response_fill_right = 0;
 timing_prev_wheel = 0;
 context_nonce = 1 + floor(rand(1073741823));
 #context_track = "Track name unavailable";
+#mark_letter = "";
 
 function track_context_refresh() local(token, b, seq, n, i, age) (
   #context_track = "Track name unavailable";
@@ -528,6 +529,39 @@ function draw_timing_popup(ready) local(k, m, y, mode) (
   0;
 );
 
+// A landmark badge: the letter in dark on the MIDI colour, outlined so it stays
+// readable over an audio trace. The dot on the measurement point is the caller's.
+// Falls below the point when the panel has no room above it.
+function landmark_badge(x, y, panel, kind, bright) local(
+    tw, th, bw, bh, bx, by, right, top, bottom
+) (
+  gfx_setfont(1, "Arial", 12, 'b');
+  #mark_letter = kind == 0 ? "O" : kind == 1 ? "P" : "Q";
+  gfx_measurestr(#mark_letter, tw, th);
+  bw = tw + 8;
+  bh = max(14, ceil(th) + 4);
+  right = g_plot_x + g_plot_w - 2;
+  top = ev_panel_y(panel) + 1;
+  bottom = ev_panel_y(panel) + g_panel_h - 1;
+  bx = x + 6;
+  by = y - bh - 4;
+  bx + bw > right ? bx = right - bw;
+  bx < g_plot_x + 1 ? bx = g_plot_x + 1;
+  by < top ? by = y + 6;
+  by + bh > bottom ? by = bottom - bh;
+  by < top ? by = top;
+  gfx_r = 0.04; gfx_g = 0.05; gfx_b = 0.07; gfx_a = 1;
+  gfx_rect(bx - 1, by - 1, bw + 2, bh + 2);
+  palette_midi(bright);
+  gfx_rect(bx, by, bw, bh);
+  gfx_r = 0.04; gfx_g = 0.05; gfx_b = 0.07; gfx_a = 1;
+  gfx_x = bx + 4;
+  gfx_y = by + (bh - th) * 0.5;
+  gfx_drawstr(#mark_letter);
+  gfx_setfont(1, "Arial", FONT_SIZE);
+  0;
+);
+
 function draw_calibration_markers(ready) local(k, i, p, note, row_h, y, x1, x2, finish, emphasis) (
   ready && slider13 && g_panels_fit ? (
     // Highlight every visible MIDI member of the hovered/pinned aggregate.
@@ -557,11 +591,8 @@ function draw_calibration_markers(ready) local(k, i, p, note, row_h, y, x1, x2, 
           loop(g_panels,
             cal_landmark(k, i, p) ? (
               palette_midi(emphasis ? 1 : 0.8);
-              gfx_circle(g_cal_mark_x, g_cal_mark_y, emphasis ? 4 : 3, 0, 1);
-              gfx_setfont(1, "Arial", 13);
-              gfx_x = min(g_plot_x + g_plot_w - 12, g_cal_mark_x + 6);
-              gfx_y = max(ev_panel_y(p), g_cal_mark_y - 16);
-              gfx_drawstr(i == 0 ? "O" : i == 1 ? "P" : "Q");
+              gfx_circle(g_cal_mark_x, g_cal_mark_y, 2, 1, 1);
+              landmark_badge(g_cal_mark_x, g_cal_mark_y, p, i, emphasis ? 1 : 0.92);
             );
             p += 1;
           );

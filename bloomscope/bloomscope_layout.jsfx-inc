@@ -61,7 +61,7 @@ VIEW_STEREO = 0;
 VIEW_OVERLAY = 1;
 VIEW_SPLIT = 2;
 
-BLOOMSCOPE_VERSION = "0.1.7";
+BLOOMSCOPE_VERSION = "0.1.8";
 
 // ========== GEOMETRY (calculated every frame) ==========
 g_view = 0;         // slider6, clamped

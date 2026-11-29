@@ -100,11 +100,20 @@ menu, rendered through REAPER's native popup-menu API:
 | MIDI guides | Off, Plot only, Linked to MIDI. |
 | MIDI→audio timing | Show timing row; Calibration unit → Note or Phrase / Gesture; Reset calibration. |
 | Colors | Reload colors from the shared user file. |
+| Tooltips | Off (default), On. |
 
 These are additional settings, not duplicates of the control-bar buttons.
 **Clear** discards plot history; **Reset calibration** starts a new measurement
 batch. They are intentionally separate actions. Menu display/guide changes and
 Reload colors preserve history; changing Calibration unit starts a new batch.
+
+**Hover help is off by default.** With **Tooltips → On**, hovering a control, a
+note, a response, a timing field or a status field for 0.45 s draws its definition.
+With Tooltips off, hovering still highlights the element and still selects the
+hovered response — the highlight is an affordance, the tooltip is the explanation.
+The definitions in this README describe what the tooltip says, not something drawn
+unconditionally. The setting is a hidden parameter (`Hover tooltips`), so it is
+saved per instance with the project or the preset.
 
 All MIDI bars, pitch labels, guides and heads use a dedicated
 light-blue colour, independent of channel. Note-on heads point up; note-off heads
@@ -195,15 +204,20 @@ available for inspection.
 
 **All visible, eligible responses show their O/P/Q landmarks automatically:**
 O = audio onset, P = early peak, Q = confirmed quiet / response end. O is not
-zero; Q is not digital silence or note-off. Hover a point for its value, timing
-reference and definition. Hovering a response also highlights its MIDI members.
+zero; Q is not digital silence or note-off. Each landmark is a small dot on the
+measurement point with a badge above it: the letter in dark on the MIDI colour,
+outlined, so it stays readable when it falls over an audio trace. The badge moves
+below the point when the panel has no room above it, and it never leaves the plot.
+With **Tooltips → On**, hovering a landmark shows its value, timing
+reference and definition; hovering a response also highlights its MIDI members.
 A Q below the display Floor is drawn at the bottom edge without changing its
 threshold or time. Historical loop trials cannot annotate a newer MIDI segment.
 All three circles and O/P/Q labels use the MIDI colour.
 
 The selected response also has a faint MIDI-coloured gradient **under the audio
 profile**, from O to Q, fading towards the floor. Stereo/Split replace only the
-fill in that interval; the original audio contours retain their L/R colours.
+fill in that interval; outside it the audio fill is shaded the same way in the
+side's own colour, and both contours keep their L/R colours.
 Overlay adds one linked fill behind both contours only for that selection.
 Peak or Peak + RMS fills under Peak; RMS-only selection fills under smoothed RMS.
 Hovering changes the response; pinning keeps it selected. A still-active response
@@ -331,16 +345,31 @@ and native probe results, though it uses the same namespace.
 This is an ALPHA prototype: dense layout, performance, host/PDC timing-reference
 validation and broad instrument coverage remain open. See the test README.
 
-## MIDI colour configuration
+## Colour configuration
 
 MIDI bars, pitch labels, heads, timing guides, velocity gates and **Vel** ticks/labels
-share one colour, initially light blue (`#80C8FF`). The vertical axis line retains
-the neutral plot-border colour; 0 and 127 have labels without outward ticks.
-Audio and grid colours are unchanged; general diagnostics retain their
-warning/readout colours. On/off
+share one colour, initially light blue (`#80C8FF`). The two audio sides have their own:
+**left green-aqua `#8CD9B2`, right amber `#F2C261`**, drawn as the peak contour, the rms
+contour and the shaded area in Stereo, Split and Overlay. The vertical axis line retains
+the neutral plot-border colour; 0 and 127 have labels without outward ticks. General
+diagnostics retain their warning/readout colours. On/off
 shapes, dashed note-off lines and guide opacity still distinguish their roles.
 
-To customize it:
+One hex per side is enough. The peak contour is the colour you write; the other tones are
+derived from it, so a side can never end up as two colours that disagree with each other.
+
+| Tone | Derived as | Where it is drawn |
+|---|---|---|
+| peak | the value you write | every contour |
+| rms, filled views | 50% of the way to white | Stereo, Split |
+| rms, Overlay | × 0.70 | Overlay, so the two rms lines stay distinguishable |
+| fill | × 0.42 | the area under the peak, shaded towards the floor |
+
+The fill is not a solid block: it starts at the curve and fades towards the panel
+floor. A selected MIDI response is shaded the same way, in the MIDI colour, and
+replaces the audio fill only inside its interval.
+
+To customize:
 
 1. Open REAPER's resource directory from the **Options** menu.
 2. Create the `Data/bloomscope/` folder if it does not exist.
@@ -348,16 +377,21 @@ To customize it:
 
 ```ini
 # BloomScope user colors
-midi = #80C8FF
+midi  = #80C8FF
+left  = #8CD9B2
+right = #F2C261
 ```
 
-The full location is `<resource>/Data/bloomscope/colors.txt`. For example, change
-`#80C8FF` to `#FF6B6B` to use coral red instead.
+The full location is `<resource>/Data/bloomscope/colors.txt`. Any subset of the three
+keys may be present: an absent key keeps its default, and the derived tones follow the
+contour colour. For example, change `right = #F2C261` to `right = #D55E00` for a
+vermillion right side.
 
 Use exactly six hexadecimal digits after `#`; spaces, tabs and CRLF are accepted.
 Blank lines, full-line comments and unknown keys are ignored; inline comments
-after a colour value are not supported. Missing files or
-invalid MIDI values use the default. If repeated, the last MIDI binding wins.
+after a colour value are not supported. A missing file, or an invalid value for one
+key, restores that key's default without touching the others. If repeated, the last
+binding of a key wins.
 Parsing is bounded to 64 lines, with lines longer than 512 bytes ignored.
 
 This is shared user configuration, outside the installed effect sources. It is

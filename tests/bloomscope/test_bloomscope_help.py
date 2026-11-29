@@ -1,5 +1,6 @@
 """Contextual-help source contracts; these checks do not execute JSFX graphics."""
 from pathlib import Path
+import re
 import unittest
 
 SRC = Path(__file__).resolve().parents[2] / "bloomscope"
@@ -13,6 +14,7 @@ class HelpTests(unittest.TestCase):
         cls.help = (SRC / "bloomscope_help.jsfx-inc").read_text()
         cls.renderer = (SRC / "bloomscope_tooltip.jsfx-inc").read_text()
         cls.plot = (SRC / "bloomscope_plot.jsfx-inc").read_text()
+        cls.timing = (SRC / "bloomscope_timing.jsfx-inc").read_text()
 
     def test_packaged_modules_and_final_overlay(self):
         for filename in ("bloomscope_tooltip.jsfx-inc", "bloomscope_help.jsfx-inc"):
@@ -86,12 +88,24 @@ class HelpTests(unittest.TestCase):
             self.assertIn(group, menu)
         for text in ("slider12 = choice - 1", "slider10 = choice - 4", "choice == 7",
                      "slider19 = choice - 8", "choice == 10", "slider17 = 1",
-                     "choice == 11 ? palette_load()"):
+                     "choice == 11 ? palette_load()", "slider20 = choice - 12"):
             self.assertIn(text, menu)
-        for parameter in ("slider1;", "slider2", "slider3", "slider4", "slider5",
+        for group in (">Tooltips|%sOff|<%sOn",):
+            self.assertIn(group, menu)
+        # Word boundaries: slider20 must not be mistaken for slider2.
+        for parameter in ("slider1", "slider2", "slider3", "slider4", "slider5",
                           "slider6", "slider8", "slider9", "capture_reset()"):
-            self.assertNotIn(parameter, menu)
+            self.assertIsNone(re.search(rf"\b{re.escape(parameter)}\b", menu),
+                              f"the menu must not write {parameter}")
         self.assertIn("!g_cal_details && !g_cal_modal_block", menu)
+
+    def test_tooltips_are_optional_and_off_by_default(self):
+        self.assertIn("slider20:0<0,1,1{Off,On}>-Hover tooltips", self.main)
+        self.assertIn("strlen(#help_identity) && slider20 && now - help_since >= 0.45", self.help)
+        # The hover highlight is not part of the switch: it must keep running.
+        self.assertIn("g_cal_marker >= 0 ? g_cal_hover = g_cal_marker", self.timing)
+        self.assertIn("g_note_hover = k + 1", self.notes)
+        self.assertIn("g_status_hover", self.plot)
 
     def test_status_help_definitions_and_no_recalculation(self):
         content = self.help.split("function help_status_content", 1)[1].split(

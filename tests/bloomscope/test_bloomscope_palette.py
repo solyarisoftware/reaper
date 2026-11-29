@@ -3,32 +3,62 @@ from pathlib import Path
 import unittest
 
 SRC = Path(__file__).resolve().parents[2] / "bloomscope"
-DEFAULT = 0x80C8FF
+DEFAULT = {"midi": 0x80C8FF, "left": 0x8CD9B2, "right": 0xF2C261}
+KEYS = (("midi", "midi="), ("left", "left="), ("right", "right="))
+
+# Derived tones, mirroring PALETTE_RMS_WHITEN / PALETTE_RMS_DARKEN / PALETTE_FILL_DARKEN.
+RMS_WHITEN = 0.5
+RMS_DARKEN = 0.7
+FILL_DARKEN = 0.42
+
+
+def classify(line):
+    """(key, body after the key) for a cleaned line; key is None when unknown."""
+    clean = "".join(c for c in line if c not in " \t\r\n")
+    for key, prefix in KEYS:
+        if clean.startswith(prefix):
+            return key, clean[len(prefix):]
+    return None, clean
 
 
 def parse_line(line):
     if len(line.encode()) > 512:
         return -2
-    clean = "".join(c for c in line if c not in " \t\r\n")
-    if not clean.startswith("midi="):
+    key, body = classify(line)
+    if key is None:
         return -2
-    if len(clean) != 12 or clean[5] != "#":
+    if len(body) != 7 or body[0] != "#":
         return -1
-    digits = clean[6:]
+    digits = body[1:]
     if any(c not in "0123456789abcdefABCDEF" for c in digits):
         return -1
     return int(digits, 16)
 
 
 def load_palette(lines):
-    rgb = DEFAULT
+    rgb = dict(DEFAULT)
     for line in lines[:64]:
+        key, _ = classify(line)
+        if key is None:
+            continue
         parsed = parse_line(line)
         if parsed >= 0:
-            rgb = parsed
+            rgb[key] = parsed
         elif parsed == -1:
-            rgb = DEFAULT
+            rgb[key] = DEFAULT[key]
     return rgb
+
+
+def tones(rgb):
+    """The four tones one side is drawn with, from its contour colour."""
+    r, g, b = ((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255
+    whiten = lambda t: t + (1 - t) * RMS_WHITEN
+    return {
+        "peak": (r, g, b),
+        "rms_hi": (whiten(r), whiten(g), whiten(b)),
+        "rms_lo": (r * RMS_DARKEN, g * RMS_DARKEN, b * RMS_DARKEN),
+        "fill": (r * FILL_DARKEN, g * FILL_DARKEN, b * FILL_DARKEN),
+    }
 
 
 class PaletteTests(unittest.TestCase):
@@ -39,30 +69,52 @@ class PaletteTests(unittest.TestCase):
         cls.help = (SRC / "bloomscope_help.jsfx-inc").read_text()
         cls.notes = (SRC / "bloomscope_notes.jsfx-inc").read_text()
         cls.velocity = (SRC / "bloomscope_velocity.jsfx-inc").read_text()
+        cls.plot = (SRC / "bloomscope_plot.jsfx-inc").read_text()
 
     def test_default_comments_missing_and_unknown_bindings(self):
         self.assertEqual(load_palette([]), DEFAULT)
         self.assertEqual(load_palette(["# comment", "; comment", "", "audio=#FFFFFF"]), DEFAULT)
         self.assertEqual(load_palette(["midi = #80C8FF"]), DEFAULT)
-        self.assertEqual(load_palette(["midi = #FF6B6B"]), 0xFF6B6B)
+        self.assertEqual(load_palette(["midi = #FF6B6B"])["midi"], 0xFF6B6B)
         self.assertIn("PALETTE_DEFAULT_MIDI = 0x80C8FF", self.palette)
+        self.assertIn("PALETTE_DEFAULT_LEFT = 0x8CD9B2", self.palette)
+        self.assertIn("PALETTE_DEFAULT_RIGHT = 0xF2C261", self.palette)
+
+    def test_sides_have_their_own_key_and_do_not_touch_midi(self):
+        rgb = load_palette(["left = #009E73", "right = #D55E00"])
+        self.assertEqual(rgb["left"], 0x009E73)
+        self.assertEqual(rgb["right"], 0xD55E00)
+        self.assertEqual(rgb["midi"], DEFAULT["midi"])
+        rgb = load_palette(["midi = #FF6B6B", "left = #123456"])
+        self.assertEqual(rgb["midi"], 0xFF6B6B)
+        self.assertEqual(rgb["right"], DEFAULT["right"])
+
+    def test_an_invalid_value_resets_only_its_own_key(self):
+        rgb = load_palette(["midi = #FF6B6B", "left = #009E73", "left = #FFF"])
+        self.assertEqual(rgb["midi"], 0xFF6B6B)
+        self.assertEqual(rgb["left"], DEFAULT["left"])
+        rgb = load_palette(["right = #000000", "right = #80C8FFgarbage"])
+        self.assertEqual(rgb["right"], DEFAULT["right"])
 
     def test_exact_hex_rgb_and_whitespace(self):
-        for value in (0, 1, 0x123456, 0x80C8FF, DEFAULT, 0xABCDEF, 0xFFFFFF):
-            self.assertEqual(parse_line(f"midi = #{value:06X}"), value)
-            self.assertEqual(parse_line(f"\tmidi\t= #{value:06x}\r\n"), value)
-        self.assertEqual(load_palette(["midi=#80C8FF\n"]), 0x80C8FF)
+        for key, prefix in KEYS:
+            for value in (0, 1, 0x123456, 0x80C8FF, 0xABCDEF, 0xFFFFFF):
+                self.assertEqual(parse_line(f"{key} = #{value:06X}"), value)
+                self.assertEqual(parse_line(f"\t{key}\t= #{value:06x}\r\n"), value)
+                self.assertEqual(load_palette([f"{key}=#{value:06X}\n"])[key], value)
 
     def test_invalid_values_fall_back_without_partial_hex_acceptance(self):
         for value in ("", "#", "#FFF", "#1234567", "#GGGGGG", "#12_456", "80C8FF",
                       "0x80C8FF", "#80C8FF;comment", "#80C8FFgarbage"):
-            self.assertEqual(parse_line("midi=" + value), -1)
-            self.assertEqual(load_palette(["midi=#000000", "midi=" + value]), DEFAULT)
+            for key, _ in KEYS:
+                self.assertEqual(parse_line(key + "=" + value), -1)
+                self.assertEqual(load_palette([f"{key}=#000001", key + "=" + value])[key],
+                                 DEFAULT[key])
 
     def test_last_binding_wins_and_unknown_lines_do_not_reset(self):
-        self.assertEqual(load_palette(["midi=#123456", "other=#FFFFFF"]), 0x123456)
-        self.assertEqual(load_palette(["midi=invalid", "midi=#ABCDEF"]), 0xABCDEF)
-        self.assertEqual(load_palette(["midi=#123456", "midi=#ABCDEF"]), 0xABCDEF)
+        self.assertEqual(load_palette(["midi=#123456", "other=#FFFFFF"])["midi"], 0x123456)
+        self.assertEqual(load_palette(["midi=invalid", "midi=#ABCDEF"])["midi"], 0xABCDEF)
+        self.assertEqual(load_palette(["left=#123456", "left=#ABCDEF"])["left"], 0xABCDEF)
 
     def test_bounded_lines_and_lengths(self):
         self.assertEqual(load_palette(["# ignored"] * 64 + ["midi=#000000"]), DEFAULT)
@@ -73,13 +125,75 @@ class PaletteTests(unittest.TestCase):
         self.assertIn("PALETTE_MAX_LINE = 512", self.palette)
 
     def test_rgb_extraction_preserves_requested_opacity(self):
-        for rgb in (0, DEFAULT, 0x123456, 0xFFFFFF):
+        for rgb in (0, DEFAULT["midi"], 0x123456, 0xFFFFFF):
             channels = ((rgb >> 16 & 255) / 255, (rgb >> 8 & 255) / 255, (rgb & 255) / 255)
             self.assertTrue(all(0 <= c <= 1 for c in channels))
             self.assertEqual(round(channels[0] * 255) * 65536 +
                              round(channels[1] * 255) * 256 + round(channels[2] * 255), rgb)
         self.assertIn("gfx_a = alpha", self.palette)
-        self.assertIn("((palette_midi_rgb >> 16) & 255) / 255", self.palette)
+        self.assertIn("((rgb >> 16) & 255) / 255", self.palette)
+        self.assertIn("palette_unpack(palette_midi_rgb, alpha)", self.palette.replace("\n", " "))
+        self.assertIn("palette_side(palette_left_rgb, tier)", self.palette.replace("\n", " "))
+        self.assertIn("palette_side(palette_right_rgb, tier)", self.palette.replace("\n", " "))
+
+    def test_derived_tones_follow_one_contour_colour_per_side(self):
+        for name in ("left", "right"):
+            t = tones(DEFAULT[name])
+            for channel in range(3):
+                self.assertLessEqual(t["peak"][channel], t["rms_hi"][channel])
+                self.assertGreaterEqual(t["peak"][channel], t["rms_lo"][channel])
+                self.assertGreaterEqual(t["rms_lo"][channel], t["fill"][channel])
+            self.assertEqual(t["peak"], tones(DEFAULT[name])["peak"])
+        for constant in ("PALETTE_RMS_WHITEN = 0.5", "PALETTE_RMS_DARKEN = 0.7",
+                         "PALETTE_FILL_DARKEN = 0.42"):
+            self.assertIn(constant, self.palette)
+        for tier in ("PALETTE_PEAK", "PALETTE_RMS_HI", "PALETTE_RMS_LO", "PALETTE_FILL"):
+            self.assertIn(tier, self.palette)
+        self.assertIn("tier == PALETTE_RMS_HI ?", self.palette)
+        self.assertIn("tier == PALETTE_RMS_LO ?", self.palette)
+        self.assertIn("tier == PALETTE_FILL ?", self.palette)
+
+    def test_derived_defaults_stay_close_to_the_published_look(self):
+        """The migration to derived tones must not repaint the plot."""
+        published = {
+            "left": {"rms_hi": (0.75, 0.92, 0.82), "rms_lo": (0.38, 0.62, 0.52),
+                     "fill": (0.16, 0.36, 0.32)},
+            "right": {"rms_hi": (0.98, 0.88, 0.66), "rms_lo": (0.68, 0.54, 0.27),
+                      "fill": (0.40, 0.30, 0.14)},
+        }
+        for side, tiers in published.items():
+            derived = tones(DEFAULT[side])
+            for tier, expected in tiers.items():
+                for got, want in zip(derived[tier], expected):
+                    self.assertLessEqual(abs(got - want), 0.08,
+                                         f"{side} {tier}: {derived[tier]} vs {expected}")
+
+    def test_plot_draws_every_tone_through_the_palette(self):
+        for literal in ("0.55, 0.85, 0.70", "0.95, 0.76, 0.38", "0.16, 0.36, 0.32",
+                        "0.40, 0.30, 0.14", "0.75, 0.92, 0.82", "0.98, 0.88, 0.66",
+                        "0.38, 0.62, 0.52", "0.68, 0.54, 0.27"):
+            self.assertNotIn(literal, self.plot)
+        # Overlay: two contours per side, darker rms, and labels in the side colour.
+        overlay = self.plot.split("g_view == VIEW_OVERLAY ? (", 1)[1].split(
+            ") : g_view == VIEW_SPLIT ? (", 1)[0]
+        self.assertIn("palette_left(PALETTE_PEAK);", overlay)
+        self.assertIn("palette_right(PALETTE_RMS_LO);", overlay)
+        self.assertEqual(overlay.count("line_series(0, pal_r, pal_g, pal_b"), 4)
+        self.assertEqual(overlay.count("line_series(0, pal_r, pal_g, pal_b, 1, 1)"), 2)
+        self.assertEqual(overlay.count("line_series(0, pal_r, pal_g, pal_b, 0, 0)"), 2)
+        self.assertNotIn("fill_peak", overlay)
+        self.assertIn('palette_left(PALETTE_PEAK);\n      gfx_r = pal_r;', overlay)
+        # Split and Stereo: fill, peak, rms — one palette call per tone.
+        for view in (") : g_view == VIEW_SPLIT ? (", ") : (\n      // Stereo"):
+            block = self.plot.split(view, 1)[1]
+            self.assertIn("palette_left(PALETTE_FILL);", block)
+            self.assertIn("fill_peak(0, pal_r, pal_g, pal_b, 0.55)", block)
+            self.assertIn("palette_left(PALETTE_RMS_HI);", block)
+        split = self.plot.split(") : g_view == VIEW_SPLIT ? (", 1)[1].split(
+            ") : (\n      // Stereo", 1)[0]
+        self.assertIn("palette_right(PALETTE_FILL);", split)
+        self.assertIn("palette_right(PALETTE_RMS_HI);", split)
+        self.assertIn("fill_peak(1, pal_r, pal_g, pal_b, 0.55)", split)
 
     def test_user_file_is_not_installed_or_written_by_plugin(self):
         provides = self.main.split("// @provides", 1)[1].split("// @changelog", 1)[0]
@@ -109,15 +223,19 @@ class PaletteTests(unittest.TestCase):
 
     def test_readme_documents_default_override_and_reload_scope(self):
         readme = (SRC / "README.md").read_text()
-        for text in ("#80C8FF", "<resource>/Data/bloomscope/colors.txt", "Reload colors",
-                     "not shipped or overwritten by ReaPack", "not saved in a project/preset",
-                     "inline comments", "no recompile, history reset", "0 and 127 have labels"):
+        for text in ("#80C8FF", "#8CD9B2", "#F2C261", "<resource>/Data/bloomscope/colors.txt",
+                     "Reload colors", "not shipped or overwritten by ReaPack",
+                     "not saved in a project/preset", "inline comments",
+                     "no recompile, history reset", "0 and 127 have labels",
+                     "| peak | the value you write |", "| fill | × 0.42 |"):
             self.assertIn(text, readme)
 
     def test_dependency_order_and_all_midi_graphics_share_palette(self):
         self.assertIn("//   bloomscope_palette.jsfx-inc", self.main)
         self.assertLess(self.main.index("import bloomscope_palette.jsfx-inc"),
                         self.main.index("import bloomscope_notes.jsfx-inc"))
+        self.assertLess(self.main.index("import bloomscope_palette.jsfx-inc"),
+                        self.main.index("import bloomscope_plot.jsfx-inc"))
         for function, next_function in (("note_colour", "event_colour"),
                                         ("event_colour", "note_row_bar")):
             text = self.notes.split(f"function {function}(", 1)[1].split(
