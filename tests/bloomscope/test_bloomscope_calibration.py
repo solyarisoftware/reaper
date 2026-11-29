@@ -71,9 +71,17 @@ class CalibrationTests(unittest.TestCase):
         self.assertIn("cal_skipped = 0; cal_queue_lost = 0", self.engine)
         self.assertIn("probe_scene(6)", build())
 
+    def test_a_capture_that_could_not_observe_quiet_still_accepts_the_first_note(self):
+        """Missing evidence is not evidence of sound: only the first hops."""
+        self.assertIn("cal_notes_down == 0 &&", self.engine)
+        self.assertIn("(cal_prequiet >= cal_quiet_samples || cap_n * CAP_HOP < cal_quiet_samples)",
+                      self.engine)
+        # The exemption is bounded by the capture, not by the calibration epoch.
+        self.assertNotIn("cal_clock < cal_quiet_samples", self.engine)
+
     def test_raw_linked_samples_and_strict_quiet_baseline(self):
         self.assertIn("amp = max(abs(l), abs(r))", self.engine)
-        self.assertIn("cal_notes_down == 0 && cal_prequiet >= cal_quiet_samples", self.engine)
+        self.assertIn("cal_prequiet >= cal_quiet_samples", self.engine)
         self.assertIn("cal_below >= cal_quiet_samples", self.engine)
         self.assertIn("cal_put(k, 7, cal_below_t)", self.engine)
         self.assertIn("CAL_EPISODES", self.engine)

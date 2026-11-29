@@ -10,6 +10,8 @@
 - Include the running response in the batch medians, so the parenthesised values move while it sounds instead of only when it completes.
 - Offer a 60 s window (ladder 1, 2, 5, 10, 20, 30, 60) with a ring sized to whatever `mem[]` allows, and report `holding N s` when the history is shorter than the window.
 - Stamp the history with a monotonic capture clock, so a Repeat wrap no longer empties the window: it fills once and then rolls, whatever the window length.
+- Show the batch medians with their counts whenever no response is selected, so the status row is always a statistics readout.
+- Accept the first note of a capture as isolated when the capture had not yet observed the required quiet lead-in.
 
 ## 0.1.7 — 2026-11-27
 

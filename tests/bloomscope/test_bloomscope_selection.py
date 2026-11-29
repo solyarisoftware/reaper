@@ -23,8 +23,13 @@ def response_interval(onset, quiet, state, now, window, *, visible=True, valid=T
 
 
 def median_pair(value, median, metric):
-    if value < 0:
+    if value < 0 and median is None:
         return "Not measured"
+    if value < 0:
+        # The trial has no value yet, the batch does: quote it behind an em dash.
+        if metric == 2 and median >= 1000:
+            return f"— ({median / 1000:.2f}) s"
+        return f"— (+{median:.1f}) ms" if metric < 2 else f"— ({median:.1f}) ms"
     if median is None:
         return f"{value:.1f} ms"
     if metric == 2 and max(value, median) >= 1000:
@@ -162,13 +167,19 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(median_pair(500, 1500, 2), "0.50 (1.50) s")
         self.assertEqual(median_pair(600, 750, 3), "600.0 (750.0) ms")
         pair = self.timing.split("function timing_add_median(", 1)[1].split("function timing_midi_value(", 1)[0]
-        self.assertIn("value >= 0 && n > 0", pair)
+        self.assertIn("n > 0 && median >= 0", pair)
         self.assertIn("MEM_CAL_STATS + metric * 4 + 1", pair)
         self.assertIn("max(value, median) >= 1000", pair)
+        # A missing current value still quotes the batch median, marked.
+        self.assertIn('"— (%.2f) s"', pair)
+        self.assertIn('"— (+%.1f) ms"', pair)
 
     def test_missing_values_never_become_zero_or_fake_medians(self):
-        self.assertEqual(median_pair(-1, 10.8, 0), "Not measured")
+        self.assertEqual(median_pair(-1, None, 0), "Not measured")
         self.assertEqual(median_pair(6.8, None, 0), "6.8 ms")
+        # Missing current value, available batch median: quoted and marked.
+        self.assertEqual(median_pair(-1, 10.8, 0), "— (+10.8) ms")
+        self.assertEqual(median_pair(-1, 1900, 2), "— (1.90) s")
         self.assertIn("compact && value < 0", self.timing)
         self.assertIn('"Waiting..."', self.timing)
         self.assertIn("Batch median unavailable", self.timing)

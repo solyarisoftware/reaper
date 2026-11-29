@@ -226,6 +226,12 @@ out-of-view responses do not invent a filled response interval. The highlight
 represents the combined audio during the selected response, never a separated
 voice or individual-note envelope.
 
+With nothing selected, the row is the **batch readout**: `Batch · 7 gestures` and the
+four medians with the number of measurements that support each one, e.g.
+`Onset +10.7 ms (7)`. Selecting a response switches the same row to
+`value (median)` so the two can be compared. The medians exist whether or not a
+response is selected; the selection only changes what is shown beside them.
+
 Clicking a point, response or MIDI bar optionally pins that trial. The gesture
 label says **Pinned**; click that label to follow the view again, or **click
 anywhere on the empty plot** to release it. A pin is not a latch: when the
@@ -327,6 +333,14 @@ combined signal at the effect, potentially including reverb or other sources.
 This mode measures **phrase-start alignment, not internal legato transitions**.
 An isolated note naturally forms a one-note gesture. Note and gesture statistics
 are never mixed; changing unit resets the batch.
+
+A note that arrives when the capture does not yet hold enough history to have observed
+the required quiet lead-in — the first hops after play starts or after Clear — is accepted
+as isolated: missing evidence is not evidence of sound. Past those hops the configured
+**Quiet confirmation** must really be present, measured below the **Calibration threshold**.
+On a sustaining instrument the release tail often stays above that threshold, so the quiet
+is never confirmed and every note is excluded as "No confirmed quiet": raise the threshold
+above the tail, or use Gesture mode.
 
 The batch keeps up to 512 trials, with per-metric **median, min/max range and valid
 count** across all collected trials, not only visible notes. Once full, further

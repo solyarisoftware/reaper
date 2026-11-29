@@ -171,7 +171,12 @@ function cal_event(msg1, pitch, velocity, t, amp) local(type, ch, key, flags, k,
   type = msg1 & 240; ch = msg1 & 15;
   key = MEM_CAL_KEYS + ch * 128 + pitch;
   type == 144 && velocity > 0 ? (
-    isolated = !cal_queue_lost && cal_notes_down == 0 && cal_prequiet >= cal_quiet_samples;
+    // At the very start of a capture there is no history in which the required
+    // quiet lead-in could have been observed: missing evidence is not evidence of
+    // sound, so a note arriving in the first hops of a capture is accepted as
+    // isolated. Past those hops the configured quiet must really be there.
+    isolated = !cal_queue_lost && cal_notes_down == 0 &&
+               (cal_prequiet >= cal_quiet_samples || cap_n * CAP_HOP < cal_quiet_samples);
     cal_active >= 0 ? (
       flags = cal_field(cal_active, 10);
       (flags & CAL_OFF) && (flags & CAL_QUIET) && !cal_waiting_latest ? cal_complete();

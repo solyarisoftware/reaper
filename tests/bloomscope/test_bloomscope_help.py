@@ -99,6 +99,24 @@ class HelpTests(unittest.TestCase):
                               f"the menu must not write {parameter}")
         self.assertIn("!g_cal_details && !g_cal_modal_block", menu)
 
+    def test_batch_medians_are_readable_without_a_selection(self):
+        """The row is a statistics readout, not only a selected-response view."""
+        self.assertIn("g_cal_row_batch = ready && !slider17 && !g_cal_row_data && g_cal_row_have;",
+                      self.timing)
+        self.assertIn("m = 0; loop(4, mem[MEM_CAL_STATS + m * 4] > 0 ? g_cal_row_have = 1; m += 1;);",
+                      self.timing)
+        row = self.timing.split("function timing_row_text(", 1)[1].split("function timing_row_field(", 1)[0]
+        self.assertIn("g_cal_row_batch && !g_cal_row_data ? (", row)
+        self.assertIn('"Batch · %d %s"', row)
+        self.assertIn('"%s %s (%d)"', row)
+        self.assertIn("count = mem[MEM_CAL_STATS + m * 4];", row)
+        self.assertIn("median = mem[MEM_CAL_STATS + m * 4 + 1];", row)
+        # The layouts and the paint branch admit the batch row.
+        layout = self.timing.split("function timing_row_layout(", 1)[1]
+        self.assertIn("loop(g_cal_row_data || g_cal_row_batch ? 6 : 1,", layout)
+        self.assertIn("g_cal_row_data || g_cal_row_batch ? (\n      i = 0;", layout)
+        self.assertIn("!g_cal_row_data && !g_cal_row_batch ?", layout)
+
     def test_tooltips_are_optional_and_off_by_default(self):
         self.assertIn("slider20:0<0,1,1{Off,On}>-Hover tooltips", self.main)
         self.assertIn("strlen(#help_identity) && slider20 && now - help_since >= 0.45", self.help)

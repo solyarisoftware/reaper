@@ -182,13 +182,22 @@ function timing_format_value(value, metric) (
 
 // One unit for both values; parentheses always mean the eligible batch median.
 // Missing/pending current values retain their existing state, never an invented 0.
+// A trial without a value for this metric still quotes the batch median, behind an
+// em dash: the statistics stay readable while a response is running, and the dash
+// makes clear which number is the trial's own.
 function timing_add_median(value, metric) local(n, median) (
   n = mem[MEM_CAL_STATS + metric * 4];
-  value >= 0 && n > 0 ? (
-    median = mem[MEM_CAL_STATS + metric * 4 + 1];
-    metric == 2 && max(value, median) >= 1000 ?
-      sprintf(#timing_value, "%.2f (%.2f) s", value / 1000, median / 1000) :
-      sprintf(#timing_value, metric < 2 ? "+%.1f (+%.1f) ms" : "%.1f (%.1f) ms", value, median);
+  median = mem[MEM_CAL_STATS + metric * 4 + 1];
+  n > 0 && median >= 0 ? (
+    value >= 0 ? (
+      metric == 2 && max(value, median) >= 1000 ?
+        sprintf(#timing_value, "%.2f (%.2f) s", value / 1000, median / 1000) :
+        sprintf(#timing_value, metric < 2 ? "+%.1f (+%.1f) ms" : "%.1f (%.1f) ms", value, median);
+    ) : (
+      metric == 2 && median >= 1000 ?
+        sprintf(#timing_value, "— (%.2f) s", median / 1000) :
+        sprintf(#timing_value, metric < 2 ? "— (+%.1f) ms" : "— (%.1f) ms", median);
+    );
   );
   0;
 );
@@ -262,8 +271,30 @@ function timing_state(k) local(flags, reason, exclusion) (
   0;
 );
 
-function timing_row_text(field, compact) local(k, m, mode, value) (
+function timing_row_text(field, compact) local(k, m, mode, value, count, median) (
   k = g_cal_selected; mode = g_cal_count > 0 ? g_cal_mode : slider19;
+  g_cal_row_batch && !g_cal_row_data ? (
+    // No response selected: the row is the batch readout. The medians exist
+    // whether or not something is selected, and this is where they are read.
+    field == 0 ? #cal_field_text = "MIDI→audio" :
+    field == 8 ? #cal_field_text = "+more" :
+    field == 6 ? strcpy(#cal_field_text, #cal_row_message) :
+    field == 1 ? (
+      compact ? sprintf(#cal_field_text, "Batch %d", g_cal_count) :
+        sprintf(#cal_field_text, "Batch · %d %s", g_cal_count,
+                g_cal_count == 1 ? (mode ? "gesture" : "note") : (mode ? "gestures" : "notes"));
+    ) : (
+      m = field - 2;
+      count = mem[MEM_CAL_STATS + m * 4];
+      median = mem[MEM_CAL_STATS + m * 4 + 1];
+      median >= 0 && count > 0 ? timing_format_value(median, m) : #timing_value = "—";
+      m == 0 ? #cal_field_label = compact ? "O" : "Onset" :
+      m == 1 ? #cal_field_label = compact ? "P" : "Early peak" :
+      m == 2 ? #cal_field_label = "Span" : #cal_field_label = "Tail";
+      count > 0 ? sprintf(#cal_field_text, "%s %s (%d)", #cal_field_label, #timing_value, count) :
+                  sprintf(#cal_field_text, "%s %s", #cal_field_label, #timing_value);
+    );
+  ) : (
   field == 0 ? #cal_field_text = "MIDI→audio" :
   field == 8 ? #cal_field_text = "+more" :
   field == 6 ? strcpy(#cal_field_text, #cal_row_message) :
@@ -274,11 +305,13 @@ function timing_row_text(field, compact) local(k, m, mode, value) (
   ) : (
     m = field - 2; value = cal_metric(k, m);
     timing_format_value(value, m); timing_metric_reference(k, m); timing_add_median(value, m);
-    compact && value < 0 ? #timing_value = strcmp(#timing_value, "Waiting...") == 0 ? "wait" : "—";
+    compact && value < 0 && mem[MEM_CAL_STATS + m * 4] == 0 ?
+      #timing_value = strcmp(#timing_value, "Waiting...") == 0 ? "wait" : "—";
     m == 0 ? #cal_field_label = compact ? "O" : "Onset" :
     m == 1 ? #cal_field_label = compact ? "P" : "Early peak" :
     m == 2 ? #cal_field_label = "Span" : #cal_field_label = "Tail";
     sprintf(#cal_field_text, "%s %s", #cal_field_label, #timing_value);
+  );
   );
   0;
 );
@@ -306,22 +339,27 @@ function timing_row_field(field, x, width, paint) local(w, h) (
 
 // Measure the exact painted strings at a fixed readable font. Prefer compact
 // labels, then omit whole fields with an explicit +more link; never clip values.
-function timing_row_layout(ready, paint) local(k, full, compact, total, field, x, w, h, right, more_w, order, i) (
-  g_cal_row_hover = -1; g_cal_row_drawn = 0; g_cal_row_overflow = 0;
+function timing_row_layout(ready, paint) local(k, m, full, compact, total, field, x, w, h, right, more_w, order, i) (
+  g_cal_row_hover = -1; g_cal_row_drawn = 0; g_cal_row_overflow = 0; g_cal_row_batch = 0;
   g_cal_row_max_end = 0; g_cal_subject_w = 0; g_cal_more_x = -1;
   slider13 ? (
     gfx_setfont(1, "Arial", CAL_ROW_FONT, 0);
     ready ? cal_statistics();
     k = g_cal_selected;
     g_cal_row_data = ready && !slider17 && k >= 0 && k < g_cal_count;
+    // The batch readout needs no selection: one measured metric is enough.
+    g_cal_row_have = 0;
+    m = 0; loop(4, mem[MEM_CAL_STATS + m * 4] > 0 ? g_cal_row_have = 1; m += 1;);
+    g_cal_row_batch = ready && !slider17 && !g_cal_row_data && g_cal_row_have;
     #cal_row_message = "";
     !ready ? #cal_row_message = "Measurements updating" : slider17 ? #cal_row_message = "Reset pending next audio block" :
     g_cal_count > 0 && (slider14 != g_cal_db || slider15 != g_cal_peak_ms || slider16 != g_cal_hold_ms || slider19 != g_cal_mode) ? (
-      #cal_row_message = "New settings pending next audio block"; g_cal_row_data = 0;
-    ) : !g_cal_row_data ? #cal_row_message = "No response in view · play after a quiet lead-in" :
+      #cal_row_message = "New settings pending next audio block"; g_cal_row_data = 0; g_cal_row_batch = 0;
+    ) : !g_cal_row_data && !g_cal_row_batch ?
+      #cal_row_message = "No response in view · play after a quiet lead-in" :
     cal_snap_field(k, 10) & CAL_BAD ? ( timing_state(k); strcpy(#cal_row_message, #timing_state); );
     full = 0; compact = 0; field = 0;
-    loop(g_cal_row_data ? 6 : 1,
+    loop(g_cal_row_data || g_cal_row_batch ? 6 : 1,
       timing_row_text(field, 0); gfx_measurestr(#cal_field_text, w, h); full += w + CAL_ROW_GAP;
       timing_row_text(field, 1); gfx_measurestr(#cal_field_text, w, h); compact += w + CAL_ROW_GAP;
       field += 1;
@@ -329,18 +367,18 @@ function timing_row_layout(ready, paint) local(k, full, compact, total, field, x
     // No permanent Details button: the row can use the full available width.
     right = gfx_w - PLOT_RIGHT;
     g_cal_row_compact = full > right - g_plot_x;
-    g_cal_row_overflow = g_cal_row_data && strlen(#cal_row_message) == 0 && compact > right - g_plot_x;
+    g_cal_row_overflow = (g_cal_row_data || g_cal_row_batch) && strlen(#cal_row_message) == 0 && compact > right - g_plot_x;
     timing_row_text(8, 0); gfx_measurestr(#cal_field_text, more_w, h);
     g_cal_row_overflow ? right -= more_w + CAL_ROW_GAP;
     x = g_plot_x; field = 0;
-    loop(g_cal_row_data ? 2 : 1,
+    loop(g_cal_row_data || g_cal_row_batch ? 2 : 1,
       timing_row_text(field, g_cal_row_compact); gfx_measurestr(#cal_field_text, w, h);
       x + w <= right ? ( timing_row_field(field, x, w, paint); x += w + CAL_ROW_GAP; );
       field += 1;
     );
     strlen(#cal_row_message) ? (
       timing_row_text(6, 0); timing_row_field(6, x, max(0, right - x), paint);
-    ) : g_cal_row_data ? (
+    ) : g_cal_row_data || g_cal_row_batch ? (
       i = 0;
       loop(4,
         // Thin windows prioritize onset and tail; +more exposes every measure.
