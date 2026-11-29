@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="solyarisoftware reaper" commit="7e55500f229564a70999649fab001dbd59fdf34f">
+<index version="1" name="solyarisoftware reaper" commit="f9e578ac6c269b9c06f37f16a58656c64f7aae25">
   <category name="bloomscope">
     <reapack name="bloomscope.jsfx" type="effect" desc="BloomScope">
       <metadata>
@@ -8,7 +8,7 @@
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 See how your instrument's sound unfolds in relation to MIDI notes.\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 {\b ALPHA}: parameters, file layout and saved-project compatibility may change without a migration path. Try a disposable project before relying on it.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 {\b ALPHA}: a preliminary version \u8212- expect bugs, and try it on a disposable project before relying on it. Parameters, file layout and saved-project compatibility may change without a migration path. A star on the repository is the cheapest way to support the project, and donations are welcome: both are voluntary and buy no priority. Bug reports and ideas are welcome too \u8212- an issue with the complete text (version, REAPER and OS, routing, expected and actual behaviour, reproduction) can be acted on, while feature requests belong in the discussions.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 BloomScope visualizes the amplitude envelope of a sample-based instrument's combined audio output over time using Peak and RMS traces. Place it after the instrument to compare that sound with an optional MIDI note strip, from attack through sustain and release.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Chords, ensembles, overlapping notes and release tails contribute to the measured signal. This is not a separate envelope for each MIDI note: the detectors measure the resulting audio, not a sum of per-note envelopes. Received note-on/off events are timing references, not isolated voice levels.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 MIDI input is optional. Recorded audio, microphone signals, other instruments, buses and the master mix can also be inspected without MIDI, during playback. Capture runs only while playing, not while stopped, paused or recording. Use project playrate 1 for timing interpretation. Only audio channels 1/2 and bus-0 MIDI note references are analyzed; downstream MIDI delivery depends on the instrument's MIDI-output settings.\par}
