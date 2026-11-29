@@ -685,7 +685,7 @@ See [CHANGELOG.md](CHANGELOG.md) for releases, and
 
 Follow-up topics:
 - Host-validation matrix: https://github.com/solyarisoftware/reaper/issues/35
-- Response landmarks and negative-delay guidance: https://github.com/solyarisoftware/reaper/discussions/31
+- Export and a note-aligned comparison: https://github.com/solyarisoftware/reaper/issues/37
 - Tempo-map-aware Bars windows: https://github.com/solyarisoftware/reaper/discussions/32
 - Velocity/CC dynamics context: https://github.com/solyarisoftware/reaper/discussions/33
 
