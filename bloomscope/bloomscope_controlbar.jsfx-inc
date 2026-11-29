@@ -394,18 +394,21 @@ function cbm_shows_key(i) (
  * Measured on the widest text a cell can hold, so a value changing does not move
  * its neighbours. Only the width is kept: the second pass reads it.
  */
-function cbm_measure_cells() local(i, w, tw, th) (
+function cbm_measure_cells() local(i, w, tw, th, key_w) (
   i = 1;
   loop(cbm_cells(),
     w = mem[g_cbm_base + CBM_ST_PAD] * 2;
+    key_w = 0;
     cbm_shows_key(i) ? (
       cbm_key_widest(i);
-      gfx_measurestr(#cbm_str, tw, th);
-      w += tw + 8;
+      gfx_measurestr(#cbm_str, key_w, th);
+      w += key_w;
     );
     cbm_value_widest(i);
     gfx_measurestr(#cbm_str, tw, th);
-    w += tw;
+    // The 8 px between key and value exists where a value is drawn: a toggle or
+    // an action is its label and nothing else, so it gets no empty slot.
+    tw > 0 ? ( w += (key_w > 0 ? 8 : 0) + tw );
     cbm_is_selector(i) ? ( w += mem[g_cbm_base + CBM_CARET]; );   // the caret alone:
                                                                     // the air is in the value's inset
     mem[g_cbm_base + CBM_W + i] = max(w, 20);

@@ -52,6 +52,16 @@ class GridTests(unittest.TestCase):
         self.assertIn("slider2:10<1,60,1>-Time window (seconds)", self.main)
         self.assertIn("cbm_init(MEM_CBM_BASE, 8)", self.main)
 
+    def test_a_cell_without_a_value_has_no_empty_slot(self):
+        """FREEZE and CLEAR are their label: no reserved value width."""
+        bar = (SRC / "bloomscope_controlbar.jsfx-inc").read_text()
+        measure = function_body(bar, "cbm_measure_cells")
+        self.assertIn("key_w = 0;", measure)
+        self.assertIn("gfx_measurestr(#cbm_str, key_w, th);", measure)
+        self.assertIn("w += key_w;", measure)
+        self.assertIn("tw > 0 ? ( w += (key_w > 0 ? 8 : 0) + tw );", measure)
+        self.assertNotIn("w += tw + 8;", measure)
+
     def test_control_mapping_and_text(self):
         mapping = function_body(self.main, "ctl_slider_number")
         self.assertIn("i == 6 ? 9", mapping)
