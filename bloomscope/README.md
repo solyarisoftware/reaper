@@ -14,15 +14,41 @@ note bars and note-on/off guides on the same timeline.
 
 ## Demo
 
-A 44-second Full HD oboe example with stereo audio: **Stereo → Overlay → Split →
-Freeze**, with the light-blue velocity strip, selected-response fill, O/P/Q
-landmarks and current timing values alongside batch medians.
+![Stereo Split, one three-note gesture](images/bloomscope-split.png)
+
+**Stereo Split.** Two panels on one time axis, 10 s window, Full grid. One
+three-note gesture with its `O`/`P`/`Q` landmarks in both panels, the selected
+response shaded from the curve towards the floor, and the **MIDI→audio** row
+carrying the four values with their batch medians.
+
+![Stereo Overlay, both channels on one axis](images/bloomscope-overlay.png)
+
+**Stereo Overlay.** The same capture with both channels on one axis: the fill is
+the selected response, behind both contours, never between them.
+
+![Two gestures in Overlay](images/bloomscope-overlay-2.png)
+
+**Two gestures, and the batch readout.** With nothing selected the row is the
+statistics readout — `Batch · 3 gestures`, then each median with the number of
+measurements behind it — and the medians include any response still sounding.
+
+The stills come from the ALPHA review that also produced the video: since then the
+Overlay keys are spelled out and Detect cycles on click, so the top-left corner and
+the control bar read differently from the current build. The plot, the landmarks, the
+fill and the rows are unchanged.
+
+### Video (obsolete)
+
+> [!NOTE]
+> The 44-second oboe example was recorded during the **0.1.7** review: the control
+> bar, the Overlay legend and the O/P/Q badges have changed since. It is kept for the
+> flow it shows — Stereo → Overlay → Split → Freeze, with the velocity strip — which
+> has not changed, and it does not demonstrate the right-click menu or hover.
 
 https://github.com/user-attachments/assets/a1ee4809-6cb5-4ba5-9134-2c92cc615f16
 
-The plot and soundtrack use the same rendered instrument output; the original
-MIDI supplies timing references. The video was recorded during the 0.1.7 ALPHA
-review. It does not demonstrate the right-click menu or hover interaction.
+The plot and the soundtrack use the same rendered instrument output; the original
+MIDI supplies timing references.
 
 ## One output, not one curve per note
 
