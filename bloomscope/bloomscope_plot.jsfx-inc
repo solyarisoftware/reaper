@@ -849,7 +849,7 @@ function status_hover_span(id, text, x) local(w, h, gap, gh) (
   x + w + gap;
 );
 
-function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width, hx, show_now, show_window) (
+function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width, hx, show_now, show_window, held) (
   g_status_hover = 0;
   gfx_setfont(1, "Arial", STATUS_FONT, 0);
   cap_ready == 0 ? (
@@ -868,7 +868,12 @@ function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width, hx, s
     sprintf(#ev_rms, "rms L %.1f / R %.1f dB", g_now_lrms_db, g_now_rrms_db);
     sprintf(#ev_hold, "hold L %.1f / R %.1f dB", g_hold_l_db, g_hold_r_db);
   );
+  // The window a user chose, and -- only when the buffer holds less -- how much
+  // history is really there. Silence about it is what made a half-empty window
+  // look like a buffer that erases data.
+  held = snap_n > 1 ? snap_now_t - plot_time(0) : 0;
   sprintf(#ev_window, "%d s", floor(slider2));
+  held < slider2 - 1 ? sprintf(#ev_window, "%d s · holding %.0f s", floor(slider2), max(0, held));
   sprintf(#ev_stat, "%s   %s   %s   %s", #ev_now, #ev_rms, #ev_hold, #ev_window);
   sprintf(#ev_stat_alt, "%s   %s", #ev_now, #ev_window);
   // Reserve the transport state and measurement position before choosing

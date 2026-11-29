@@ -27,10 +27,27 @@ class GridTests(unittest.TestCase):
         cls.notes = (SRC / "bloomscope_notes.jsfx-inc").read_text()
         cls.capture = (SRC / "bloomscope_capture.jsfx-inc").read_text()
 
+    def test_window_ladder_and_adaptive_ring(self):
+        """60 s is offered; the ring takes what memory allows and says so."""
+        self.assertIn("mem[MEM_WIN_LIST + 6] = 60;", self.main)
+        self.assertIn("cbm_list(1, MEM_WIN_LIST, 7);", self.main)
+        self.assertIn("MEM_FLOOR_LIST = MEM_WIN_LIST + 7;", self.main)
+        self.assertIn("cbm_cell(1, 0, 1, 60, 10);", self.main)
+        self.assertIn('i == 1 ? ( #ctl_val_w = "60s"; )', self.main)
+        self.assertIn("CAP_MAX_WINDOW = 60", self.capture)
+        self.assertIn("CAP_MIN_HOLD = 5", self.capture)
+        init = function_body(self.capture, "capture_init")
+        self.assertIn("cap_capacity > stride ? cap_capacity = stride;", init)
+        self.assertIn("cap_capacity >= CAP_MIN_HOLD * srate / CAP_HOP", init)
+        # The status line never lets a window pass for history it does not hold.
+        status = function_body(self.plot, "draw_status")
+        self.assertIn("held = snap_n > 1 ? snap_now_t - plot_time(0) : 0;", status)
+        self.assertIn('held < slider2 - 1 ? sprintf(#ev_window, "%d s · holding %.0f s"', status)
+
     def test_appended_parameter_preserves_old_slider_meanings(self):
         self.assertIn("slider9:0<0,2,1{Full,Levels,Off}>-Audio grid", self.main)
         self.assertIn("slider8:0<0,1,1>-Clear history", self.main)
-        self.assertIn("slider2:10<1,30,1>-Time window (seconds)", self.main)
+        self.assertIn("slider2:10<1,60,1>-Time window (seconds)", self.main)
         self.assertIn("cbm_init(MEM_CBM_BASE, 8)", self.main)
 
     def test_control_mapping_and_text(self):

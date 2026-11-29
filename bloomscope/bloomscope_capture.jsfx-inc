@@ -34,14 +34,16 @@
 // differently at 128 and at 1024 samples of buffer size, and a measuring
 // tool must not. Documented value, not a parameter.
 CAP_HOP = 32;
-CAP_MAX_WINDOW = 30;     // maximum visible window in seconds
+CAP_MAX_WINDOW = 60;     // longest window offered, in seconds
+CAP_MIN_HOLD = 5;        // below this the capture is reported unavailable
 CAP_RMS_PREROLL = 0.3;   // longest smoothing window, retained before it
 CAP_MAX_COLS = 2048;     // per-pixel scratch; wider canvases cap the plot width
 
 // ========== MEMORY MAP (slots) ==========
 // Fixed UI scratch precedes twenty-four fixed-stride ranges: capture, tickets,
-// snapshot series, visibility, merge-sort and coverage-tree scratch. At 192 kHz a 30 s window
-// needs about 180 000 slots per range; capture_init() checks the available stride.
+// snapshot series, visibility, merge-sort and coverage-tree scratch. At 192 kHz a 60 s window
+// needs about 360 000 slots per range, more than the memory holds: capture_init()
+// takes whatever the stride allows and reports the shorter hold instead of failing.
 MEM_CAP_LPK = 0;
 MEM_CAP_LRMS = 0;
 MEM_CAP_RPK = 0;
@@ -206,7 +208,12 @@ function capture_init() local(stride) (
   cap_rate = srate;
   cap_capacity = srate > 0 ? ceil((CAP_MAX_WINDOW + CAP_RMS_PREROLL) * srate / CAP_HOP) + 2 : 0;
   stride = floor((__memtop() - MEM_CAPTURE_BASE) / 24);
-  cap_capacity > 0 && cap_capacity <= stride ? (
+  // Take what the memory allows, up to the window the plugin advertises. At a
+  // high sample rate the full window may not fit: holding a shorter history and
+  // saying so beats refusing to capture at all.
+  cap_capacity > stride ? cap_capacity = stride;
+  // Below the minimum there is nothing worth drawing, and the status line says so.
+  cap_capacity > 0 && cap_capacity >= CAP_MIN_HOLD * srate / CAP_HOP ? (
     MEM_CAP_LPK = MEM_CAPTURE_BASE;
     MEM_CAP_LRMS = MEM_CAP_LPK + stride;
     MEM_CAP_RPK = MEM_CAP_LRMS + stride;

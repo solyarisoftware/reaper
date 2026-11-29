@@ -75,7 +75,7 @@ No notes means the strip disappears and the space returns to the audio plot.
 
 | Control | Meaning |
 |---|---|
-| Window | Visible history in seconds, up to 30 s; changing it preserves capture. |
+| Window | Visible history in seconds: 1, 2, 5, 10, 20, 30 or 60. Changing it preserves capture. When the ring holds less than the chosen window, the status line says `holding N s`: nothing was erased, the history is simply shorter than the window. |
 | Detect | Peak, RMS or both. Peak is the largest absolute sample per 32-sample hop; RMS is the square root of mean sample power. |
 | Floor | Bottom of the dBFS scale; 0 dBFS is at the top. Values below the floor are clamped. |
 | RMS | Draw-time smoothing: one hop, 30, 100 or 300 ms; Peak is not smoothed. |
@@ -453,8 +453,12 @@ Technical contract: [docs/loop-companion.md](docs/loop-companion.md).
   calibration is an optional ALPHA prototype, not a processing-latency meter. This is not a waveform,
   LUFS or true-peak meter, nor an envelope generator.
 - Storage is bounded: 4096 note records, 256 segments, a 4096-event loop queue and
-  a 2048-column plot. Capped histories are flagged. At 192 kHz the audio storage
-  fits the default memory budget; higher rates may disable capture explicitly.
+  a 2048-column plot. Capped histories are flagged. The audio ring is sized for the
+  60 s window and then clipped to whatever the host's `mem[]` allows: measured
+  here, `mem[]` gives 8 388 608 slots, so 60 s costs 24 % of it at 44.1 kHz and 52 %
+  at 96 kHz, while 192 kHz cannot hold the full window and keeps the longer history
+  it can (about 58 s). Below 5 s of capacity the capture is disabled explicitly.
+  The status line reports `holding N s` whenever the ring holds less than the window.
 - Capture is transient: Clear, reset-on-play, rate changes or recompilation can
   discard history. It is not a saved measurement archive.
 - Standalone loop wrapping retains the defect above. Broad multi-instance stress,

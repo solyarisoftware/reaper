@@ -8,6 +8,7 @@
 - Make hover tooltips optional and off by default, with a `Tooltips` entry in the right-click menu; hovering still highlights and selects.
 - Release the pin when the pinned response leaves the window, or on a click over empty plot, so the response fill follows the view again.
 - Include the running response in the batch medians, so the parenthesised values move while it sounds instead of only when it completes.
+- Offer a 60 s window (ladder 1, 2, 5, 10, 20, 30, 60) with a ring sized to whatever `mem[]` allows, and report `holding N s` when the history is shorter than the window.
 
 ## 0.1.7 — 2026-11-27
 
