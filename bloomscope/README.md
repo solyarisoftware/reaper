@@ -100,14 +100,17 @@ menu, rendered through REAPER's native popup-menu API:
 | MIDI guides | Off, Plot only, Linked to MIDI. |
 | MIDI→audio timing | Show timing row; Calibration unit → Note or Phrase / Gesture; Reset calibration. |
 | Calibration threshold | -60, -54, -48, -42, -36, -30 dBFS; changing it starts a new batch. |
+| Colors | Reload colors from the shared user file. |
+| Tooltips | Off (default), On. |
+
+Window, Floor and RMS open a list; **Detect**, **View** and **Grid** cycle through their
+values on a single click and carry no caret.
 
 The menu has no affordance of its own on the plot, so the **control bar says it**. Every
 cell is packed from the left — WINDOW … GRID, then FREEZE and CLEAR — and the sentence
 `more options: right-click on the plot area` follows the last one, in the bar's own grey.
 Nothing moves to make room for it: where the sentence would not fit whole, it is simply
 not drawn.
-| Colors | Reload colors from the shared user file. |
-| Tooltips | Off (default), On. |
 
 These are additional settings, not duplicates of the control-bar buttons.
 **Clear** discards plot history; **Reset calibration** starts a new measurement
@@ -539,7 +542,8 @@ as seconds since the capture started.
   The status line reports `holding N s` whenever the ring holds less than the window.
 - Capture is transient: Clear, reset-on-play, rate changes or recompilation can
   discard history. It is not a saved measurement archive.
-- Standalone loop wrapping retains the defect above. Broad multi-instance stress,
+- Standalone capture cannot know where a loop is: a note the host delivers before the
+  block that contains the wrap, or never delivers, cannot be placed. Broad multi-instance stress,
   live loop/rate edits, sample-rate reinitialization, SysEx/nonzero-bus host checks,
   CPU targets and the complete dense/small-window layout matrix remain unverified.
   Passing offline models is not evidence of those host behaviors.

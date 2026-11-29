@@ -18,9 +18,10 @@ that automated per-note metrics are implemented in the plugin.
 
 Unittest covers bounded note capture/pairing, loop splitting, actual Lua-action
 lifecycle under a stub, source contracts for views/guides/help and public packaging.
-One standalone first-note loop-wrap reproduction is an intentional expected failure:
-valid companion context corrects that case, but standalone capture still does not.
-Do not remove the expected failure by weakening the reproduction.
+The measured standalone first-note loop-wrap reproduction is a passing regression: a
+wrap ends the segment but not the notes, so the note keeps its measured onset and its
+note-off still pairs. It was an expected failure until that pairing was corrected —
+do not turn it back into one by weakening the reproduction.
 
 ## Velocity overlay checks
 
@@ -63,7 +64,7 @@ renderer, so plateau and lower-strip heads use identical row-bounded glyphs.
 Both status rows share a 16-pixel font; the audio row starts with Audio amplitude
 and omits whole fields at narrow widths. The popup groups MIDI display, MIDI
 guides, MIDI→audio timing and Colors, without duplicating control-bar actions.
-The updated source/model suite has 150 cases (one known expected failure), plus
+The updated source/model suite has 186 cases (no expected failures), plus
 46 arithmetic checks. An Overlay playback screenshot showed the shared small
 heads and both status rows; a native popup screenshot showed the four groups.
 Native dispatch of every submenu action and dense/Split/narrow acceptance are
@@ -93,7 +94,7 @@ unchanged L/R contour colours, blue timing values/landmarks and a single-unit
 median display. Temporary view changes were restored to Stereo; playback stopped,
 Freeze remained on, cursor restored and master mute preserved. These sampled
 frames do not establish the complete dense/narrow/RMS-only/live-hover matrix or
-performance. Source/model checks: 164 unittest cases (one known expected failure)
+performance. Source/model checks: 186 unittest cases (no expected failures)
 and 46 arithmetic checks. Recompilation discarded the previous history/batch.
 
 ## No fixed Details button — 2026-11-27 (local, unreleased)
@@ -104,7 +105,7 @@ The actual-source native UI fixture passed 63 assertions with zero failures,
 including +more opening and existing modal/scroll/dismissal checks. An FX-only
 snapshot confirmed the wide row has no Details button. Parameters were preserved
 through recompilation; history/batch were cleared. Source/model checks: 165
-unittest cases (one known expected failure) plus 46 arithmetic checks.
+unittest cases (no expected failures) plus 48 arithmetic checks.
 
 ## Generated-index release guard
 
