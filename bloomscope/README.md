@@ -85,7 +85,7 @@ No notes means the strip disappears and the space returns to the audio plot.
 | Clear | Discard history, including a frozen window. |
 
 Linked Stereo uses the louder channel for Peak and mean L/R power for RMS. It is
-not a waveform sum or mono fold-down. Overlay draws L/R on one axis without a
+not a waveform sum or mono fold-down. Overlay draws the two channels on one axis, labelled `Left` and `Right`, without a
 routine fill; timing selection can add the response highlight described below.
 Split draws aligned Left/Right panels. A Peak fill extends to the floor: it is not
 a third measurement or a difference band. Equal envelopes do not prove phase identity.

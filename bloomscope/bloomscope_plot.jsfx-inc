@@ -711,7 +711,7 @@ function draw_split_hint() local(tw, th, x, y) (
  * 2 = both. Detector selection affects drawing, never the stored history.
  */
 function draw_plot() local(
-    show_peak, show_rms, p, idx
+    show_peak, show_rms, p, idx, tw, th
 ) (
   show_peak = slider4 == 0 || slider4 == 2;
   show_rms = slider4 == 1 || slider4 == 2;
@@ -753,15 +753,19 @@ function draw_plot() local(
       show_peak ? line_series(0, pal_r, pal_g, pal_b, 1, 1);
       palette_right(PALETTE_RMS_LO);
       show_rms ? line_series(0, pal_r, pal_g, pal_b, 0, 0);
+      // The words, not the initials: at this size there is room for them, and the
+      // right one is placed after the measured left one rather than at a guess.
       gfx_setfont(1, "Arial", 11);
-      gfx_x = g_plot_x + 6; gfx_y = g_panel_y0 + 4;
+      gfx_y = g_panel_y0 + 4;
+      gfx_measurestr("Left", tw, th);
+      gfx_x = g_plot_x + 6;
       palette_left(PALETTE_PEAK);
       gfx_r = pal_r; gfx_g = pal_g; gfx_b = pal_b; gfx_a = 1;
-      gfx_drawstr("L");
-      gfx_x = g_plot_x + 24; gfx_y = g_panel_y0 + 4;
+      gfx_drawstr("Left");
+      gfx_x = g_plot_x + 6 + tw + 12;
       palette_right(PALETTE_PEAK);
       gfx_r = pal_r; gfx_g = pal_g; gfx_b = pal_b;
-      gfx_drawstr("R");
+      gfx_drawstr("Right");
     ) : g_view == VIEW_SPLIT ? (
       // Two filled panels, same scale, same time axis, L above R.
       aggregate(1);

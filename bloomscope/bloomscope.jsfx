@@ -111,6 +111,7 @@ desc:BloomScope
 //   Put the calibration threshold in the right-click menu instead of leaving it only in REAPER's Param list.
 //   Document how a response is highlighted: which trial is the subject, when its fill appears, and the exact shading with its alpha ramp.
 //   Put `more options: right-click on the plot area` in the control bar after the last cell, with every cell packed from the left.
+//   Label the Overlay traces `Left` and `Right` instead of the initials, placed by measured width.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 
