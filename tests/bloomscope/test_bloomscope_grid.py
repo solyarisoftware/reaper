@@ -71,6 +71,10 @@ class GridTests(unittest.TestCase):
         self.assertIn("slider9 = v; sliderchange(slider9)",
                       function_body(self.main, "ctl_slider_write"))
         self.assertIn("cbm_cell(6, 4, 0, 2, 0)", self.main)
+        # Detector, View and Grid are cycles: a click steps, no dropdown, no caret.
+        self.assertIn("cbm_cell(2, 4, 0, 2, 2)", self.main)
+        self.assertNotIn("cbm_cell(2, 1, 0, 2, 2)", self.main)
+        self.assertIn("cbm_cell(5, 4, 0, 2, 0)", self.main)
         self.assertIn('"GRID"', function_body(self.main, "ctl_key_text"))
         for text in ('"Full"', '"Levels"', '"Off"'):
             self.assertIn(text, function_body(self.main, "ev_grid_text"))

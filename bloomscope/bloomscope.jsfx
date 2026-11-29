@@ -193,7 +193,7 @@ cbm_style(CTRL_CELL_GAP, CTRL_CELL_PAD, CTRL_CORNER, CTRL_ITEM_HEIGHT,
           CTRL_MENU_ROWS, CTRL_MENU_MIN_WIDTH, CTRL_MENU_DROP);
 cbm_group_right(0);   // every cell packed left, then the menu hint
 cbm_cell(1, 0, 1, 60, 10);      // time window
-cbm_cell(2, 1, 0, 2, 2);        // detector
+cbm_cell(2, 4, 0, 2, 2);        // detector: one click cycles, no dropdown
 cbm_cell(3, 0, -96, -24, -60);  // floor
 cbm_cell(4, 1, 0, 3, 1);        // rms smoothing
 cbm_cell(5, 4, 0, 2, 0);        // view: one click cycles
