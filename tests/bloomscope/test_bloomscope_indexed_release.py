@@ -53,7 +53,8 @@ class IndexedReleaseTests(unittest.TestCase):
     def test_stale_source_bytes_are_detected_even_if_names_match(self):
         for name in ("bloomscope.jsfx", "bloomscope_notes.jsfx-inc", "bloomscope_palette.jsfx-inc"):
             errors = self.run_check(wrong=name)
-            self.assertIn("Indexed source differs from current package: " + name, errors)
+            self.assertIn("Indexed source differs from current package: " + name + " (pinned at",
+                      " ".join(errors))
 
     def test_package_wide_description_updates_do_not_require_a_new_pin(self):
         self.assertEqual(self.run_check(metadata_only=True), [])
