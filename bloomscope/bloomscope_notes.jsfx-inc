@@ -53,6 +53,15 @@ function note_pitch_name(pitch) local(pc) (
   0;
 );
 
+// Note-on velocity belongs in the lower strip. Unmatched offs have no known
+// attack velocity: an em dash is honest, not a fabricated zero.
+function note_event_label(k) (
+  note_pitch_name(note_field(k,2));
+  note_field(k,7) ? sprintf(#note_label,"%s%d (%d)",#note_name,floor(note_field(k,2)/12)-1,note_field(k,4)) :
+    sprintf(#note_label,"%s%d (—)",#note_name,floor(note_field(k,2)/12)-1);
+  0;
+);
+
 /** Filled heads with identical area, dimensions and opacity for up/down and
  * plot/strip. Note-on heads include their baseline pixel to meet the note bar.
  * x is rasterized to its nearest pixel (<= 0.5 px); timestamps and guide
@@ -259,7 +268,7 @@ function draw_notes() local(k, p, on, end, off, ch, has_on, pitch, x1, x2, y, ly
         );
         // Truncated bars end plainly: no false received note-off marker.
         row_h >= max(18, label_h) ? (
-          note_pitch_name(pitch);
+          note_event_label(k);
           gfx_measurestr(#note_label, tw, th);
           lx = x1 + 5;
           right = g_plot_x + g_plot_w;

@@ -3,7 +3,7 @@
 // Fixed storage: 512 trials and a 4096-event block queue. No output modification.
 @init
 CAL_CAPACITY = 512;
-CAL_FIELDS = 24;
+CAL_FIELDS = 40;
 CAL_QUEUE = 4096;
 CAL_BAD = 1;
 CAL_SEEN = 2;
@@ -14,6 +14,20 @@ CAL_OFF_SOUND = 32;
 CAL_LATE = 64;
 CAL_INTERRUPTED = 128;
 CAL_EPISODES = 256;
+CAL_FIRST_DONE = 512;
+CAL_BASELINE_UNVERIFIED = 1024;
+CAL_AUDIO_EXCURSION = 2048;
+CAL_FIRST_SEARCH_DONE = 4096;
+// Explicit initial measurement profile, independent of graphical smoothing.
+CAL_BASELINE_MS = 50;
+CAL_MIDI_REST_MS = 50;
+CAL_CREST_RMS_MS = 20;
+CAL_CREST_RISE_DB = 3;
+CAL_CREST_DROP_DB = 3;
+CAL_CREST_DROP_MS = 10;
+CAL_CREST_FLAT_DB = 0.5;
+CAL_CREST_FLAT_MS = 100;
+CAL_RMS_CAPACITY = 32768;
 cal_revision = 0;
 cal_summary_rev = 0;
 cal_epoch = 0;
@@ -34,7 +48,10 @@ cal_guard = 0;
 cal_last_t = -1;
 
 // Fields: pitch,ch,velocity,on,off,onset,peak,quiet,onAmp,peakAmp,flags,state,
-// reason,exclusion,onL,onR,peakL,peakR,effectivePeakMs,MIDIsegment,nNotes,lastOn,unit,waiting.
+// reason,exclusion,onL,onR,maxL,maxR,effectiveFirstMs,MIDIsegment,nNotes,lastOn,unit,waiting.
+// 24..29: firstTime,firstAmp,firstL,firstR,firstCause (1 descent/2 plateau),observedEnd.
+// 32..35: maximum saved at the candidate quiet start (time,amp,L,R).
+// CAL_PEAK_DONE now means the whole-response raw maximum is final, not a window maximum.
 // Exclusion: 1 no quiet baseline, 2 held gates, 3 MIDI integrity, 4 new overlap.
 function cal_field(k, f) ( mem[MEM_CAL_TRIAL + k * CAL_FIELDS + f]; );
 function cal_put(k, f, v) (
@@ -43,10 +60,20 @@ function cal_put(k, f, v) (
 );
 function cal_snap_field(k, f) ( mem[MEM_CAL_SNAP + k * CAL_FIELDS + f]; );
 
+// A capture discontinuity starts a new measurement-envelope segment. Keep
+// completed trial storage, but never carry power from the previous segment.
+function cal_reset_envelope() (
+  cal_rms_pos = 0; cal_rms_l = 0; cal_rms_r = 0; cal_env_tick = 0;
+  cal_env_amp = 0; cal_env_l = 0; cal_env_r = 0;
+  memset(MEM_CAL_RMS, 0, CAL_RMS_CAPACITY * 2);
+  0;
+);
+
 function cal_finish(reason) (
   cal_active >= 0 ? (
     cal_put(cal_active, 11, reason == 0 ? 1 : 2);
     cal_put(cal_active, 12, reason);
+    cal_put(cal_active, 29, reason == 0 ? cal_field(cal_active, 7) : cal_last_t);
     reason > 0 ? cal_put(cal_active, 10, cal_field(cal_active, 10) | CAL_INTERRUPTED);
   );
   cal_active = -1;
@@ -56,11 +83,9 @@ function cal_finish(reason) (
 function cal_complete() local(flags, elapsed) (
   cal_active >= 0 ? (
     flags = cal_field(cal_active, 10);
-    !(flags & CAL_PEAK_DONE) ? (
-      elapsed = (cal_clock - cal_on_clock) * 1000 / srate;
-      cal_put(cal_active, 10, flags | CAL_PEAK_DONE);
-      cal_put(cal_active, 18, min(cal_peak_ms, elapsed));
-    );
+    elapsed = (cal_clock - cal_onset_clock) * 1000 / srate;
+    cal_put(cal_active, 10, flags | CAL_PEAK_DONE | CAL_FIRST_SEARCH_DONE);
+    cal_put(cal_active, 18, min(cal_peak_ms, max(0, elapsed)));
   );
   cal_finish(0);
   0;
@@ -72,6 +97,7 @@ function cal_interrupt(reason) (
   cal_notes_down = 0;
   cal_prequiet = 0;
   cal_last_t = -1;
+  cal_reset_envelope();
   0;
 );
 
@@ -88,13 +114,25 @@ function cal_reset_data() (
   memset(MEM_CAL_KEYS, 0, 2048);
   cal_rate = srate;
   cal_db = min(-6, max(-96, slider14));
+  cal_onset_db = min(-6, max(-96, slider21));
   cal_peak_ms = min(5000, max(10, slider15));
   cal_hold_ms = min(500, max(1, slider16));
   cal_mode = min(1, max(0, floor(slider19)));
   cal_waiting_latest = 0;
-  cal_threshold = 10 ^ (cal_db / 20);
+  cal_threshold = 10 ^ (cal_db / 20); // quiet, independent of onset/isolation
+  cal_onset_threshold = 10 ^ (cal_onset_db / 20);
   cal_peak_samples = ceil(cal_peak_ms * srate / 1000);
   cal_quiet_samples = max(1, ceil(cal_hold_ms * srate / 1000));
+  cal_baseline_samples = max(1, ceil(CAL_BASELINE_MS * srate / 1000));
+  cal_rest_samples = max(1, ceil(CAL_MIDI_REST_MS * srate / 1000));
+  cal_rms_n = min(CAL_RMS_CAPACITY, max(1, ceil(CAL_CREST_RMS_MS * srate / 1000)));
+  cal_reset_envelope();
+  cal_crest_drop_ratio = 10 ^ (-CAL_CREST_DROP_DB / 20);
+  cal_crest_flat_ratio = 10 ^ (-CAL_CREST_FLAT_DB / 20);
+  cal_crest_rise_ratio = 10 ^ (CAL_CREST_RISE_DB / 20);
+  cal_crest_drop_samples = ceil(CAL_CREST_DROP_MS * srate / 1000);
+  cal_crest_flat_samples = ceil(CAL_CREST_FLAT_MS * srate / 1000);
+  cal_onset_clock = -1;
   0;
 );
 
@@ -106,9 +144,14 @@ function cal_init(base) (
   MEM_CAL_SORT = MEM_CAL_KEYS + 2048;
   MEM_CAL_STATS = MEM_CAL_SORT + CAL_CAPACITY * 4;
   // GUI-only visibility/membership scratch; no audio-thread writes.
-  MEM_CAL_VISIBLE = MEM_CAL_STATS + 16;
+  MEM_CAL_RMS = MEM_CAL_STATS + 16;
+  MEM_CAL_VISIBLE = MEM_CAL_RMS + CAL_RMS_CAPACITY * 2;
   MEM_CAL_NOTE_TRIAL = MEM_CAL_VISIBLE + CAL_CAPACITY;
-  MEM_CAL_END = MEM_CAL_NOTE_TRIAL + MIDI_CAPACITY;
+  // GUI-only Peak-contour projection: First/Max in two channel slots. These
+  // coordinates never overwrite measured RMS/raw amplitudes or timestamps.
+  MEM_CAL_MARK_Y=MEM_CAL_NOTE_TRIAL+MIDI_CAPACITY;
+  MEM_CAL_MARK_TIME=MEM_CAL_MARK_Y+CAL_CAPACITY*4;
+  MEM_CAL_END=MEM_CAL_MARK_TIME+CAL_CAPACITY*4;
   cal_reset_data();
   0;
 );
@@ -120,7 +163,7 @@ function cal_block() local(changed) (
   cal_guard = (cal_enabled || slider17) && samplesblock > 0;
   cal_guard ? (
     atomic_add(cal_revision, 1);
-    changed = srate != cal_rate || slider14 != cal_db || slider15 != cal_peak_ms ||
+    changed = srate != cal_rate || slider14 != cal_db || slider21 != cal_onset_db || slider15 != cal_peak_ms ||
               slider16 != cal_hold_ms || slider19 != cal_mode;
     changed || slider17 ? (
       cal_reset_data();
@@ -164,12 +207,12 @@ function cal_join_phrase(t, amp) local(k, flags) (
   cal_summary_rev += 1;
   cal_below = 0; cal_below_t = -1; cal_off_clock = -1;
   cal_latest_clock = cal_clock;
-  cal_waiting_latest = amp < cal_threshold;
+  cal_waiting_latest = amp < cal_onset_threshold;
   cal_put(k, 23, cal_waiting_latest);
   0;
 );
 
-function cal_event(msg1, pitch, velocity, t, amp) local(type, ch, key, flags, k, i, isolated, matched) (
+function cal_event(msg1, pitch, velocity, t, amp) local(type, ch, key, flags, k, i, isolated, matched, verified) (
   type = msg1 & 240; ch = msg1 & 15;
   key = MEM_CAL_KEYS + ch * 128 + pitch;
   type == 144 && velocity > 0 ? (
@@ -177,8 +220,9 @@ function cal_event(msg1, pitch, velocity, t, amp) local(type, ch, key, flags, k,
     // quiet lead-in could have been observed: missing evidence is not evidence of
     // sound, so a note arriving in the first hops of a capture is accepted as
     // isolated. Past those hops the configured quiet must really be there.
+    verified = cal_prequiet >= cal_baseline_samples;
     isolated = !cal_queue_lost && cal_notes_down == 0 &&
-               (cal_prequiet >= cal_quiet_samples || cap_n * CAP_HOP < cal_quiet_samples);
+               (verified || cap_n * CAP_HOP < cal_baseline_samples);
     cal_active >= 0 ? (
       flags = cal_field(cal_active, 10);
       (flags & CAL_OFF) && (flags & CAL_QUIET) && !cal_waiting_latest ? cal_complete();
@@ -188,7 +232,7 @@ function cal_event(msg1, pitch, velocity, t, amp) local(type, ch, key, flags, k,
     // quiet time, the next attack is a new gesture; without this, a long release
     // tail merged every following note into one trial.
     cal_mode && cal_active >= 0 && cal_notes_down == 0 && cal_last_off_clock >= 0 &&
-    cal_clock - cal_last_off_clock >= cal_quiet_samples ? cal_finish(9);
+    cal_clock - cal_last_off_clock >= cal_rest_samples ? cal_finish(9);
     mem[key] += 1; cal_notes_down += 1;
     cal_mode && cal_active >= 0 ? cal_join_phrase(t, amp) : (
       cal_active >= 0 ? (
@@ -203,12 +247,14 @@ function cal_event(msg1, pitch, velocity, t, amp) local(type, ch, key, flags, k,
         cal_put(k, 0, pitch); cal_put(k, 1, ch); cal_put(k, 2, velocity); cal_put(k, 3, t);
         cal_put(k, 19, midi_segment_id);
         cal_put(k, 20, 1); cal_put(k, 21, t); cal_put(k, 22, cal_mode);
-        cal_put(k, 10, isolated ? 0 : CAL_BAD);
+        cal_put(k, 24, -1); cal_put(k, 29, -1);
+        cal_put(k, 10, isolated ? (verified ? 0 : CAL_BASELINE_UNVERIFIED) : CAL_BAD);
         cal_put(k, 12, isolated ? 0 : 1);
         cal_put(k, 13, isolated ? 0 : cal_queue_lost ? 3 : cal_notes_down > 1 ? 2 : 1);
         cal_active = k; cal_on_clock = cal_clock; cal_latest_clock = cal_clock;
+        cal_onset_clock = -1;
         cal_below = 0; cal_below_t = -1; cal_off_clock = -1;
-        cal_waiting_latest = cal_mode && amp < cal_threshold;
+        cal_waiting_latest = cal_mode && amp < cal_onset_threshold;
         cal_put(k, 23, cal_waiting_latest);
       ) : cal_skipped += 1;
     );
@@ -231,13 +277,78 @@ function cal_event(msg1, pitch, velocity, t, amp) local(type, ch, key, flags, k,
   0;
 );
 
-function cal_sample(l, r) local(amp, t, b, k, flags, elapsed) (
+// Fixed-size trailing-power ring; each sample is added/removed once. No allocation
+// or file I/O on the audio thread. The crest is evaluated every 32 samples.
+function cal_envelope(l, r) local(i, lp, rp) (
+  i = MEM_CAL_RMS + cal_rms_pos * 2;
+  lp = l * l; rp = r * r;
+  cal_rms_l += lp - mem[i]; cal_rms_r += rp - mem[i + 1];
+  mem[i] = lp; mem[i + 1] = rp;
+  cal_rms_pos = (cal_rms_pos + 1) % cal_rms_n;
+  cal_env_tick += 1;
+  cal_env_tick % 32 == 0 ? (
+    cal_env_l = sqrt(max(0, cal_rms_l) / cal_rms_n);
+    cal_env_r = sqrt(max(0, cal_rms_r) / cal_rms_n);
+    cal_env_amp = max(cal_env_l, cal_env_r);
+  );
+  0;
+);
+
+function cal_first_start(t) (
+  cal_crest_ref = max(cal_env_amp, 0.000000000001);
+  cal_crest_amp = 0; cal_crest_t = t; cal_crest_l = 0; cal_crest_r = 0;
+  cal_drop_clock = -1; cal_flat_clock = -1;
+  cal_flat_amp = 0; cal_flat_t = t; cal_flat_l = 0; cal_flat_r = 0;
+  0;
+);
+
+function cal_first_update(k, flags, t) local(env, qualified, cause) (
+  !(flags & CAL_FIRST_SEARCH_DONE) && cal_env_tick % 32 == 0 ? (
+    cal_clock - cal_onset_clock >= cal_peak_samples ? (
+      flags |= CAL_FIRST_SEARCH_DONE; cal_put(k, 18, cal_peak_ms);
+    ) : !(flags & CAL_FIRST_DONE) ? (
+      env = cal_env_amp;
+      env > cal_crest_amp ? (
+        cal_crest_amp = env; cal_crest_t = t;
+        cal_crest_l = cal_env_l; cal_crest_r = cal_env_r;
+      );
+      qualified = cal_crest_amp >= cal_crest_ref * cal_crest_rise_ratio;
+      qualified && env <= cal_crest_amp * cal_crest_drop_ratio ? (
+        cal_drop_clock < 0 ? cal_drop_clock = cal_clock;
+      ) : cal_drop_clock = -1;
+      // A renewed rise >0.5 dB or a departure below the flat band resets it.
+      qualified && env >= cal_crest_amp * cal_crest_flat_ratio ? (
+        cal_flat_clock < 0 || env > cal_flat_amp / cal_crest_flat_ratio ? (
+          cal_flat_clock = cal_clock; cal_flat_t = t; cal_flat_amp = env;
+          cal_flat_l = cal_env_l; cal_flat_r = cal_env_r;
+        );
+      ) : cal_flat_clock = -1;
+      cause = cal_drop_clock >= 0 && cal_clock - cal_drop_clock >= cal_crest_drop_samples ? 1 :
+              cal_flat_clock >= 0 && cal_clock - cal_flat_clock >= cal_crest_flat_samples ? 2 : 0;
+      // Confirmation may arrive after Quiet while a MIDI key is still held.
+      // Accept an earlier in-response candidate, never a crest beyond Quiet.
+      cause > 0 && (!(flags & CAL_QUIET) ||
+        (cause == 1 ? cal_crest_t : cal_flat_t) < cal_field(k, 7)) ? (
+        cal_put(k, 24, cause == 1 ? cal_crest_t : cal_flat_t);
+        cal_put(k, 25, cause == 1 ? cal_crest_amp : cal_flat_amp);
+        cal_put(k, 26, cause == 1 ? cal_crest_l : cal_flat_l);
+        cal_put(k, 27, cause == 1 ? cal_crest_r : cal_flat_r);
+        cal_put(k, 28, cause);
+        flags |= CAL_FIRST_DONE;
+      );
+    );
+  );
+  flags;
+);
+
+function cal_sample(l, r) local(amp, t, b, k, flags, elapsed, f) (
   cal_guard ? (
     cal_running ? (
       amp = max(abs(l), abs(r));
       t = cap_stream_t + cal_s / srate;
       cal_last_t >= 0 && abs(t - cal_last_t - 1 / srate) > 0.001 ? cal_interrupt(3);
       cal_last_t = t;
+      cal_envelope(l, r);
       while (cal_queue_pos < cal_queue_n && mem[MEM_CAL_QUEUE + cal_queue_pos * 4] <= cal_s) (
         b = MEM_CAL_QUEUE + cal_queue_pos * 4;
         cal_event(mem[b + 1], mem[b + 2], mem[b + 3], t, amp);
@@ -246,34 +357,51 @@ function cal_sample(l, r) local(amp, t, b, k, flags, elapsed) (
       cal_active >= 0 ? (
         k = cal_active; flags = cal_field(k, 10);
         elapsed = cal_clock - cal_on_clock;
-        cal_mode && cal_waiting_latest && amp >= cal_threshold ? (
+        cal_mode && cal_waiting_latest && amp >= cal_onset_threshold ? (
           (flags & CAL_OFF) && !(flags & CAL_OFF_SOUND) && (flags & CAL_SEEN) ? flags |= CAL_LATE;
           cal_waiting_latest = 0; cal_put(k, 23, 0);
         );
-        amp >= cal_threshold && !(flags & CAL_SEEN) ? (
-          flags |= CAL_SEEN;
+        amp >= cal_onset_threshold && !(flags & CAL_SEEN) ? (
+          flags |= CAL_SEEN; cal_onset_clock = cal_clock;
           cal_put(k, 5, t); cal_put(k, 8, amp);
           cal_put(k, 14, abs(l)); cal_put(k, 15, abs(r));
-        );
-        !(flags & CAL_PEAK_DONE) && elapsed < cal_peak_samples && amp > cal_field(k, 9) ? (
-          cal_put(k, 6, t); cal_put(k, 9, amp);
-          cal_put(k, 16, abs(l)); cal_put(k, 17, abs(r));
-        );
-        elapsed >= cal_peak_samples && !(flags & CAL_PEAK_DONE) ? (
-          flags |= CAL_PEAK_DONE; cal_put(k, 18, cal_peak_ms);
+          cal_first_start(t);
         );
         flags & CAL_SEEN ? (
+          // Snapshot maximum BEFORE the first candidate quiet sample. The
+          // confirmation delay must not contribute to a final response peak.
+          amp < cal_threshold && cal_below == 0 ? (
+            cal_below_t = t;
+            cal_put(k, 32, cal_field(k, 6)); cal_put(k, 33, cal_field(k, 9));
+            cal_put(k, 34, cal_field(k, 16)); cal_put(k, 35, cal_field(k, 17));
+          );
+          !(flags & CAL_QUIET) && amp > cal_field(k, 9) ? (
+            cal_put(k, 6, t); cal_put(k, 9, amp);
+            cal_put(k, 16, abs(l)); cal_put(k, 17, abs(r));
+          );
+          flags = cal_first_update(k, flags, t);
           amp < cal_threshold ? (
-            cal_below == 0 ? cal_below_t = t;
             cal_below += 1;
-            cal_below >= cal_quiet_samples && !(flags & CAL_QUIET) ? (
+            (flags & CAL_AUDIO_EXCURSION) && cal_below >= cal_quiet_samples && !(flags & CAL_QUIET) ? (
               flags |= CAL_QUIET; cal_put(k, 7, cal_below_t);
+              cal_put(k, 6, cal_field(k, 32)); cal_put(k, 9, cal_field(k, 33));
+              cal_put(k, 16, cal_field(k, 34)); cal_put(k, 17, cal_field(k, 35));
+              // A delayed smoothing crest cannot lie beyond the response end.
+              (flags & CAL_FIRST_DONE) && cal_field(k, 24) >= cal_below_t ? (
+                flags &= 65535 - CAL_FIRST_DONE; cal_put(k, 24, -1);
+              );
             );
           ) : (
+            flags |= CAL_AUDIO_EXCURSION;
             flags & CAL_QUIET ? (
               cal_mode ? (
                 flags = (flags | CAL_EPISODES) & (65535 - CAL_QUIET);
                 cal_put(k, 7, -1);
+                // The rebounding sample belongs to the continuing gesture.
+                amp > cal_field(k, 9) ? (
+                  cal_put(k, 6, t); cal_put(k, 9, amp);
+                  cal_put(k, 16, abs(l)); cal_put(k, 17, abs(r));
+                );
               ) : flags |= CAL_BAD | CAL_EPISODES;
             );
             cal_below = 0;
@@ -286,7 +414,7 @@ function cal_sample(l, r) local(amp, t, b, k, flags, elapsed) (
         cal_mode && cal_waiting_latest && cal_clock - cal_latest_clock >= 5 * srate ? cal_finish(8) :
         (flags & CAL_OFF) && cal_clock - cal_off_clock >= 30 * srate ? cal_finish(7);
       );
-      amp < cal_threshold ? cal_prequiet += 1 : cal_prequiet = 0;
+      amp < cal_onset_threshold ? cal_prequiet += 1 : cal_prequiet = 0;
       cal_clock += 1;
     );
     cal_s += 1;
@@ -301,11 +429,11 @@ function snapshot_calibration() local(rev, n, epoch, summary) (
     n = cal_count; epoch = cal_epoch; summary = cal_summary_rev;
     memcpy(MEM_CAL_SNAP, MEM_CAL_TRIAL, n * CAL_FIELDS);
     g_cal_skipped = cal_skipped; g_cal_queue_lost = cal_queue_lost;
-    g_cal_db = cal_db; g_cal_peak_ms = cal_peak_ms; g_cal_hold_ms = cal_hold_ms;
-    g_cal_mode = cal_mode;
-    // The running trial is copied with the others, but its duration is still
-    // growing: this guarded window also carries what the GUI needs to include
-    // it in the medians instead of only after it completes.
+    g_cal_db = cal_db; g_cal_onset_db = cal_onset_db;
+    g_cal_peak_ms = cal_peak_ms; g_cal_hold_ms = cal_hold_ms;
+    g_cal_mode = cal_mode; g_cal_last_t = cal_last_t;
+    // Running values are useful in the inspector, but not eligible for batch
+    // medians. Both views consume this same revision-guarded snapshot.
     g_cal_active_trial = cal_active;
     g_cal_elapsed_ms = cal_active >= 0 && cal_active < CAL_CAPACITY ?
                        (cal_clock - cal_on_clock) * 1000 / max(srate, 1) : -1;
@@ -317,20 +445,33 @@ function snapshot_calibration() local(rev, n, epoch, summary) (
   ) : 0;
 );
 
-// Metric index: onset, peak, duration, post-off tail. -1 means unavailable.
-function cal_metric(k, metric) local(flags, on, onset, peak, quiet, off) (
+// Inspector metrics: onset latency, rise time, response span, release time.
+// -1 is unavailable; an active span is explicitly provisional in the GUI.
+function cal_metric(k, metric) local(flags, on, onset, first, quiet, off) (
   flags = cal_snap_field(k, 10);
   on = cal_snap_field(k, 3); onset = cal_snap_field(k, 5);
-  peak = cal_snap_field(k, 6); quiet = cal_snap_field(k, 7); off = cal_snap_field(k, 4);
+  first = cal_snap_field(k, 24); quiet = cal_snap_field(k, 7); off = cal_snap_field(k, 4);
   flags & CAL_BAD ? -1 :
   metric == 0 ? ((flags & CAL_SEEN) ? (onset - on) * 1000 : -1) :
-  metric == 1 ? ((flags & CAL_PEAK_DONE) && (flags & CAL_SEEN) && cal_snap_field(k, 9) >= 10 ^ (g_cal_db / 20) ? (peak - on) * 1000 : -1) :
+  metric == 1 ? ((flags & CAL_FIRST_DONE) && first >= onset &&
+    (!(flags & CAL_QUIET) || first < quiet) ? (first - onset) * 1000 : -1) :
   metric == 2 ? (
     (flags & CAL_QUIET) && (cal_snap_field(k, 22) == 0 || cal_snap_field(k, 11) == 1) ? (quiet - onset) * 1000 :
-    // Still sounding: the duration is the elapsed time so far. Only this one
-    // trial may report a partial value, never a completed one.
-    k == g_cal_active_trial && (flags & CAL_SEEN) && g_cal_elapsed_ms >= 0 ? g_cal_elapsed_ms : -1
+    k == g_cal_active_trial && (flags & CAL_SEEN) && g_cal_last_t >= onset ?
+      (g_cal_last_t - onset) * 1000 : -1
   ) :
   ((flags & CAL_QUIET) && (flags & CAL_OFF_SOUND) && !(flags & CAL_LATE) && quiet >= off &&
    (cal_snap_field(k, 22) == 0 || cal_snap_field(k, 11) == 1) ? (quiet - off) * 1000 : -1);
+);
+
+// Finalized per-metric eligibility, independent of GUI selection. A clean
+// interruption may retain its confirmed onset/crest, but never a growing span.
+function cal_batch_metric(k, metric) local(flags, value) (
+  flags = cal_snap_field(k, 10);
+  value = -1;
+  cal_snap_field(k, 11) > 0 && !(flags & (CAL_BAD | CAL_BASELINE_UNVERIFIED)) ? (
+    metric != 2 || ((flags & CAL_QUIET) && (cal_snap_field(k, 22) == 0 || cal_snap_field(k, 11) == 1)) ?
+      value = cal_metric(k, metric);
+  );
+  value;
 );

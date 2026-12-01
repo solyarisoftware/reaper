@@ -14,8 +14,8 @@ def function_body(source, name):
     tail = source[match.start():]
     end = re.search(r"\n(?:function |/\*\*)", tail[1:])
     return tail if end is None else tail[:end.start() + 1]
-DEFAULT = {"midi": 0x80C8FF, "left": 0x8CD9B2, "right": 0xF2C261}
-KEYS = (("midi", "midi="), ("left", "left="), ("right", "right="))
+DEFAULT = {"midi": 0x80C8FF, "left": 0x8CD9B2, "right": 0xF2C261, "landmarks": 0xC4A7FF}
+KEYS = (("midi", "midi="), ("left", "left="), ("right", "right="), ("landmarks", "landmarks="))
 
 # Derived tones, mirroring PALETTE_RMS_WHITEN / PALETTE_RMS_DARKEN / PALETTE_FILL_DARKEN.
 RMS_WHITEN = 0.5
@@ -90,6 +90,21 @@ class PaletteTests(unittest.TestCase):
         self.assertIn("PALETTE_DEFAULT_MIDI = 0x80C8FF", self.palette)
         self.assertIn("PALETTE_DEFAULT_LEFT = 0x8CD9B2", self.palette)
         self.assertIn("PALETTE_DEFAULT_RIGHT = 0xF2C261", self.palette)
+
+    def test_independent_landmark_binding_preserves_old_files_and_invalid_fallback(self):
+        legacy = load_palette(["midi=#123456", "left=#654321", "right=#112233"])
+        self.assertEqual(legacy["landmarks"], 0xC4A7FF)
+        changed = load_palette(["landmarks=#FF0000", "midi=#123456"])
+        self.assertEqual(changed["landmarks"], 0xFF0000)
+        self.assertEqual(changed["midi"], 0x123456)
+        changed = load_palette(["landmarks=#FF0000", "landmarks=invalid", "left=#123456"])
+        self.assertEqual(changed["landmarks"], 0xC4A7FF)
+        self.assertEqual(changed["left"], 0x123456)
+        self.assertIn('"landmarks=", 10', self.palette)
+        self.assertIn("palette_unpack(palette_landmarks_rgb, alpha)", self.palette)
+        timing = (SRC / "bloomscope_timing.jsfx-inc").read_text()
+        self.assertIn("palette_landmarks", timing)
+        self.assertIn("palette_landmarks(0.28)", self.plot)
 
     def test_sides_have_their_own_key_and_do_not_touch_midi(self):
         rgb = load_palette(["left = #009E73", "right = #D55E00"])
@@ -233,7 +248,7 @@ class PaletteTests(unittest.TestCase):
             self.assertNotIn(forbidden, self.palette)
 
     def test_readme_documents_default_override_and_reload_scope(self):
-        readme = (SRC / "README.md").read_text()
+        readme = " ".join((SRC / "README.md").read_text().split())
         for text in ("#80C8FF", "#8CD9B2", "#F2C261", "<resource>/Data/bloomscope/colors.txt",
                      "Reload colors", "not shipped or overwritten by ReaPack",
                      "not saved in a project/preset", "inline comments",
@@ -271,6 +286,24 @@ class OverlayLegendTest(unittest.TestCase):
     def setUpClass(cls):
         cls.plot = (SRC / "bloomscope_plot.jsfx-inc").read_text()
 
+    def test_stereo_and_split_legends_name_linked_and_channel_series(self):
+        legend=function_body(self.plot,"draw_channel_legend")
+        for label in ('"Linked Peak"','"Linked RMS"','"Left Peak"','"Left RMS"','"Right Peak"','"Right RMS"'):
+            self.assertIn(label,legend)
+        self.assertIn("PALETTE_RMS_HI",legend)
+        self.assertIn("show_peak ?",legend)
+        self.assertIn("show_rms ?",legend)
+        draw=function_body(self.plot,"draw_plot")
+        self.assertIn("draw_channel_legend(0,show_peak,show_rms)",draw)
+        self.assertIn("draw_channel_legend(1,show_peak,show_rms)",draw)
+        self.assertNotIn("draw_panel_label(",draw)
+
+    def test_channel_legend_wraps_instead_of_clipping_labels(self):
+        legend=function_body(self.plot,"draw_channel_legend")
+        self.assertIn("max(wp,wr)<=g_plot_w-12",legend)
+        self.assertIn("total>g_plot_w-12",legend)
+        self.assertIn("y+=PLOT_LEGEND_FONT+4",legend)
+
     def test_legend_lists_the_series_it_draws(self):
         legend = function_body(self.plot, "draw_overlay_legend")
         for name in ('"Left Peak"', '"Left RMS"', '"Right Peak"', '"Right RMS"'):
@@ -299,7 +332,7 @@ class OverlayLegendTest(unittest.TestCase):
         self.assertIn("one_row = (row_l + row_r - gapx) <= g_plot_w - 12;", legend)
         self.assertIn("keys > 0 && (max(row_l, row_r) - gapx) <= g_plot_w - 12 ? (", legend)
         # Two rows means the right keys go one line down, back at the left margin.
-        self.assertIn("x = g_plot_x + 6; y += PLOT_LEGEND_FONT + 4;", legend)
+        self.assertIn("x = g_plot_x + 6; y += g_legend_row_height;", legend)
         # The initials are gone.
         self.assertNotIn('gfx_drawstr("L")', self.plot)
         self.assertNotIn('gfx_drawstr("R")', self.plot)

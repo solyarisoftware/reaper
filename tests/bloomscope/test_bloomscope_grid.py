@@ -19,6 +19,23 @@ def function_body(source, name):
     return tail if end is None else tail[:end.start() + 1]
 
 
+def response_layout(height, pitches, split=False, measurements=True):
+    """Pixel budget transcription; a resize hint preserves the requested View."""
+    top = 38
+    bottom = height - 24 - (72 if measurements else 0) - 17
+    audio_min = 86 if split else 40
+    rows = min(8, max(4, (bottom - top - audio_min - 18) // 22))
+    midi_h = 18 + 22 * min(pitches, rows) if pitches else 0
+    h = bottom - top - midi_h
+    short_notes = bool(pitches and h < audio_min)
+    if short_notes:
+        midi_h = 0
+        h = bottom - top
+    h = max(h, 1) if short_notes else max(h, 40)
+    panel_h = (h - 6) // 2 if split else h
+    return panel_h, midi_h, not short_notes and panel_h >= 40
+
+
 class GridTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -101,6 +118,49 @@ class GridTests(unittest.TestCase):
         self.assertIn("gfx_drawstr(#ev_lbl)", grid)
         self.assertIn("// Border, drawn last", grid)
         self.assertNotIn("slider9", function_body(self.plot, "draw_time_axis"))
+
+    def test_timing_strip_follows_axis_then_pitch_strip_then_single_footer(self):
+        layout = (SRC / "bloomscope_layout.jsfx-inc").read_text()
+        self.assertIn("TIMING_STRIP_HEIGHT = 72", layout)
+        self.assertIn("g_cal_row_y = g_time_y + TIME_AXIS_HEIGHT", layout)
+        self.assertIn("g_midi_y = g_cal_row_y + (slider13 ? TIMING_STRIP_HEIGHT : 0)", layout)
+        self.assertIn("g_status_y = gfx_h - STATUS_TEXT_MARGIN + 4", layout)
+        self.assertIn("(slider13 ? TIMING_STATUS_HEIGHT : 0)", layout)
+        for height in (360,420,800):
+            axis = height-24-72-80-17+2
+            strip = axis+17
+            midi = strip+72
+            footer = height-24+4
+            self.assertLess(axis,strip)
+            self.assertLess(strip,midi)
+            self.assertEqual(footer-(midi+80),2)
+
+    def test_supported_narrow_and_split_budgets_preserve_readability(self):
+        for height in (360, 420, 800):
+            for split in (False, True):
+                for pitches in (0, 1, 3, 8, 16):
+                    panel, midi, fit = response_layout(height, pitches, split)
+                    if fit:
+                        self.assertGreaterEqual(panel, 40)
+                    else:
+                        self.assertEqual(midi, 0)  # explicit hint, no invisible reserved strip
+        self.assertTrue(response_layout(360, 3, True)[2])
+        self.assertTrue(response_layout(360, 8, True)[2])
+        layout = (SRC / "bloomscope_layout.jsfx-inc").read_text()
+        self.assertIn("g_panels_fit = !short_notes", layout)
+        self.assertIn("g_panel_h < PANEL_MIN_H", layout)
+        self.assertNotIn("g_view = VIEW_STEREO", layout)
+
+    def test_quiet_reference_independent_of_grid_and_below_floor_not_fake_line(self):
+        timing = (SRC / "bloomscope_timing.jsfx-inc").read_text()
+        markers = function_body(timing, "draw_calibration_markers")
+        self.assertIn("g_cal_db>=slider3 ?",markers)
+        layout=(SRC/"bloomscope_layout.jsfx-inc").read_text()
+        self.assertIn("below Floor",function_body(layout,"landmark_legend_text"))
+        self.assertIn("ev_y_of_db_p(g_cal_db,p)",markers)
+        self.assertNotIn("slider9", markers)
+        landmark = function_body(timing, "cal_landmark")
+        self.assertIn("kind != 3 || g_cal_db >= slider3", landmark)
 
     def test_capture_and_midi_guides_independent_of_grid(self):
         self.assertNotIn("slider9", self.capture)

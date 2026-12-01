@@ -1,5 +1,114 @@
 # BloomScope tests
 
+## 0.1.9 release acceptance
+
+The 0.1.9 UX has no response-details popup or Response/Batch table. Click
+holds only visual publication; a second data-area click/Esc resumes. Timing uses a
+blue MIDI gate/duration above audio latency/release segments below the time axis.
+Landmark keys append to the existing Peak/RMS legend, without an extra band, opaque
+landmark badges or crossing leaders. MIDI-strip labels include note-on velocity
+as `E4 (69)`; velocity plateaus inside the plot have heads/lines without text.
+
+The actual-source native UI fixture completed **87 assertions with zero failures**
+in REAPER 7.86; the repository source/model suite passed **324 pytest cases**,
+**205 BloomScope unittest cases**, 48 arithmetic checks and header/diff lint.
+Command totals overlap; they are not additive unique-test counts.
+The native fixture covers shared-legend anchors/wrapping, below-Floor Quiet,
+coincident First/Max keys, strip label formatting, text-free plateau rendering,
+rejected joint frames and held capture-risk context, alongside the earlier snapshot
+checks. Before the review fixes, five assertions failed in a 69-assertion run.
+A separate actual detector/capture diagnostic first reproduced two marker/Peak
+representation mismatches: dedicated RMS First versus raw Peak, and the weaker
+channel's instantaneous sample at linked Max versus its plotted hop Peak. After
+the approved graphics-only projection, an observer of actual `line_series` drawing
+primitives passed **78 assertions** across Stereo/Overlay/Split and 900/1099/1600 px
+widths. Detector times/amplitudes remained unchanged. Gap/interior/right-edge cases
+are covered; out-of-domain markers are hidden rather than clamped to an absent line.
+The unchanged detector suite passed **221 native assertions**. These synthetic runs
+use explicit host clock substitutions; they do not certify concurrent callbacks.
+
+Three 1760×900 full-canvas screenshots show a deterministic stereo/MIDI scene driven
+through actual `cal_sample`/`capture_sample` functions with an 8 kHz synthetic clock.
+All three responses supplied eligible onset/release measurements. The custom coral
+accent is a user override, not a changed default. Only host preset/window chrome was
+cropped. The images illustrate UI, not a sample-library benchmark or broad visual
+acceptance. The user's existing instances/project were not recompiled or saved.
+
+## Earlier 0.1.9 click-inspection revision
+
+The interaction now opens a held visual snapshot by clicking a response/member/
+landmark, without changing manual Freeze or pausing acquisition. P4 no longer has
+Pinned/Unpin/Details controls. Outside click/Esc returns to fresh publication.
+Measurement settings remain accessible through the context menu with measurements
+disabled and no gestures; that settings-only popup does not hold the view.
+
+The revised native UI fixture completed **51 assertions with zero failures** in
+REAPER 7.86. It embeds the production snapshot-publication block with explicit
+synthetic clock/pointer substitutions. Acceptance includes all eight audio ranges,
+MIDI records/segments, calibration values and median/count cache remaining unchanged
+through raw-ring wrap. A separate real-engine synthetic response completes while
+publication is held, then exposes its valid release on dismissal. Manual Freeze,
+reset/rate/settings invalidation, input suppression and disabled-state settings
+access are also covered. The settings-access regression first failed one of 49
+assertions, then passed after fixing disabled-state drawing/dismissal.
+
+The source suite at this checkpoint passes **313 repository pytest cases**. Native
+clock-driven tests are not proof of every concurrent host callback or PDC behavior.
+Before each host run, reset the probe namespace's counters: a compile failure must
+not inherit stale success values from a previous probe.
+
+## Earlier 0.1.9 response UI and detector checks
+
+The response work replaces the bounded Early peak with separate First peak and
+whole-response Max peak, and replaces live-duration batch values with finalized
+per-metric eligibility. Legacy reports below describe their original releases;
+they do not establish acceptance of the changed detectors or UI.
+
+On Windows / REAPER 7.86, the updated actual-source calibration fixture completed
+**221 assertions with zero failures**. Its 26 steps include a non-hop-aligned
+short pulse, an earlier crest confirmed after Quiet, Stop/resume without a batch
+reset, an audio rebound without another note-on, independent onset-setting reset,
+latest-note/post-off timeouts, and 44.1/48/96/192 kHz crest scenes with different
+block partitions. Timeout scenes explicitly use a synthetic 8 kHz clock to keep
+the GUI-driven workload bounded; the host audio-device settings were unchanged.
+The two newly discovered boundary defects first reproduced as **2 failures in
+170 assertions**, then passed after the targeted fixes.
+
+The updated actual-source UI fixture completed **39 assertions with zero failures**:
+segment-backed response selection, per-metric medians, click pin/Details, offscreen
+modal subject retention, dismissal/input suppression, native viewport/font checks,
+direct independent Quiet control, rejected-frame context, audio-only status,
+startup-batch exclusion, explicit provisional elapsed-span references and separate
+waiting-for-off/latest-audio context. A hover-retained response leaving the plot while the
+pointer remains in P4 first reproduced as one failure, then passed after selection
+was retargeted to the newest visible response outside a modal. At the 360 px test
+width, the bounded worst-case text
+`30000.0 ms n=512` measured 89 px against a 117 px value cell. This is native font
+and synthetic UI evidence, not a dense real-instrument performance result.
+
+Both fixtures ran on muted disposable tracks with master send disabled. Python
+checks separately passed 189 BloomScope unittest cases, 48 arithmetic checks and
+308 repository pytest cases at this checkpoint. Source/model checks are not native
+JSFX compilation, and some arithmetic cases are also collected by pytest.
+
+Build the updated fixtures explicitly outside the repository:
+
+```bash
+python3 tests/bloomscope/build_calibration_host_probe.py <external-output.jsfx>
+python3 tests/bloomscope/build_timing_host_probe.py <external-output.jsfx>
+```
+
+Calibration namespace: `BloomScope_Calibration_Probe_v1`, completion magic **9719**.
+UI namespace: `BloomScope_Timing_Probe_v1`, completion magic **9819**. Both use
+cells 1/2 for assertion/failure counters and failing assertion indices from cell 32.
+Neither fixture is installed through ReaPack. Do not run them as working effects.
+
+The generated-index guard is intentionally pending: 0.1.9 is unreleased and absent
+from `index.xml`. Do not hand-edit that generated file to make the guard pass;
+release indexing must validate the final runtime set through the normal CI workflow.
+
+## Running the source/model suite
+
 Run from the repository root; Python 3 standard library is sufficient. Lua 5.4
 runs the actual companion action against a small host stub; without Lua those
 cases skip explicitly. CI installs Lua and executes them.

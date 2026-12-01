@@ -142,12 +142,20 @@ class VelocityTests(unittest.TestCase):
         self.assertIn("choice == 8 || choice == 9", self.help)
         self.assertIn("slider12 == 2 ? (", self.module)
         self.assertIn("velocity_strip_note(k, p)", self.module)
-        self.assertIn('gfx_setfont(1, "Arial", 16)', self.module)
-        self.assertIn("th + 4 <= g_panel_h", self.module)
-        self.assertIn("lx + tw <= x2 - 4", self.module)
-        self.assertIn("lx >= last + 4", self.module)
-        self.assertIn("loop(128, mem[MEM_MIDI_PITCH + v]", self.module)
+        preview=self.module.split("function velocity_strip_note(",1)[1].split("function draw_velocity_gates(",1)[0]
+        for forbidden in ("note_pitch_name(","note_event_label(","gfx_drawstr(","gfx_measurestr(","MEM_MIDI_PITCH"):
+            self.assertNotIn(forbidden,preview)
+        self.assertNotIn("MEM_MIDI_PITCH",self.module)
         self.assertIn("draw_notes();", self.main)
+
+    def test_note_velocity_label_is_always_in_lower_strip(self):
+        formatter=self.notes.split("function note_event_label(",1)[1].split("/**",1)[0]
+        self.assertIn('"%s%d (%d)"',formatter)
+        self.assertIn("note_field(k,4)",formatter)
+        self.assertIn('"%s%d (—)"',formatter)
+        strip=self.notes.split("function draw_notes()",1)[1]
+        self.assertIn("note_event_label(k)",strip)
+        self.assertNotIn("note_pitch_name(pitch)",strip)
 
     def test_preview_heads_fit_all_velocities_in_split_and_short_panels(self):
         for top, height in ((38, 40), (38.25, 40), (38, 200), (244, 200)):

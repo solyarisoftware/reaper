@@ -1,5 +1,15 @@
 # BloomScope changelog
 
+## 0.1.9 — 2026-12-01
+
+- Click holds the view without a details popup; a second click or Esc resumes live. MIDI/audio timing lines share the axis, and all views have legends.
+- Distinguish Onset, First peak, Max peak and Quiet with shapes in the existing plot legend, without extra space or crossing label leaders.
+- Measure Onset latency, Release time, Rise time and Response span with independent onset/quiet thresholds, including a -72 dBFS quiet option.
+- Keep capture context and macro medians in one readable footer; batch statistics exclude provisional and unverified-startup measurements.
+- Align First/Max symbols with the displayed Peak contour without changing detector times or measured amplitudes.
+- Show pitch and velocity as E4 (69) only in the lower MIDI strip; plot plateaus use lines and triangle heads without text.
+- Preserve existing parameter slots; the old peak window now bounds First peak search, while the raw maximum follows the whole response.
+
 ## 0.1.8 — 2026-11-29
 
 - Shade the audio area under the peak in Stereo and Split, from the curve towards the floor, the way a selected MIDI response already was.

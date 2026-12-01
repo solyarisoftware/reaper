@@ -379,6 +379,77 @@ function aggregate(src) local(
   0;
 );
 
+// Sample the actually drawn piecewise-linear Peak contour, not an instantaneous
+// channel sample or the independent 20 ms RMS measurement. Respect visible gaps.
+function plot_peak_y_at_time(t,panel) local(x,a,b,cols,ya,yb) (
+  g_peak_project_y=-1;cols=min(CAP_MAX_COLS,floor(g_plot_w));
+  t>=snap_now_t-max(slider2,1) && t<=snap_now_t && cols>0 ? (
+    x=ev_x_of_time(t,snap_now_t,g_plot_w/max(slider2,1))-g_plot_x;
+    // The last drawn column is cols-1, not the exclusive right panel border.
+    x>=0 && x<=cols-1 ? (
+    a=floor(x);b=ceil(x);
+    while(a>=0 && mem[MEM_COLS_PEAK+a]<0) (a-=1;);
+    while(b<cols && mem[MEM_COLS_PEAK+b]<0) (b+=1;);
+    a>=0 && b<cols && (a==b || !mem[MEM_COLS_BRK+b]) ? (
+      ya=ev_y_of_db_p(min(0,max(slider3,ev_db_of_amp(mem[MEM_COLS_PEAK+a]))),panel);
+      yb=ev_y_of_db_p(min(0,max(slider3,ev_db_of_amp(mem[MEM_COLS_PEAK+b]))),panel);
+      g_peak_project_y=a==b ? ya : ya+(yb-ya)*(x-a)/(b-a);
+    );
+    );
+  );
+  g_peak_project_y>=0;
+);
+
+// One deterministic preparation before hit-testing/fill. Extra aggregation is
+// bounded to the displayed channel sources; no per-landmark full history scans.
+function prepare_peak_marker_projection(ready) local(s,sources,src,p,k,i,t,flags,slot) (
+  plot_visibility();g_peak_projection_ready=0;
+  memset(MEM_CAL_MARK_Y,-1,CAL_CAPACITY*4);
+  ready && slider13 && slider4!=1 && g_panels_fit ? (
+    sources=g_view==VIEW_STEREO ? 1 : 2;s=0;
+    loop(sources,
+      src=g_view==VIEW_STEREO ? 0 : s+1;p=g_view==VIEW_SPLIT ? s : 0;
+      aggregate(src);k=0;
+      loop(g_cal_count,
+        flags=cal_snap_field(k,10);
+        !(flags&CAL_BAD) ? (
+          i=0;loop(2,
+            (i==0 ? flags&CAL_FIRST_DONE : flags&CAL_SEEN) ? (
+              t=cal_snap_field(k,i==0 ? 24 : 6);slot=k*4+s*2+i;
+              plot_peak_y_at_time(t,p) ? (
+                mem[MEM_CAL_MARK_Y+slot]=g_peak_project_y;mem[MEM_CAL_MARK_TIME+slot]=t;
+              );
+            );
+            i+=1;
+          );
+        );
+        k+=1;
+      );
+      s+=1;
+    );
+    g_peak_projection_ready=1;g_peak_projection_epoch=g_cal_epoch;g_peak_projection_now=snap_now_t;
+    g_peak_projection_view=g_view;g_peak_projection_w=g_plot_w;g_peak_projection_h=g_panel_h;
+    g_peak_projection_floor=slider3;g_peak_projection_window=slider2;
+  );
+  0;
+);
+
+function plot_peak_marker_y(k,kind,panel) local(slot,y,other,t) (
+  y=-1;t=cal_snap_field(k,kind==1 ? 24 : 6);
+  g_peak_projection_ready && slider4!=1 && g_peak_projection_epoch==g_cal_epoch &&
+  g_peak_projection_now==snap_now_t && g_peak_projection_view==g_view &&
+  g_peak_projection_w==g_plot_w && g_peak_projection_h==g_panel_h &&
+  g_peak_projection_floor==slider3 && g_peak_projection_window==slider2 ? (
+    slot=k*4+(g_view==VIEW_SPLIT ? panel*2 : 0)+kind-1;
+    mem[MEM_CAL_MARK_TIME+slot]==t ? y=mem[MEM_CAL_MARK_Y+slot];
+    g_view==VIEW_OVERLAY ? (
+      other=mem[MEM_CAL_MARK_TIME+slot+2]==t ? mem[MEM_CAL_MARK_Y+slot+2] : -1;
+      other>=0 ? y=y>=0 ? min(y,other) : other;
+    );
+  );
+  y;
+);
+
 /**
  * Panel background inside a panel rectangle, so the axis lives inside it and
  * nothing is painted outside: the top edge is 0 dBFS, the bottom edge the
@@ -573,13 +644,30 @@ function draw_panel_label(p) local(y) (
  * The peak area, filled from the envelope down to the panel floor, plus its
  * contour. One column at a time, because a column is what the aggregate gives.
  */
+// Selection may retain an uncovered tail of an older loop pass. Check each
+// shaded column against accepted segment ownership so it never tints newer
+// audio under the same project-time interval. Calibration access is defined
+// before plot; this deliberately calls no later timing-panel function.
+function plot_response_column_owned(x) local(t, id, s, found, hidden) (
+  t = snap_now_t - max(slider2, 1) + (x - g_plot_x) * max(slider2, 1) / g_plot_w;
+  id = cal_snap_field(g_cal_selected, 19); found = 0; hidden = 0; s = 0;
+  loop(snap_midi_seg_n,
+    note_segment_published(s) ? (
+      note_segment(s, 0) == id && t >= note_segment(s, 1) && t <= note_segment(s, 2) ? found = 1;
+      note_segment(s, 0) > id && t >= note_segment(s, 1) && t <= note_segment(s, 2) ? hidden = 1;
+    );
+    s += 1;
+  );
+  found && !hidden;
+);
+
 // Selection replaces only the fill; the audio contours and detectors stay intact.
 // Both branches shade the same way: strong at the curve, fading towards the floor.
 function fill_audio_column(x, y, bottom, r, g, b, a, selected_only) local(span) (
   span = max(0, bottom - y);
   span > 0 ? (
-    g_response_fill && x >= g_response_fill_left && x <= g_response_fill_right ? (
-      palette_midi(0.28);
+    g_response_fill && x >= g_response_fill_left && x <= g_response_fill_right && plot_response_column_owned(x) ? (
+      palette_landmarks(0.28);
       gfx_gradrect(x, y, 1, span, gfx_r, gfx_g, gfx_b, gfx_a,
                    0, 0, 0, 0, 0, 0, 0, -FILL_FADE / span);
     ) : !selected_only ? (
@@ -715,6 +803,7 @@ function legend_key(x, y, dry, side, series, name) local(w, th, r, g, b) (
   r = pal_r; g = pal_g; b = pal_b;
   gfx_setfont(1, "Arial", PLOT_LEGEND_FONT);
   gfx_measurestr(name, w, th);
+  g_legend_row_height=max(PLOT_LEGEND_FONT+4,ceil(th)+4);
   !dry ? (
     gfx_r = r; gfx_g = g; gfx_b = b; gfx_a = 1;
     gfx_rect(x, y + 6, 12, series == PALETTE_PEAK ? 2 : 1);
@@ -755,13 +844,38 @@ function draw_overlay_legend(show_peak, show_rms) local(
     show_rms ? ( x += legend_key(x, y, 0, 0, PALETTE_RMS_LO, "Left RMS") + gapx; );
     one_row ? (
       show_peak ? ( x += legend_key(x, y, 0, 1, PALETTE_PEAK, "Right Peak") + gapx; );
-      show_rms ? ( x += legend_key(x, y, 0, 1, PALETTE_RMS_LO, "Right RMS"); );
+      show_rms ? ( x += legend_key(x, y, 0, 1, PALETTE_RMS_LO, "Right RMS")+gapx; );
     ) : (
-      x = g_plot_x + 6; y += PLOT_LEGEND_FONT + 4;
+      x = g_plot_x + 6; y += g_legend_row_height;
       show_peak ? ( x += legend_key(x, y, 0, 1, PALETTE_PEAK, "Right Peak") + gapx; );
-      show_rms ? ( x += legend_key(x, y, 0, 1, PALETTE_RMS_LO, "Right RMS"); );
+      show_rms ? ( x += legend_key(x, y, 0, 1, PALETTE_RMS_LO, "Right RMS")+gapx; );
     );
+    g_legend_next_x0=x;g_legend_next_y0=y;
   );
+);
+
+// Stereo names the linked measurements; Split names each channel. The RMS key
+// uses the same brightened tier as the actual filled-view contour, not Overlay's.
+function draw_channel_legend(panel, show_peak, show_rms) local(x,y,wp,wr,gap,total,side) (
+  side = g_view == VIEW_SPLIT && panel == 1;
+  #legend_peak_name = g_view == VIEW_STEREO ? "Linked Peak" : side ? "Right Peak" : "Left Peak";
+  #legend_rms_name = g_view == VIEW_STEREO ? "Linked RMS" : side ? "Right RMS" : "Left RMS";
+  gap=14;
+  wp=show_peak ? legend_key(0,0,1,side,PALETTE_PEAK,#legend_peak_name) : 0;
+  wr=show_rms ? legend_key(0,0,1,side,PALETTE_RMS_HI,#legend_rms_name) : 0;
+  total=wp+wr+(show_peak&&show_rms ? gap : 0);
+  max(wp,wr)<=g_plot_w-12 ? (
+    x=g_plot_x+6;y=ev_panel_y(panel)+4;
+    show_peak ? x+=legend_key(x,y,0,side,PALETTE_PEAK,#legend_peak_name)+gap;
+    show_rms ? (
+      total>g_plot_w-12 ? (x=g_plot_x+6;y+=PLOT_LEGEND_FONT+4;);
+      x+=legend_key(x,y,0,side,PALETTE_RMS_HI,#legend_rms_name)+gap;
+    );
+    panel==1 ? (g_legend_next_x1=x;g_legend_next_y1=y;) :
+      (g_legend_next_x0=x;g_legend_next_y0=y;);
+  );
+  gfx_setfont(1,"Arial",FONT_SIZE);
+  0;
 );
 
 /**
@@ -775,7 +889,9 @@ function draw_plot() local(
 ) (
   show_peak = slider4 == 0 || slider4 == 2;
   show_rms = slider4 == 1 || slider4 == 2;
-  plot_visibility();
+  g_legend_next_x0=g_plot_x+6;g_legend_next_y0=g_panel_y0+4;
+  g_legend_next_x1=g_plot_x+6;g_legend_next_y1=g_panel_y1+4;
+  // Visibility/marker projection was prepared before timing hit-testing.
 
   g_panels_fit == 0 ? (
     g_view == VIEW_STEREO ? (
@@ -836,8 +952,8 @@ function draw_plot() local(
       palette_right(PALETTE_RMS_HI);
       show_rms ? line_series(1, pal_r, pal_g, pal_b, 0, 0);
 
-      draw_panel_label(0);
-      draw_panel_label(1);
+      draw_channel_legend(0,show_peak,show_rms);
+      draw_channel_legend(1,show_peak,show_rms);
     ) : (
       // Stereo: one linked curve, filled, with the rms line on top. It uses the
       // left side's palette, as it did before the colours became configurable.
@@ -850,6 +966,7 @@ function draw_plot() local(
       show_peak ? line_series(0, pal_r, pal_g, pal_b, 1, 1);
       palette_left(PALETTE_RMS_HI);
       show_rms ? line_series(0, pal_r, pal_g, pal_b, 0, 0);
+      draw_channel_legend(0,show_peak,show_rms);
     );
   );
 
@@ -901,120 +1018,49 @@ function status_hover_span(id, text, x) local(w, h, gap, gh) (
   x + w + gap;
 );
 
-function draw_status() local(tw, th, x, avail, fit, flag_width, alt_width, hx, show_now, show_window, held) (
+// Whole fields in priority order: active context, macro medians, optional audio.
+// Timing is imported later; consume its prepared strings, never call it here.
+function status_field(id, text, x, right, accent) local(w, h) (
+  gfx_measurestr(text, w, h);
+  strlen(text) && x + w <= right ? (
+    accent ? palette_landmarks(1) : ( gfx_r = 0.8; gfx_g = 0.81; gfx_b = 0.84; gfx_a = 1; );
+    gfx_x = x; gfx_y = g_status_y; gfx_drawstr(text);
+    status_hover_span(id, text, x);
+    x += w + 14;
+  );
+  x;
+);
+
+function draw_status() local(x,right,w,h,held,before,median_w) (
   g_status_hover = 0;
   gfx_setfont(1, "Arial", STATUS_FONT, 0);
-  cap_ready == 0 ? (
-    gfx_r = 1; gfx_g = 0.45; gfx_b = 0.35; gfx_a = 1;
-    gfx_x = g_plot_x; gfx_y = g_status_y;
-    gfx_drawstr("Audio amplitude · Capture unavailable: sample rate or memory capacity", 0,
-                g_plot_x + g_plot_w, g_status_y + gfx_texth);
-  ) : (
-
-  g_view == VIEW_STEREO ? (
-    sprintf(#ev_now, "Audio amplitude · now %.1f dB", g_now_peak_db);
-    sprintf(#ev_rms, "rms %.1f dB", g_now_rms_db);
-    sprintf(#ev_hold, "hold %.1f dB", g_hold_db);
-  ) : (
-    sprintf(#ev_now, "Audio amplitude · now L %.1f / R %.1f dB", g_now_l_db, g_now_r_db);
-    sprintf(#ev_rms, "rms L %.1f / R %.1f dB", g_now_lrms_db, g_now_rrms_db);
-    sprintf(#ev_hold, "hold L %.1f / R %.1f dB", g_hold_l_db, g_hold_r_db);
+  x = 12; right = gfx_w - 12;
+  strcpy(#ev_state, #cal_footer_context);
+  cap_ready == 0 ? #ev_state = "Capture unavailable";
+  gfx_measurestr(#ev_state,w,h);
+  gfx_measurestr(#cal_footer_medians_compact,median_w,h);
+  w>right-x || (strlen(#cal_footer_medians_compact) && w+median_w+14>right-x) ?
+    strcpy(#ev_state,#cal_footer_compact);
+  // The supported 360 px width fits every diagnostic whole at 16 px.
+  // Below that, keep an explicit resize hint rather than clip a diagnosis.
+  gfx_measurestr(#ev_state, w, h);
+  w > right - x ? #ev_state = "Enlarge for capture context";
+  x = status_field(5, #ev_state, x, right, 0);
+  before = x;
+  x = status_field(8, #cal_footer_medians, x, right, 1);
+  x == before ? x = status_field(8, #cal_footer_medians_compact, x, right, 1);
+  sprintf(#ev_now, "Peak now %.1f dBFS", g_now_peak_db);
+  sprintf(#ev_rms, "RMS now %.1f dBFS", g_now_rms_db);
+  sprintf(#ev_hold, "Window max %.1f dBFS", g_view == VIEW_STEREO ? g_hold_db : max(g_hold_l_db, g_hold_r_db));
+  snap_n > 0 ? (
+    x = status_field(1, #ev_now, x, right, 0);
+    x = status_field(2, #ev_rms, x, right, 0);
+    x = status_field(3, #ev_hold, x, right, 0);
   );
-  // The window a user chose, and -- only when the buffer holds less -- how much
-  // history is really there. Silence about it is what made a half-empty window
-  // look like a buffer that erases data.
   held = snap_n > 1 ? snap_now_t - plot_time(0) : 0;
   sprintf(#ev_window, "%d s", floor(slider2));
-  held >= 1 && held < slider2 - 1 ?
-    sprintf(#ev_window, "%d s · holding %.0f s", floor(slider2), held);
-  sprintf(#ev_stat, "%s   %s   %s   %s", #ev_now, #ev_rms, #ev_hold, #ev_window);
-  sprintf(#ev_stat_alt, "%s   %s", #ev_now, #ev_window);
-  // Reserve the transport state and measurement position before choosing
-  // the verbose readings; omit optional fields rather than draw past the edge.
-  slider1 ? ( #ev_state = "FROZEN"; ) : ( #ev_state = "live"; );
-  // No routine helper connectivity status. Warn only about known capture risks.
-  loop_overflows > 0 ? strcat(#ev_state, " | Capture incomplete") :
-  !slider1 && play_state == 1 && loop_status == 3 ?
-    strcat(#ev_state, " | Repeat range too short");
-  snap_n == 0 ? ( #ev_position = "no audio yet"; ) : ( #ev_position = "pre-fader"; );
-  gfx_measurestr(#ev_state, tw, th);
-  avail = tw + 14;
-  gfx_measurestr(#ev_position, tw, th);
-  avail += tw + 14;
-  flag_width = 0;
-  snap_n > 0 ? (
-    g_window_differ == 0 ? ( #ev_flag = "envelopes L=R"; ) : (
-      sprintf(#ev_flag, "L-R %.1f dB", g_channels_differ_db);
-    );
-    gfx_measurestr(#ev_flag, flag_width, th);
-    gfx_measurestr(#ev_stat_alt, alt_width, th);
-    alt_width + avail + flag_width + 14 <= g_plot_w ? avail += flag_width + 14;
-  );
-  gfx_measurestr(#ev_stat, tw, th);
-  fit = tw + avail <= g_plot_w;
-  show_now = 1; show_window = 1;
-  fit == 0 ? (
-    gfx_measurestr(#ev_stat_alt, tw, th);
-    // Keep both rows at the same readable font. Drop whole fields before
-    // allowing a narrow window to clip a metric or draw past the right edge.
-    tw + avail > g_plot_w ? (
-      strcpy(#ev_stat_alt, #ev_now); show_window = 0;
-      gfx_measurestr(#ev_stat_alt, tw, th);
-    );
-    tw > g_plot_w ? (
-      #ev_stat_alt = "Audio amplitude"; show_now = 0;
-      gfx_measurestr(#ev_stat_alt, tw, th);
-      tw > g_plot_w ? (
-        #ev_stat_alt = "Audio"; gfx_measurestr(#ev_stat_alt, tw, th);
-        tw > g_plot_w ? ( #ev_stat_alt = ""; tw = 0; );
-      );
-    );
-  );
-
-  gfx_r = 0.80; gfx_g = 0.81; gfx_b = 0.84; gfx_a = 1;
-  gfx_x = g_plot_x;
-  gfx_y = g_status_y;
-  fit ? ( gfx_drawstr(#ev_stat); ) : ( gfx_drawstr(#ev_stat_alt); );
-  hx = show_now ? status_hover_span(1, #ev_now, g_plot_x) : g_plot_x + tw;
-  fit ? (
-    hx = status_hover_span(2, #ev_rms, hx);
-    hx = status_hover_span(3, #ev_hold, hx);
-  );
-  show_window ? status_hover_span(4, #ev_window, hx);
-  x = g_plot_x + tw + 14;
-
-  gfx_measurestr(#ev_state, tw, th);
-  x + tw <= g_plot_x + g_plot_w ? (
-    gfx_r = 0.55; gfx_g = 0.56; gfx_b = 0.60; gfx_a = 1;
-    slider1 || loop_overflows > 0 || (play_state == 1 && loop_status == 3) ? (
-      gfx_r = 0.95; gfx_g = 0.72; gfx_b = 0.30;
-    );
-    gfx_x = x; gfx_y = g_status_y;
-    gfx_drawstr(#ev_state);
-    status_hover_span(5, #ev_state, x);
-    x += tw + 14;
-  );
-
-  gfx_measurestr(#ev_position, tw, th);
-  x + tw <= g_plot_x + g_plot_w ? (
-    gfx_r = 0.42; gfx_g = 0.43; gfx_b = 0.47; gfx_a = 1;
-    gfx_x = x; gfx_y = g_status_y;
-    gfx_drawstr(#ev_position);
-    status_hover_span(6, #ev_position, x);
-    x += tw + 14;
-  );
-
-  snap_n > 0 ? (
-    gfx_measurestr(#ev_flag, tw, th);
-    x + tw <= g_plot_x + g_plot_w ? (
-      gfx_x = x; gfx_y = g_status_y;
-      gfx_drawstr(#ev_flag);
-      status_hover_span(7, #ev_flag, x);
-      x += tw + 14;
-    );
-  );
-
-  );
+  held >= 1 && held < slider2 - 1 ? sprintf(#ev_window, "%d s · holding %.0f s", floor(slider2), held);
+  status_field(4, #ev_window, x, right, 0);
   gfx_setfont(1, "Arial", FONT_SIZE);
   0;
 );

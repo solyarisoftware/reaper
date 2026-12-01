@@ -54,32 +54,30 @@ class HelpTests(unittest.TestCase):
 
     def test_status_hover_uses_only_painted_fields(self):
         status = self.plot.split("function draw_status()", 1)[1]
+        field = self.plot.split("function status_field(", 1)[1].split("function draw_status", 1)[0]
         self.assertIn('gfx_setfont(1, "Arial", STATUS_FONT, 0)', status)
         self.assertIn("g_status_hover = 0", status)
-        self.assertIn("hx = show_now ? status_hover_span(1, #ev_now, g_plot_x)", status)
-        self.assertIn("show_window ? status_hover_span(4", status)
-        self.assertIn("fit ? (\n    hx = status_hover_span(2, #ev_rms, hx);", status)
-        for field, text in ((3, "hold"), (4, "window"), (5, "state"),
-                            (6, "position"), (7, "flag")):
-            self.assertIn(f"status_hover_span({field}, #ev_{text},", status)
+        self.assertIn("x + w <= right", field)
+        self.assertIn("status_hover_span(id, text, x)", field)
+        for ident, text in ((1, "now"), (2, "rms"), (3, "hold"), (4, "window"), (5, "state")):
+            self.assertIn(f"status_field({ident}, #ev_{text},", status)
+        self.assertIn("status_field(8, #cal_footer_medians", status)
         self.assertIn("mouse_x < x + w", self.plot)
         self.assertIn("mouse_y < g_status_y + h", self.plot)
         self.assertIn('strcpy(#status_hover_current, text)', self.plot)
-        self.assertIn('"status:%d", g_status_hover', self.help)
         self.assertIn("help_status_content(g_status_hover)", self.help)
 
-    def test_audio_and_timing_rows_share_font_and_audio_prefix(self):
-        layout = (SRC / "bloomscope_layout.jsfx-inc").read_text()
-        timing = (SRC / "bloomscope_timing.jsfx-inc").read_text()
+    def test_single_footer_admits_context_before_whole_numeric_fields(self):
         status = self.plot.split("function draw_status()", 1)[1]
-        self.assertIn("STATUS_FONT = 16", layout)
-        self.assertIn("CAL_ROW_FONT = STATUS_FONT", timing)
         self.assertIn('gfx_setfont(1, "Arial", STATUS_FONT, 0)', status)
-        self.assertIn('"Audio amplitude · now %.1f dB"', status)
-        self.assertIn('"Audio amplitude · now L %.1f / R %.1f dB"', status)
-        self.assertIn("tw > g_plot_w", status)
-        self.assertIn('strcpy(#ev_stat_alt, #ev_now); show_window = 0', status)
-        self.assertIn('#ev_stat_alt = "Audio amplitude"; show_now = 0', status)
+        self.assertLess(status.index("status_field(5"), status.index("status_field(8"))
+        self.assertLess(status.index("status_field(8"), status.index("status_field(1"))
+        for label in ("Peak now %.1f dBFS", "RMS now %.1f dBFS", "Window max %.1f dBFS"):
+            self.assertIn(label, status)
+        self.assertIn("#cal_footer_medians_compact", status)
+        field = self.plot.split("function status_field(", 1)[1].split("function draw_status", 1)[0]
+        self.assertNotIn("strcpy_substr", field)
+        self.assertIn("x + w <= right", field)
 
     def test_menu_groups_are_plugin_actions_not_duplicate_controlbar_actions(self):
         menu = self.help.split("function help_guide_menu(", 1)[1].split(
@@ -125,32 +123,26 @@ class HelpTests(unittest.TestCase):
         self.assertNotIn("g_menu_seen", self.help)
         self.assertNotIn("right-click for options", self.plot)
 
-    def test_calibration_threshold_is_in_the_menu(self):
-        """The threshold was reachable only from REAPER's Param list."""
-        self.assertIn('">Calibration threshold|%s-60 dBFS|%s-54 dBFS|%s-48 dBFS|%s-42 dBFS|%s-36 dBFS|<%s-30 dBFS"',
-                      self.help)
-        self.assertIn("slider14 == -60 ? \"!\" : \"\", slider14 == -54", self.help)
-        self.assertIn("choice >= 14 && choice <= 19 ? (", self.help)
-        self.assertIn("slider14 = choice == 14 ? -60 : choice == 15 ? -54 : choice == 16 ? -48 :", self.help)
-        self.assertIn("sliderchange(slider14);", self.help)
+    def test_independent_quiet_threshold_menu_includes_minus_72(self):
+        menu = self.help.split("function help_guide_menu(", 1)[1].split("function help_control_content", 1)[0]
+        self.assertIn(">Quiet threshold|%s-72 dBFS|%s-60 dBFS", menu)
+        self.assertIn("choice >= 14 && choice <= 20", menu)
+        self.assertIn("slider14 = choice == 14 ? -72 : choice == 15 ? -60", menu)
+        self.assertIn("sliderchange(slider14)", menu)
+        self.assertNotIn("slider21 =", menu)  # Quiet control never changes Onset
+        self.assertIn("Show timing strip", menu)
 
-    def test_batch_medians_are_readable_without_a_selection(self):
-        """The row is a statistics readout, not only a selected-response view."""
-        self.assertIn("g_cal_row_batch = ready && !slider17 && !g_cal_row_data && g_cal_row_have;",
-                      self.timing)
-        self.assertIn("m = 0; loop(4, mem[MEM_CAL_STATS + m * 4] > 0 ? g_cal_row_have = 1; m += 1;);",
-                      self.timing)
-        row = self.timing.split("function timing_row_text(", 1)[1].split("function timing_row_field(", 1)[0]
-        self.assertIn("g_cal_row_batch && !g_cal_row_data ? (", row)
-        self.assertIn('"Batch · %d %s"', row)
-        self.assertIn('"%s %s (%d)"', row)
-        self.assertIn("count = mem[MEM_CAL_STATS + m * 4];", row)
-        self.assertIn("median = mem[MEM_CAL_STATS + m * 4 + 1];", row)
-        # The layouts and the paint branch admit the batch row.
-        layout = self.timing.split("function timing_row_layout(", 1)[1]
-        self.assertIn("loop(g_cal_row_data || g_cal_row_batch ? 6 : 1,", layout)
-        self.assertIn("g_cal_row_data || g_cal_row_batch ? (\n      i = 0;", layout)
-        self.assertIn("!g_cal_row_data && !g_cal_row_batch ?", layout)
+    def test_batch_medians_and_help_do_not_require_a_selection(self):
+        row = self.timing.split("function timing_row_layout(", 1)[1].split("function timing_popup_layout", 1)[0]
+        self.assertIn("cal_statistics()", row)
+        self.assertIn("timing_footer(ready,g_timing_frame_ready)", row)
+        self.assertIn("Batch median (%s)", self.timing)
+        self.assertNotIn('"Batch median"', row)
+        self.assertIn('"MIDI"', row)
+        self.assertIn('"AUDIO"', row)
+        self.assertIn("timing_batch_help(m)", self.timing)
+        self.assertIn("hit == 8", self.help.split("function help_status_content", 1)[1])
+        self.assertIn("Inspection holds snapshot medians", self.help)
 
     def test_tooltips_are_optional_and_off_by_default(self):
         self.assertIn("slider20:0<0,1,1{Off,On}>-Hover tooltips", self.main)
@@ -173,14 +165,17 @@ class HelpTests(unittest.TestCase):
         for forbidden in ("aggregate(", "snapshot_capture(", "plot_lpk(", "mem["):
             self.assertNotIn(forbidden, content)
 
-    def test_status_warns_only_about_known_capture_risks(self):
-        status = self.plot.split("function draw_status()", 1)[1]
-        self.assertIn('slider1 ? ( #ev_state = "FROZEN"; ) : ( #ev_state = "live"; )', status)
-        self.assertIn('loop_overflows > 0 ? strcat(#ev_state, " | Capture incomplete")', status)
-        self.assertIn("!slider1 && play_state == 1 && loop_status == 3", status)
-        self.assertIn('strcat(#ev_state, " | Repeat range too short")', status)
+    def test_footer_context_warns_about_current_capture_not_historical_pin(self):
+        footer = self.timing.split("function timing_footer(", 1)[1].split("function cal_response_end", 1)[0]
+        self.assertIn('slider1 ? "Frozen" : "Live"', footer)
+        self.assertIn("loop_overflows > 0 || g_cal_queue_lost", footer)
+        self.assertIn("Capture incomplete", footer)
+        self.assertIn("!slider1 && play_state == 1 && loop_status == 3", footer)
+        self.assertIn("Repeat range too short", footer)
+        self.assertIn("k = g_cal_active_trial >= 0", footer)
+        self.assertNotIn("g_cal_selected", footer)
         for obsolete in ("loop ready", "loop unavailable", "loop queue capped", "loop too short"):
-            self.assertNotIn(obsolete, status)
+            self.assertNotIn(obsolete, self.plot)
             self.assertNotIn(obsolete, self.help)
 
     def test_axis_legends_and_hover_help_have_pointer_anchors_and_compact_prose(self):

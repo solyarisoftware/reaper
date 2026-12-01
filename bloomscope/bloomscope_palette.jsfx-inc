@@ -5,6 +5,7 @@
 PALETTE_DEFAULT_MIDI = 0x80C8FF;
 PALETTE_DEFAULT_LEFT = 0x8CD9B2;
 PALETTE_DEFAULT_RIGHT = 0xF2C261;
+PALETTE_DEFAULT_LANDMARKS = 0xC4A7FF;
 
 // One hex per side, four tones derived from it. The peak contour is the colour
 // the user writes; the rest follows, so one side can never end up as two colours
@@ -23,7 +24,8 @@ palette_loaded = 0;
 palette_midi_rgb = PALETTE_DEFAULT_MIDI;
 palette_left_rgb = PALETTE_DEFAULT_LEFT;
 palette_right_rgb = PALETTE_DEFAULT_RIGHT;
-palette_key = 0;        // last recognised key: 1 midi, 2 left, 3 right
+palette_landmarks_rgb = PALETTE_DEFAULT_LANDMARKS;
+palette_key = 0;        // last recognised key: 1 midi, 2 left, 3 right, 4 landmarks
 pal_r = 0;              // palette_side() output: one tone of one side
 pal_g = 0;
 pal_b = 0;
@@ -69,6 +71,7 @@ function palette_parse_line(line) local(n, i, c, key, klen, result) (
     strncmp(#palette_clean, "midi=", 5) == 0 ? key = 1;
     strncmp(#palette_clean, "left=", 5) == 0 ? key = 2;
     strncmp(#palette_clean, "right=", 6) == 0 ? ( key = 3; klen = 6; );
+    strncmp(#palette_clean, "landmarks=", 10) == 0 ? ( key = 4; klen = 10; );
     palette_key = key;
     key == 0 ? result = -2 : (
       strlen(#palette_clean) == klen + 7 &&
@@ -83,6 +86,7 @@ function palette_load() local(handle, lines, parsed) (
   palette_midi_rgb = PALETTE_DEFAULT_MIDI;
   palette_left_rgb = PALETTE_DEFAULT_LEFT;
   palette_right_rgb = PALETTE_DEFAULT_RIGHT;
+  palette_landmarks_rgb = PALETTE_DEFAULT_LANDMARKS;
   // Standard JSFX search: current effect, then JS Data. No shipped file shadows it.
   handle = file_open("bloomscope/colors.txt");
   handle >= 0 ? (
@@ -96,10 +100,12 @@ function palette_load() local(handle, lines, parsed) (
         palette_key == 1 ? palette_midi_rgb = PALETTE_DEFAULT_MIDI;
         palette_key == 2 ? palette_left_rgb = PALETTE_DEFAULT_LEFT;
         palette_key == 3 ? palette_right_rgb = PALETTE_DEFAULT_RIGHT;
+        palette_key == 4 ? palette_landmarks_rgb = PALETTE_DEFAULT_LANDMARKS;
       ) : parsed >= 0 ? (
         palette_key == 1 ? palette_midi_rgb = parsed :
         palette_key == 2 ? palette_left_rgb = parsed :
-                           palette_right_rgb = parsed;
+        palette_key == 3 ? palette_right_rgb = parsed :
+                           palette_landmarks_rgb = parsed;
       );
       lines += 1;
     );
@@ -119,6 +125,10 @@ function palette_unpack(rgb, alpha) (
 
 function palette_midi(alpha) (
   palette_unpack(palette_midi_rgb, alpha);
+);
+
+function palette_landmarks(alpha) (
+  palette_unpack(palette_landmarks_rgb, alpha);
 );
 
 // One tone of one side, written to pal_r/pal_g/pal_b: a call site needs three

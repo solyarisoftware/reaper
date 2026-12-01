@@ -19,7 +19,7 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(main.splitlines()[0], 'desc:BloomScope')
         self.assertIn('// @description BloomScope\n', main)
         version = re.search(r'^// @version (\S+)$', main, re.MULTILINE).group(1)
-        self.assertEqual(version, '0.1.8')
+        self.assertEqual(version, '0.1.9')
         self.assertIn('//   ' + TAGLINE, main)
         layout = (PACKAGE / 'bloomscope_layout.jsfx-inc').read_text()
         self.assertIn('BLOOMSCOPE_VERSION = "' + version + '";', layout)
@@ -51,18 +51,34 @@ class IdentityTests(unittest.TestCase):
             self.assertIn(phrase, main)
 
     def test_readme_explains_polyphony_and_capture_limits(self):
-        readme = (PACKAGE / 'README.md').read_text()
-        for phrase in ('combined audio signal', 'not a separate envelope for each note',
-                       'MIDI is optional', 'note-off is not necessarily the end of the sound',
-                       'Playback-only acquisition', 'Project playrate 1'):
-            self.assertIn(phrase, readme)
+        readme=' '.join((PACKAGE/'README.md').read_text().lower().split())
+        for phrase in ('combined audio at its fx-chain position','it does not separate voices',
+                       'without midi','not pedal-up','capture runs while **playing**','playrate 1',
+                       'baseline unverified','onset latency','release time'):
+            self.assertIn(phrase,readme)
 
-    def test_demo_uses_a_standalone_github_video_attachment(self):
-        readme = (PACKAGE / 'README.md').read_text()
-        demo = readme.split('## Demo\n', 1)[1].split('\n## ', 1)[0]
-        urls = re.findall(r'^https://github\.com/user-attachments/assets/[0-9a-f-]+$', demo, re.MULTILINE)
-        self.assertEqual(len(urls), 1)
-        self.assertIn('\n\n' + urls[0] + '\n\n', demo)
+    def test_current_three_full_size_screenshots_replace_legacy_video(self):
+        import struct
+        readme=(PACKAGE/'README.md').read_text()
+        self.assertNotIn('github.com/user-attachments/assets/',readme)
+        images=re.findall(r'!\[[^\]]*\]\((images/bloomscope-019-[^)]+)\)',readme)
+        self.assertEqual(set(images),{f'images/bloomscope-019-{mode}.png' for mode in ('stereo','overlay','split')})
+        self.assertEqual(len(images),3)
+        self.assertIn('deterministic stereo/MIDI demonstration',readme)
+        for image in images:
+            raw=(PACKAGE/image).read_bytes()
+            self.assertEqual(raw[:8],b'\x89PNG\r\n\x1a\n')
+            self.assertEqual(struct.unpack('>II',raw[16:24]),(1760,900))
+
+    def test_documentation_has_parallel_horizontal_streams_and_formulas(self):
+        readme=(PACKAGE/'README.md').read_text()
+        diagrams=re.findall(r'```mermaid\n(.*?)```',readme,re.S)
+        self.assertEqual(len(diagrams),2)
+        self.assertTrue(all('flowchart LR' in d for d in diagrams))
+        self.assertIn('MIDI',diagrams[0]);self.assertIn('Stereo',diagrams[0])
+        for formula in ('t_onset − t_on','t_quiet − t_off','t_first − t_onset','t_quiet − t_onset'):
+            self.assertIn(formula,readme)
+        self.assertIn('Marker height is not measured peak amplitude',readme)
 
     def test_namespace_is_shared_by_plugin_action_and_host_probe(self):
         namespace = 'BloomScope_Loop_v1'

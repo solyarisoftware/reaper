@@ -1,10 +1,13 @@
-"""Calibration architecture/source contracts and deterministic probe generation."""
+"""Response calibration contracts and actual-source probe generation.
+
+Source checks protect architecture; the generated probe must separately execute
+in REAPER to establish native EEL2 behavior. No Python check claims host accuracy.
+"""
 from pathlib import Path
 import re
 import unittest
 
 from build_calibration_host_probe import build
-from build_timing_host_probe import build as build_timing
 
 SRC = Path(__file__).resolve().parents[2] / "bloomscope"
 
@@ -14,318 +17,205 @@ class CalibrationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.main = (SRC / "bloomscope.jsfx").read_text()
         cls.engine = (SRC / "bloomscope_calibration.jsfx-inc").read_text()
-        cls.timing = (SRC / "bloomscope_timing.jsfx-inc").read_text()
-        cls.context = (SRC / "bloomscope_track_context.lua").read_text()
 
-    def test_fixed_disjoint_storage_precedes_audio_ring(self):
-        capacity, fields, queue = 512, 24, 4096
-        spans = [(0, capacity * fields), (capacity * fields, 2 * capacity * fields)]
-        base = spans[-1][1]
-        spans.append((base, base + queue * 4))
-        base = spans[-1][1]
-        spans.extend(((base, base + 2048), (base + 2048, base + 4096), (base + 4096, base + 4112)))
-        self.assertTrue(all(a[1] <= b[0] for a, b in zip(spans, spans[1:])))
-        base = spans[-1][1]
-        spans.extend(((base, base + capacity), (base + capacity, base + capacity + 4096)))
-        self.assertEqual(spans[-1][1], 49680)
-        self.assertIn("MEM_CAL_VISIBLE = MEM_CAL_STATS + 16", self.engine)
-        self.assertIn("MEM_CAL_END = MEM_CAL_NOTE_TRIAL + MIDI_CAPACITY", self.engine)
-        self.assertIn("cal_init(MEM_MIDI_END)", self.main)
+    def test_fixed_storage_and_detector_scratch_precede_audio_ring(self):
+        engine = self.engine
+        self.assertIn("CAL_FIELDS = 40", engine)
+        self.assertIn("CAL_CAPACITY = 512", engine)
+        self.assertIn("CAL_QUEUE = 4096", engine)
+        self.assertIn("CAL_RMS_CAPACITY = 32768", engine)
+        self.assertIn("MEM_CAL_RMS = MEM_CAL_STATS + 16", engine)
+        self.assertIn("MEM_CAL_VISIBLE = MEM_CAL_RMS + CAL_RMS_CAPACITY * 2", engine)
+        self.assertIn("MEM_CAL_MARK_Y=MEM_CAL_NOTE_TRIAL+MIDI_CAPACITY",engine)
+        self.assertIn("MEM_CAL_MARK_TIME=MEM_CAL_MARK_Y+CAL_CAPACITY*4",engine)
+        self.assertIn("MEM_CAL_END=MEM_CAL_MARK_TIME+CAL_CAPACITY*4",engine)
         self.assertIn("MEM_CAPTURE_BASE = MEM_CAL_END", self.main)
-        self.assertIn("CAL_CAPACITY = 512", self.engine)
-        self.assertIn("CAL_QUEUE = 4096", self.engine)
+        # Derive disjoint spans from the actual declarations, not old literals.
+        spans = []
+        end = 0
+        for size in (512 * 40, 512 * 40, 4096 * 4, 2048, 512 * 4,
+                     16, 32768 * 2, 512, 4096):
+            spans.append((end, end + size))
+            end += size
+        self.assertTrue(all(a[1] == b[0] for a, b in zip(spans, spans[1:])))
+        self.assertEqual(end, 131600)
 
-    def test_audio_writer_and_gui_snapshot_publication(self):
-        self.assertIn("atomic_add(cal_revision, 1)", self.engine)
-        self.assertIn("rev % 2 == 0", self.engine)
-        self.assertIn("rev == atomic_get(cal_revision)", self.engine)
-        self.assertIn("cal_s >= samplesblock", self.engine)
-        self.assertIn("memcpy(MEM_CAL_SNAP, MEM_CAL_TRIAL", self.engine)
-        self.assertIn("summary = cal_summary_rev", self.engine)
-        self.assertIn("g_cal_summary_rev = summary", self.engine)
-        self.assertIn("cal_frame_ok = snapshot_calibration()", self.main)
-        self.assertNotIn("cal_put(", self.timing)
+    def test_sample_rate_dependent_rms_has_fixed_capacity(self):
+        self.assertIn("min(CAL_RMS_CAPACITY, max(1, ceil(CAL_CREST_RMS_MS * srate / 1000)))", self.engine)
+        self.assertIn("cal_rms_pos = (cal_rms_pos + 1) % cal_rms_n", self.engine)
+        self.assertIn("cal_rms_l += lp - mem[i]", self.engine)
+        self.assertIn("cal_rms_r += rp - mem[i + 1]", self.engine)
         self.assertNotIn("file_open(", self.engine)
 
-    def test_queued_midi_preserves_output_before_analysis(self):
+    def test_audio_writer_and_guarded_snapshot(self):
+        for token in ("atomic_add(cal_revision, 1)", "rev % 2 == 0",
+                      "rev == atomic_get(cal_revision)", "memcpy(MEM_CAL_SNAP, MEM_CAL_TRIAL",
+                      "g_cal_summary_rev = summary", "g_cal_onset_db = cal_onset_db",
+                      "g_cal_last_t = cal_last_t"):
+            self.assertIn(token, self.engine)
+        self.assertIn("cal_frame_ok = snapshot_calibration()", self.main)
+        timing = (SRC / "bloomscope_timing.jsfx-inc").read_text()
+        self.assertNotIn("cal_put(", timing)
+
+    def test_output_is_forwarded_before_analysis(self):
         self.assertLess(self.main.index("midisend(midi_offset"), self.main.index("cal_queue_event(midi_offset"))
         self.assertIn("midi_bus == 0 ? cal_queue_event", self.main)
-        self.assertIn("mem[MEM_CAL_QUEUE + cal_queue_pos * 4] <= cal_s", self.engine)
-        self.assertIn("type == 144 && velocity > 0", self.engine)
         self.assertNotIn("midisend(", self.engine)
         self.assertNotIn("midirecv(", self.engine)
         self.assertNotRegex(self.main, r"(?m)^\s*spl[01]\s*=")
 
-    def test_completed_quiet_response_is_finalized_before_next_on(self):
-        event = self.engine.split("function cal_event(", 1)[1].split("function cal_sample(", 1)[0]
-        self.assertIn("(flags & CAL_OFF) && (flags & CAL_QUIET) && !cal_waiting_latest ? cal_complete()", event)
-        self.assertLess(event.index("cal_complete()"), event.index("mem[key] += 1"))
-        self.assertIn("function cal_complete()", self.engine)
-        self.assertIn("probe_scene(7)", build())
+    def test_invalid_analysis_offsets_fail_closed_until_reset(self):
+        for token in ("offset >= 0 && offset < samplesblock",
+                      "offset >= mem[MEM_CAL_QUEUE + (cal_queue_n - 1) * 4]",
+                      "cal_skipped += 1; cal_queue_lost = 1", "isolated = !cal_queue_lost",
+                      "cal_skipped = 0; cal_queue_lost = 0"):
+            self.assertIn(token, self.engine)
 
-    def test_invalid_analysis_midi_offsets_fail_closed_until_reset(self):
-        self.assertIn("offset >= 0 && offset < samplesblock", self.engine)
-        self.assertIn("offset >= mem[MEM_CAL_QUEUE + (cal_queue_n - 1) * 4]", self.engine)
-        self.assertIn("cal_skipped += 1; cal_queue_lost = 1", self.engine)
-        self.assertIn("isolated = !cal_queue_lost", self.engine)
-        self.assertIn("cal_skipped = 0; cal_queue_lost = 0", self.engine)
-        self.assertIn("probe_scene(6)", build())
+    def test_parameter_slots_are_preserved_and_onset_is_appended(self):
+        sliders = re.findall(r"(?m)^slider(\d+):", self.main)
+        self.assertEqual(sliders, [str(i) for i in range(1, 22)])
+        self.assertIn("slider14:-60<-96,-6,1>-Quiet threshold (dBFS)", self.main)
+        self.assertIn("slider15:500<10,5000,10>-First peak search window (ms)", self.main)
+        self.assertIn("slider21:-60<-96,-6,1>-Onset threshold (dBFS)", self.main)
 
-    def test_a_gesture_closes_at_a_midi_rest(self):
-        """A long release tail must not merge every following note into one trial."""
-        self.assertIn("cal_last_off_clock = -1;   // clock at the last released key", self.engine)
-        self.assertIn("cal_last_off_clock = cal_clock;", self.engine)
-        self.assertIn("cal_mode && cal_active >= 0 && cal_notes_down == 0 && cal_last_off_clock >= 0 &&",
-                      self.engine)
-        self.assertIn("cal_clock - cal_last_off_clock >= cal_quiet_samples ? cal_finish(9);", self.engine)
-        # The rest is checked before the new note joins, and only in Gesture mode.
-        event = self.engine.split("cal_clock - cal_last_off_clock >= cal_quiet_samples ? cal_finish(9);", 1)[1]
-        self.assertIn("cal_mode && cal_active >= 0 ? cal_join_phrase(t, amp)", event)
-        self.assertIn('"Gesture closed at a rest"', self.timing)
-        self.assertIn("span and tail need a quiet end", self.timing)
+    def test_baseline_is_independent_of_quiet_settings(self):
+        self.assertIn("CAL_BASELINE_MS = 50", self.engine)
+        self.assertIn("verified = cal_prequiet >= cal_baseline_samples", self.engine)
+        self.assertIn("amp < cal_onset_threshold ? cal_prequiet += 1", self.engine)
+        event = self.engine.split("function cal_event(", 1)[1].split("function cal_envelope", 1)[0]
+        self.assertNotIn("cal_prequiet >= cal_quiet_samples", event)
+        self.assertIn("CAL_BASELINE_UNVERIFIED", event)
 
-    def test_a_capture_that_could_not_observe_quiet_still_accepts_the_first_note(self):
-        """Missing evidence is not evidence of sound: only the first hops."""
-        self.assertIn("cal_notes_down == 0 &&", self.engine)
-        self.assertIn("(cal_prequiet >= cal_quiet_samples || cap_n * CAP_HOP < cal_quiet_samples)",
-                      self.engine)
-        # The exemption is bounded by the capture, not by the calibration epoch.
-        self.assertNotIn("cal_clock < cal_quiet_samples", self.engine)
+    def test_onset_threshold_does_not_share_quiet_crossing(self):
+        sample = self.engine.split("function cal_sample(", 1)[1].split("function snapshot_calibration", 1)[0]
+        self.assertIn("amp >= cal_onset_threshold && !(flags & CAL_SEEN)", sample)
+        self.assertIn("cal_mode && cal_waiting_latest && amp >= cal_onset_threshold", sample)
+        self.assertIn("amp < cal_threshold", sample)
+        self.assertIn("flags |= CAL_AUDIO_EXCURSION", sample)
+        self.assertIn("(flags & CAL_AUDIO_EXCURSION) && cal_below >= cal_quiet_samples", sample)
 
-    def test_raw_linked_samples_and_strict_quiet_baseline(self):
-        self.assertIn("amp = max(abs(l), abs(r))", self.engine)
-        self.assertIn("cal_prequiet >= cal_quiet_samples", self.engine)
-        self.assertIn("cal_below >= cal_quiet_samples", self.engine)
-        self.assertIn("cal_put(k, 7, cal_below_t)", self.engine)
-        self.assertIn("CAL_EPISODES", self.engine)
-        self.assertIn("cal_finish(6)", self.engine)
-
-    def test_appended_parameters_and_independent_reset(self):
-        for name in ("MIDI-to-audio timing", "Calibration threshold (dBFS)",
-                     "Peak search window (ms)", "Quiet confirmation (ms)",
-                     "Reset calibration", "Track context token", "Calibration unit"):
-            self.assertIn(name, self.main)
+    def test_all_measurement_changes_reset_batch_only(self):
         reset = self.engine.split("function cal_reset_data()", 1)[1].split("function cal_init", 1)[0]
         self.assertNotIn("capture_reset(", reset)
         self.assertNotIn("midi_reset(", reset)
-        self.assertNotIn("slider2", reset)
+        self.assertIn("slider21 != cal_onset_db", self.engine)
+        self.assertIn("slider19 != cal_mode", self.engine)
         self.assertIn("changed || slider17", self.engine)
 
-    def test_no_zero_tail_for_early_quiet_or_delayed_onset(self):
+    def test_gesture_rest_is_independent_of_quiet_confirmation(self):
+        self.assertIn("CAL_MIDI_REST_MS = 50", self.engine)
+        self.assertIn("cal_clock - cal_last_off_clock >= cal_rest_samples ? cal_finish(9)", self.engine)
+        self.assertNotIn("cal_clock - cal_last_off_clock >= cal_quiet_samples", self.engine)
+        self.assertIn("cal_last_off_clock = cal_clock", self.engine)
+
+    def test_first_crest_profile_is_explicit_and_display_independent(self):
+        for token in ("CAL_CREST_RMS_MS = 20", "CAL_CREST_RISE_DB = 3",
+                      "CAL_CREST_DROP_DB = 3", "CAL_CREST_DROP_MS = 10",
+                      "CAL_CREST_FLAT_DB = 0.5", "CAL_CREST_FLAT_MS = 100"):
+            self.assertIn(token, self.engine)
+        envelope = self.engine.split("function cal_envelope(", 1)[1].split("function cal_sample(", 1)[0]
+        self.assertNotRegex(envelope, r"slider[356]\b")
+        self.assertIn("cal_env_tick % 32 == 0", envelope)
+        self.assertIn("cal_env_amp = max(cal_env_l, cal_env_r)", envelope)
+        self.assertIn("cal_clock - cal_onset_clock >= cal_peak_samples", envelope)
+        self.assertIn("cal_put(k, 28, cause)", envelope)
+
+    def test_first_peak_time_is_candidate_not_confirmation(self):
+        crest = self.engine.split("function cal_first_update(", 1)[1].split("function cal_sample(", 1)[0]
+        self.assertIn("cal_put(k, 24, cause == 1 ? cal_crest_t : cal_flat_t)", crest)
+        self.assertNotIn("cal_put(k, 24, t)", crest)
+        self.assertIn("flags |= CAL_FIRST_DONE", crest)
+
+    def test_maximum_covers_whole_response_not_initial_window(self):
+        sample = self.engine.split("function cal_sample(", 1)[1].split("function snapshot_calibration", 1)[0]
+        self.assertIn("!(flags & CAL_QUIET) && amp > cal_field(k, 9)", sample)
+        self.assertNotIn("elapsed < cal_peak_samples", sample)
+        self.assertIn("cal_put(k, 6, t)", sample)
+        self.assertIn("flags | CAL_PEAK_DONE | CAL_FIRST_SEARCH_DONE", self.engine)
+        finish = self.engine.split("function cal_finish(", 1)[1].split("function cal_complete", 1)[0]
+        self.assertNotIn("flags | CAL_PEAK_DONE", finish)
+        self.assertIn("cal_put(cal_active, 29", finish)
+
+    def test_confirmed_quiet_restores_candidate_maximum(self):
+        sample = self.engine.split("function cal_sample(", 1)[1].split("function snapshot_calibration", 1)[0]
+        self.assertLess(sample.index("cal_put(k, 32, cal_field(k, 6))"), sample.index("amp > cal_field(k, 9)"))
+        self.assertIn("cal_put(k, 7, cal_below_t)", sample)
+        self.assertIn("cal_put(k, 6, cal_field(k, 32))", sample)
+        self.assertIn("cal_field(k, 24) >= cal_below_t", sample)
+
+    def test_first_peak_acceptance_obeys_already_confirmed_quiet(self):
+        crest = self.engine.split("function cal_first_update(", 1)[1].split("function cal_sample(", 1)[0]
+        self.assertIn("(cause == 1 ? cal_crest_t : cal_flat_t) < cal_field(k, 7)", crest)
         metrics = self.engine.split("function cal_metric(", 1)[1]
-        self.assertIn("flags & CAL_OFF_SOUND", metrics)
-        event = self.engine.split("function cal_event(", 1)[1].split("function cal_sample(", 1)[0]
-        self.assertIn("(flags & CAL_SEEN) && !(flags & CAL_QUIET) && !cal_waiting_latest ? flags |= CAL_OFF_SOUND", event)
-        self.assertNotIn("amp >= cal_threshold", event)
-        self.assertIn("!(flags & CAL_LATE)", metrics)
-        self.assertIn("quiet >= off", metrics)
-        self.assertIn("flags & CAL_BAD ? -1", metrics)
-        self.assertIn("Audio ended before key release", self.timing)
-        self.assertIn("Audio began after note-off", self.timing)
-        self.assertIn("No eligible post-release response", self.timing)
+        self.assertIn("(!(flags & CAL_QUIET) || first < quiet)", metrics)
+        self.assertIn("pulse_end = pass == 0 ? 6244 : 7000", build())
 
-    def test_statistics_are_per_metric_and_selection_independent(self):
-        stats = self.timing.split("function cal_statistics()", 1)[1].split("function cal_note_matches", 1)[0]
-        self.assertIn("value = cal_metric(k, m)", stats)
-        self.assertIn("value >= 0", stats)
-        self.assertIn("g_cal_summary_rev", stats)
-        self.assertNotIn("g_cal_selected", stats)
-        self.assertIn("mem[base + mid - 1]", stats)
-        self.assertIn("g_cal_pinned = 1", self.timing)
-        self.assertIn("g_cal_seen_epoch != g_cal_epoch", self.timing)
+    def test_interruption_clears_measurement_rms_not_completed_trials(self):
+        interrupt = self.engine.split("function cal_interrupt(", 1)[1].split("function cal_reset_data", 1)[0]
+        self.assertIn("cal_reset_envelope()", interrupt)
+        self.assertNotIn("cal_reset_data()", interrupt)
+        self.assertNotIn("cal_count = 0", interrupt)
+        self.assertIn("probe_boundary_segment(1)", build())
 
-    def test_timing_is_defined_after_its_control_bar_dependencies(self):
-        self.assertLess(self.main.index("import bloomscope_controlbar.jsfx-inc"),
-                        self.main.index("import bloomscope_timing.jsfx-inc"))
-        self.assertLess(self.main.index("import bloomscope_timing.jsfx-inc"),
-                        self.main.index("import bloomscope_help.jsfx-inc"))
-        self.assertLess(self.main.index("cbm_draw();"), self.main.index("draw_timing_row(cal_frame_ok)"))
-        self.assertLess(self.main.index("draw_timing_row(cal_frame_ok)"), self.main.index("cbm_draw_menu();"))
+    def test_late_or_early_quiet_never_invents_zero_release(self):
+        metrics = self.engine.split("function cal_metric(", 1)[1]
+        for token in ("flags & CAL_OFF_SOUND", "!(flags & CAL_LATE)", "quiet >= off"):
+            self.assertIn(token, metrics)
+        self.assertIn("matched = mem[key] > 0", self.engine)
+        self.assertIn("cal_active >= 0 && matched", self.engine)
 
-    def test_track_helper_does_not_infer_patch_or_change_audio(self):
-        self.assertIn("reaper.GetTrackName(track)", self.context)
-        self.assertIn("Track context token", self.context)
-        self.assertIn("local BASE, SLOTS, STRIDE = 65536, 64, 320", self.context)
-        self.assertIn("utf8.len(name)", self.context)
-        self.assertIn("gmem[b + 5] == context_nonce", self.timing)
-        self.assertIn("age < 2", self.timing)
-        for forbidden in ("TrackFX_SetPreset", "SetMediaTrackInfo_Value", "MIDI_Insert", "dofile("):
-            self.assertNotIn(forbidden, self.context)
-        self.assertIn("[script main=main] bloomscope_track_context.lua", self.main)
+    def test_rise_references_onset_not_midi_on(self):
+        metrics = self.engine.split("function cal_metric(", 1)[1].split("function cal_batch_metric", 1)[0]
+        self.assertIn("first = cal_snap_field(k, 24)", metrics)
+        self.assertIn("(first - onset) * 1000", metrics)
+        self.assertNotIn("(peak - on)", metrics)
+        self.assertIn("(g_cal_last_t - onset) * 1000", metrics)
 
-    def test_timing_discloses_pending_reset_and_configuration_changes(self):
-        self.assertIn("ready && !slider17", self.timing)
-        self.assertIn("Reset pending next audio block", self.timing)
-        self.assertIn("New settings pending next audio block", self.timing)
-        self.assertIn("g_cal_count > 0 ? g_cal_db : slider14", self.timing)
+    def test_batch_has_per_metric_finality_and_verified_baseline(self):
+        batch = self.engine.split("function cal_batch_metric(", 1)[1]
+        self.assertIn("cal_snap_field(k, 11) > 0", batch)
+        self.assertIn("CAL_BAD | CAL_BASELINE_UNVERIFIED", batch)
+        self.assertIn("metric != 2 || ((flags & CAL_QUIET)", batch)
+        self.assertIn("value = cal_metric(k, metric)", batch)
+        self.assertNotIn("g_cal_selected", batch)
 
-    def test_selection_and_markers_require_matching_capture_segment(self):
-        self.assertIn("cal_put(k, 19, midi_segment_id)", self.engine)
-        self.assertIn("cal_snap_field(row, 19) == note_field(note, 6)", self.timing)
-        self.assertIn("mem[MEM_MIDI_VISIBLE + note] ? row = cal_find_note(note)", self.timing)
-        self.assertIn("mem[MEM_CAL_VISIBLE + row] = 1", self.timing)
-        self.assertIn("mem[MEM_CAL_VISIBLE + k] ? (", self.timing)
-
-    def test_phrase_grouping_keeps_first_on_and_last_matched_off(self):
+    def test_phrase_members_keep_first_on_and_last_matched_off(self):
         join = self.engine.split("function cal_join_phrase(", 1)[1].split("function cal_event(", 1)[0]
-        event = self.engine.split("function cal_event(", 1)[1].split("function cal_sample(", 1)[0]
-        self.assertIn("cal_mode && cal_active >= 0 ? cal_join_phrase", event)
-        self.assertIn("cal_mode ? cal_notes_down == 0", event)
-        self.assertIn("cal_active >= 0 && matched", event)
         self.assertIn("cal_put(k, 20, cal_field(k, 20) + 1)", join)
-        self.assertIn("cal_put(k, 21, t)", join)
         self.assertIn("cal_put(k, 4, -1); cal_put(k, 7, -1)", join)
         self.assertNotIn("cal_put(k, 3,", join)
-        self.assertNotIn("cal_on_clock =", join)
         self.assertNotIn("cal_put(k, 6,", join)
+        self.assertIn("cal_mode ? cal_notes_down == 0", self.engine)
+        self.assertIn("cal_clock - cal_latest_clock >= 5 * srate ? cal_finish(8)", self.engine)
 
-    def test_phrase_completion_waits_for_latest_response_and_final_quiet(self):
-        sample = self.engine.split("function cal_sample(", 1)[1].split("function snapshot_calibration", 1)[0]
-        self.assertIn("cal_mode && cal_waiting_latest && amp >= cal_threshold", sample)
-        self.assertIn("(flags & CAL_QUIET) && (flags & CAL_OFF) && !cal_waiting_latest ? cal_complete()", sample)
-        self.assertIn("cal_clock - cal_latest_clock >= 5 * srate ? cal_finish(8)", sample)
-        # Quiet must still be detected while awaiting a newly joined note's response.
-        self.assertIn("flags & CAL_SEEN ? (\n          amp < cal_threshold", sample)
-        self.assertIn("flags = (flags | CAL_EPISODES) & (65535 - CAL_QUIET)", sample)
-        self.assertIn("(flags & CAL_EPISODES) && !cal_mode ? cal_finish(6)", sample)
-        metrics = self.engine.split("function cal_metric(", 1)[1]
-        self.assertEqual(metrics.count("cal_snap_field(k, 11) == 1"), 2)
-        self.assertIn("slider19 != cal_mode", self.engine)
-
-    def test_gesture_selection_uses_note_on_range_and_segment(self):
-        match = self.timing.split("function cal_note_matches", 1)[1].split("function timing_mouse", 1)[0]
-        self.assertIn("note_field(note, 7)", match)
-        self.assertIn("cal_snap_field(row, 22) == 1", match)
-        self.assertIn("note_field(note, 0) >= cal_snap_field(row, 3) - eps", match)
-        self.assertIn("note_field(note, 0) <= cal_snap_field(row, 21) + eps", match)
-        self.assertIn("Early peak", self.timing)
-        self.assertIn("Final tail", self.timing)
-        self.assertIn("g_cal_mode = cal_mode", self.engine)
-        self.assertIn("kind == 1 ? 1 : 2", self.timing)
-
-    def test_timing_status_row_reclaims_width_at_a_fixed_readable_font(self):
-        layout = (SRC / "bloomscope_layout.jsfx-inc").read_text()
-        self.assertIn("g_content_right = gfx_w", layout)
-        self.assertIn("TIMING_STATUS_HEIGHT = 26", layout)
-        self.assertIn("(slider13 ? TIMING_STATUS_HEIGHT : 0)", layout)
-        self.assertNotIn("g_timing_visible", layout)
-        self.assertNotIn("INSPECTOR_WIDTH", self.timing)
-        self.assertIn("CAL_ROW_FONT = STATUS_FONT", self.timing)
-        self.assertIn("x + w <= right", self.timing)
-        self.assertIn("g_cal_row_overflow", self.timing)
-        self.assertIn('"+more"', self.timing)
-        self.assertNotIn("timing_row_field(7,", self.timing)
-        self.assertNotIn("g_cal_details_x", self.timing)
-        self.assertIn("right = gfx_w - PLOT_RIGHT", self.timing)
-        help_text = (SRC / "bloomscope_help.jsfx-inc").read_text()
-        self.assertIn(">Calibration unit|%sNote|<%sPhrase / Gesture", help_text)
-        self.assertIn("slider19 = choice - 8", help_text)
-
-    def test_a_pin_is_released_when_its_response_leaves_the_view(self):
-        """A pin is a subject, not a latch: out of view, the view follows again."""
-        pin = self.timing.split("g_cal_pinned ? (", 1)[1].split("// Keep the hovered response stable", 1)[0]
-        self.assertIn("stuck = max(0, min(g_cal_selected, CAL_CAPACITY - 1))", pin)
-        self.assertIn("!mem[MEM_CAL_VISIBLE + stuck] ? ( g_cal_pinned = 0; g_cal_selected = latest; )", pin)
-        # Placement: only where the visibility flags were just computed, never on
-        # a dropped frame or with the timing row off (the flags are zeroed then).
-        visibility = self.timing.index("latest = max(latest, row);")
-        self.assertLess(visibility, self.timing.index("g_cal_pinned ? ("))
-        self.assertLess(self.timing.index("g_cal_pinned ? ("),
-                        self.timing.index("!g_cal_details && !g_cal_modal_block ? (", visibility))
-        # The click that chooses a subject also releases it, over empty plot.
-        click = self.timing.split("left && !timing_prev_left && cbm_open() == 0 ? (", 1)[1].split("timing_prev_left = left", 1)[0]
-        self.assertIn("ready && g_cal_hover >= 0 ? ( g_cal_selected = g_cal_hover; g_cal_pinned = 1; )", click)
-        self.assertIn("g_cal_pinned = 0; g_cal_selected = latest;", click)
-        self.assertIn("mouse_x >= g_plot_x && mouse_x <= g_plot_x + g_plot_w", click)
-        self.assertIn("mouse_y >= g_plot_y && mouse_y <= g_plot_y + g_plot_h", click)
-
-    def test_medians_include_the_running_response_without_per_frame_sorts(self):
-        """The live value moves the median, but the sort stays throttled."""
-        metrics = self.engine.split("function cal_metric(", 1)[1]
-        self.assertIn("k == g_cal_active_trial && (flags & CAL_SEEN) && g_cal_elapsed_ms >= 0", metrics)
-        # A completed trial still reports its quiet-derived duration first.
-        self.assertLess(metrics.index("(flags & CAL_QUIET) && (cal_snap_field(k, 22) == 0"),
-                        metrics.index("k == g_cal_active_trial"))
-        snapshot = self.engine.split("function snapshot_calibration()", 1)[1].split("// Metric index", 1)[0]
-        self.assertIn("g_cal_active_trial = cal_active", snapshot)
-        self.assertIn("(cal_clock - cal_on_clock) * 1000 / max(srate, 1) : -1", snapshot)
-        self.assertLess(snapshot.index("g_cal_active_trial = cal_active"),
-                        snapshot.index("rev == atomic_get(cal_revision)"))
-        stats = self.timing.split("function cal_statistics()", 1)[1].split("function cal_note_matches", 1)[0]
-        self.assertIn("CAL_LIVE_STEP", stats)
-        self.assertIn("CAL_LIVE_PERIOD", stats)
-        self.assertIn("g_cal_stats_rev != g_cal_summary_rev || live", stats)
-        self.assertIn("CAL_LIVE_STEP = 25", self.timing)
-        self.assertIn("CAL_LIVE_PERIOD = 0.25", self.timing)
-
-    def test_automatic_landmarks_and_optional_pin_have_no_selected_only_gate(self):
-        draw = self.timing.split("function draw_calibration_markers", 1)[1].split("function timing_hover_content", 1)[0]
-        self.assertIn("loop(g_cal_count", draw)
-        self.assertIn("mem[MEM_CAL_VISIBLE + k] ? (", draw)
-        self.assertIn("ready && slider13 && g_panels_fit", draw)
-        self.assertNotIn("g_timing_visible", draw)
-        self.assertIn("!g_cal_pinned && !g_cal_details", self.timing)
-        self.assertIn("g_cal_selected = g_cal_hover >= 0 ? g_cal_hover : latest", self.timing)
-        self.assertIn("while (lo <= hi)", self.timing)
-        self.assertIn("cal_note_matches(row, note)", self.timing)
-        self.assertIn("mem[MEM_CAL_NOTE_TRIAL + note] == g_cal_selected", draw)
-
-    def test_unavailable_timing_explains_cause_without_four_na_values(self):
-        self.assertIn("No confirmed quiet before the first note", self.timing)
-        self.assertIn("Another note was still active", self.timing)
-        self.assertIn("MIDI analysis lost some events", self.timing)
-        self.assertIn("Other gestures can still have valid values", self.timing)
-        self.assertIn("cal_put(k, 13, isolated ? 0 : cal_queue_lost ? 3", self.engine)
-        self.assertIn("ready ? cal_statistics()", self.timing)
-        self.assertNotIn("Batch & detection", self.timing)
-        self.assertNotIn("g_cal_popup_tab", self.timing)
-        self.assertNotIn('"%s: N/A"', self.timing)
-
-    def test_details_popup_is_modal_dismissible_and_scrollable(self):
-        self.assertIn("function draw_timing_popup", self.timing)
-        self.assertIn("g_cal_details && key == 27 ? timing_popup_close()", self.timing)
-        self.assertIn("!inside ||", self.timing)
-        self.assertIn("g_cal_popup_scroll - wd / 120 * 40", self.timing)
-        self.assertIn("y >= g_cal_popup_body && y + size + 3 <= g_cal_popup_bottom", self.timing)
-        guard = self.main.split("function ctl_mouse_guarded()", 1)[1].split("function ctl_draw_menu_items", 1)[0]
-        self.assertIn("g_cal_details || g_cal_modal_block", guard)
-        for name in ("CBM_WHEEL", "CBM_DOWN", "CBM_RDOWN"):
-            self.assertIn(name, guard)
-        self.assertLess(self.main.index("draw_context_help(frame_ok"), self.main.index("draw_timing_popup(cal_frame_ok)"))
-
-    def test_native_ui_fixture_embeds_real_sources_without_audio_callbacks(self):
-        source = build_timing()
-        self.assertIn("function timing_mouse", source)
-        self.assertIn("function cal_find_note", source)
-        self.assertIn("function timing_hover_content", source)
-        self.assertIn("cal_find_note(1) == 1", source)
-        self.assertIn("g_cal_marker == 1 && g_cal_marker_kind == 0", source)
-        self.assertIn("gmem[0] = 9226", source)
-        self.assertIn("ui_assert(g_cal_details == 1)", source)
-        self.assertNotIn("\n@block\n", source)
-        self.assertNotIn("\n@sample\n", source)
-        self.assertEqual(source.count("\n@init\n"), 1)
-        self.assertNotIn("import bloomscope", source)
-
-    def test_actual_source_probe_has_only_explicit_host_substitutions(self):
+    def test_native_probe_embeds_real_engine_without_implicit_substitutions(self):
         probe = build()
-        self.assertIn("options:gmem=BloomScope_Calibration_Probe_v1", probe)
         self.assertIn("function cal_sample(", probe)
-        self.assertIn("probe_scene(0); probe_scene(1); probe_scene(2); probe_scene(3); probe_scene(4)", probe)
-        self.assertIn("gmem[0] = 9166", probe)
-        self.assertIn("function cal_statistics()", probe)
-        self.assertIn("probe_scene(5)", probe)
-        self.assertIn("mem[MEM_CAL_STATS + 1] - 25", probe)
-        self.assertIn("amp, -amp", probe)
-        self.assertIn("start + i == 7680", probe)
-        self.assertIn("start + i == 19200", probe)
-        for scene in range(5):
-            self.assertIn(f"probe_phrase({scene})", probe)
-        self.assertIn("cal_snap_field(0, 20)", probe)
-        self.assertIn("cal_snap_field(0, 12) == 8", probe)
-        self.assertIn("cal_count == 0 && cal_mode == 0", probe)
-        self.assertNotRegex(probe, r"\bsrate\b")
-        self.assertNotRegex(probe, r"\bplay_state\b")
+        self.assertIn("function cal_batch_metric(", probe)
+        self.assertIn("probe_scene_index >= 26", probe)
+        self.assertIn("gmem[0] = 9719", probe)
+        self.assertIn("cal_sample(amp, -amp)", probe)
+        self.assertIn("scene == 16 ? 96000", probe)
+        self.assertNotRegex(probe, r"\bsrate\b|\bplay_state\b|\bsamplesblock\b")
+        self.assertEqual(probe.count("\n@init\n"), 1)
+        self.assertNotIn("import bloomscope", probe)
+
+    def test_probe_exercises_rebound_without_new_note_and_setting_timeouts(self):
+        probe = build()
+        self.assertIn("function probe_extra_scene(kind)", probe)
+        self.assertIn("kind == 1 ? 5.5 : kind == 2 ? 30.6", probe)
+        self.assertIn("cal_snap_field(0, 12) == (kind == 1 ? 8 : 7)", probe)
+        self.assertIn("slider14 == old_quiet && cal_db == old_quiet", probe)
+        self.assertIn("scene == 19 ? 33 : scene == 20 ? 257", probe)
+
+    def test_probe_covers_ripple_plateau_rerise_late_maximum_and_partial_trials(self):
+        probe = build()
+        for token in ("sin(2 * $pi * 1000 * t)", "cal_snap_field(0, 28) == 2",
+                      "cal_snap_field(0, 28) == 1", "cal_snap_field(0, 24) >= 0.22",
+                      "cal_snap_field(0, 6) >= 0.65", "CAL_BASELINE_UNVERIFIED",
+                      "cal_batch_metric(0, 1) >= 0", "CAL_AUDIO_EXCURSION",
+                      "cal_snap_field(0, 12) == 9", "cal_snap_field(0, 10) & CAL_EPISODES"):
+            self.assertIn(token, probe)
 
 
 if __name__ == "__main__":

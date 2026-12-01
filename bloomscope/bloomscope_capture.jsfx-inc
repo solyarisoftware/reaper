@@ -72,6 +72,7 @@ MEM_CAPTURE_END = 0;
 
 // ========== STATE ==========
 cap_lifecycle_epoch = 0; // changes on reset/rate/gap; guards joint audio/MIDI frames
+cap_history_generation = 0; // explicit history/rate reset, not ordinary loop/seek/Stop
 cap_boundary = 1; // block-local discontinuity notification for MIDI pairing
 cap_revision = 0;  // even when metadata is published, odd during a write
 cap_written = 0;   // monotonic ticket, never reset with history
@@ -131,6 +132,7 @@ function capture_drop_hop() (
  * memory map: a sample-rate change is what re-assigns it.
  */
 function capture_reset_data() (
+  atomic_add(cap_history_generation, 1);
   atomic_add(cap_lifecycle_epoch, 1);
   midi_reset_data();
   cap_n = 0;

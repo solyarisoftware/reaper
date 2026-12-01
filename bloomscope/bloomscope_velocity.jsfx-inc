@@ -1,7 +1,7 @@
 // Optional velocity-gate overlay: an independent 0..127 axis, never a dB mapping.
 // Reads completed audio/MIDI snapshots, visibility and layout; no capture writes.
 // Uses note/plot geometry helpers, not another panel's renderer. No mem allocation.
-// Preview labels borrow MEM_MIDI_PITCH scratch; draw_notes resets it afterwards.
+// Pitch/velocity text lives only in the lower strip, never on a plot plateau.
 @init
 
 function velocity_y(value, panel) (
@@ -30,9 +30,8 @@ function velocity_stem(t, value, off, target) local(x, p, y, bottom) (
 );
 
 // Preview duplicates the strip's note glyph at velocity height, not at pitch.
-// Keep the plateau exact; inset only heads/labels at panel boundaries.
-function velocity_strip_note(k, panel) local(on, end, off, value, x1, x2, y, top, bottom,
-                                             head, base, tw, th, lx, ly, band, v, last) (
+// Keep the plateau exact; inset only heads at panel boundaries.
+function velocity_strip_note(k,panel) local(on,end,off,value,x1,x2,y,top,bottom,head,base) (
   on = note_field(k, 0);
   end = note_field(k, 5) == 0 ? snap_now_t : min(note_field(k, 1), snap_now_t);
   off = note_field(k, 5) == 1 && note_field(k, 1) <= snap_now_t;
@@ -52,24 +51,7 @@ function velocity_strip_note(k, panel) local(on, end, off, value, x1, x2, y, top
       base = max(top - 1, min(floor(y) - 1, bottom - head));
       draw_note_arrow(x2, base, head, 1);
     );
-    note_pitch_name(note_field(k, 2));
-    gfx_measurestr(#note_label, tw, th);
-    lx = x1 + 5;
-    ly = y - th - 3;
-    ly < top + 2 ? ly = y + 3;
-    ly = max(top + 2, min(ly, bottom - th - 2));
-    // Neighbouring velocities can have overlapping labels. Never shrink text;
-    // omit collisions using 128 existing scratch cells, reset for each panel.
-    band = ceil((th + 4) * 127 / max(g_panel_h, 1));
-    v = max(0, value - band); last = g_plot_x - 4;
-    loop(min(127, value + band) - v + 1,
-      last = max(last, mem[MEM_MIDI_PITCH + v]); v += 1;
-    );
-    th + 4 <= g_panel_h && lx >= last + 4 && lx + tw <= x2 - 4 ? (
-      note_colour(note_field(k, 3), 0.95);
-      gfx_x = lx; gfx_y = ly; gfx_drawstr(#note_label);
-      mem[MEM_MIDI_PITCH + value] = lx + tw;
-    );
+    // No pitch/velocity labels here: preserve an unobstructed audio plot.
   );
   0;
 );
@@ -105,13 +87,10 @@ function draw_velocity_gates() local(pass, k, p, v, on, end, off, value, x1, x2,
       );
       pass += 1;
     );
-    // Heads and readable labels draw above all stems. The lower strip remains.
+    // Heads draw above all stems; text remains solely in the lower strip.
     slider12 == 2 ? (
-      gfx_setfont(1, "Arial", 16);
       p = 0;
       loop(g_panels,
-        v = 0;
-        loop(128, mem[MEM_MIDI_PITCH + v] = g_plot_x - 4; v += 1; );
         k = 0;
         loop(snap_midi_n,
           mem[MEM_MIDI_VISIBLE + k] && note_field(k, 7) ? velocity_strip_note(k, p);

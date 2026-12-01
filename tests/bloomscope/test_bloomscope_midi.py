@@ -679,7 +679,7 @@ class BloomScopeMidiTests(unittest.TestCase):
         self.assertIn("changed ? atomic_add(cap_lifecycle_epoch, 1)", midi)
         self.assertIn("atomic_get(midi_revision) != rev ? ok = 0", midi)
         self.assertLess(main.index("frame_ok = snapshot_capture()"), main.index("frame_ok = snapshot_midi()"))
-        self.assertIn("atomic_get(cap_lifecycle_epoch) != frame_epoch ? frame_ok = 0", main)
+        self.assertIn("atomic_get(cap_lifecycle_epoch) != frame_epoch || frame_rate != srate ? frame_ok = 0", main)
         self.assertIn("cal_init(MEM_MIDI_END)", main)
         self.assertIn("MEM_CAPTURE_BASE = MEM_CAL_END", main)
 
@@ -690,7 +690,8 @@ class BloomScopeMidiTests(unittest.TestCase):
         self.assertIn("g_midi_visible > 0 ? MIDI_STRIP_HEADING", layout)
         self.assertIn("bottom - top - g_midi_h", layout)
         self.assertIn("g_time_y = g_plot_y + g_plot_h + 2", layout)
-        self.assertIn("g_midi_y = g_time_y + TIME_AXIS_HEIGHT", layout)
+        self.assertIn("g_cal_row_y = g_time_y + TIME_AXIS_HEIGHT", layout)
+        self.assertIn("g_midi_y = g_cal_row_y + (slider13 ? TIMING_STRIP_HEIGHT : 0)", layout)
         self.assertIn("dense || capped ? (", notes)
         self.assertNotIn("gfx_line(g_plot_x, g_midi_y, g_plot_x + g_plot_w, g_midi_y)", notes)
         self.assertIn("g_panels * PANEL_MIN_H + (g_panels - 1) * PANEL_GAP", layout)

@@ -1,7 +1,7 @@
 desc:BloomScope
 // @description BloomScope
 // @author Giorgio Robino
-// @version 0.1.8
+// @version 0.1.9
 // @about
 //   See how your instrument's sound unfolds in relation to MIDI notes.
 //
@@ -51,7 +51,7 @@ desc:BloomScope
 //   reading is taken before the track fader.
 //
 //   Optional bus-0 MIDI notes appear below all three audio views, with shared
-//   note-on/off guides, readable pitch labels and channel/velocity tooltips.
+//   note-on/off guides, pitch/velocity labels such as E4 (69), and channel tooltips.
 //   MIDI uses a configurable light-blue palette: note-on heads point up with continuous guides;
 //   note-off heads point down with dashed guides, independently of channel.
 //   Each audio side has its own colour (left green, right amber) for the peak contour, and the
@@ -59,26 +59,39 @@ desc:BloomScope
 //   Right-click for Timing, Velocity gate or the Velocity strip preview: an independent
 //   right-hand 0..127 scale and per-note gate plateaus, not velocity-to-dBFS conversion. Note-off
 //   ends the MIDI gate, not necessarily the sound; open gates have no false off.
-//   Override the MIDI colour and each side's contour colour with midi, left and right in
+//   Override MIDI, each side's contour, and audio landmarks with midi, left, right and landmarks in
 //   JS Data/bloomscope/colors.txt; right-click for
 //   Reload colors without clearing history. Missing/invalid values use defaults.
 //   Hover help is optional and off by default: with Hover tooltips off, hovering still highlights
 //   a control, a note, a response or a status field, but no definition is drawn. Enable it from
 //   the right-click menu (Tooltips, Off / On).
 //   Full/Levels/Off grids and contextual control help are available. Received MIDI passes
-//   unchanged. Optional ALPHA calibration measures isolated notes or aggregate
-//   Phrase / Gesture responses from linked samples: onset, bounded prefix peak,
-//   duration and eligible final tail. Switching unit starts a new batch; internal
-//   legato transitions are not measured. A second MIDI-to-audio status row follows
-//   the hovered response without clicking, leaving the full plot width available.
-//   All visible eligible trials have MIDI-coloured O/P/Q landmarks and tooltips. A badge carries
-//   the letter in dark on the MIDI colour with a dark outline, and a small dot stays on the
-//   measurement point; the badge moves below the point when the panel has no room above it.
-//   The selected audio response has a subtle MIDI-coloured fill, preserving L/R contours.
-//   Timing values include batch medians in parentheses, and those medians include the response
-//   still sounding, so they move while it plays; tooltips hold counts/ranges/settings.
-//   No fixed Details button; narrow views expose a Response popup through +more.
-//   Excluded responses explain their cause. No
+//   unchanged. Optional ALPHA response measurements distinguish Note from Gesture.
+//   Onset latency measures on to Onset; Release time measures eligible off to Quiet.
+//   First peak is the first qualified crest/plateau of a dedicated 20 ms linked RMS
+//   envelope; Max peak is the whole-response raw sample maximum. Rise time and
+//   Response span are additional intervals. The detector profile is independent of
+//   display Floor, View and graphical RMS smoothing; it is not a perceptual model.
+//   Peak diamonds follow the visible Peak contour at the measured time; their
+//   graphical height does not replace measured RMS/raw amplitude. RMS-only hides them.
+//   A timing strip follows the selected response: blue MIDI on-to-off above
+//   audio-accent onset-latency and release lines. Landmark keys join the existing
+//   Peak/RMS legend, without extra space, boxes or crossing label leaders.
+//   One status line carries batch medians
+//   and essential audio/context. Click holds its visual snapshot without a popup;
+//   MIDI gate and audio latency/release lines share the plot time scale below its axis.
+//   Capture continues behind it. A second data-area click or Esc resumes live viewing without
+//   changing manual Freeze. Measurement settings remain in the context menu. One footer
+//   retains capture diagnostics and macro medians independent of hover selection.
+//   Audio landmarks use a separate violet palette; their full names join the existing
+//   plot legend. MIDI on/off keep their blue heads and solid/dashed guides.
+//   Independent Onset and Quiet thresholds default to -60 dBFS; Quiet also offers
+//   -72 dBFS. Quiet confirmation timestamps the start of the interval, not its end.
+//   Only finalized valid per-metric measurements enter the batch; an unverified
+//   startup lead-in remains inspectable but is excluded from statistics. Interrupted
+//   responses never acquire an invented final maximum or release. Switching unit or
+//   measurement settings starts a new batch. Internal legato transitions are not
+//   measured. Excluded responses explain their cause. No
 //   polyphonic voice separation, PDC measurement or automatic negative offset.
 //   An optional track-context Main action supplies only the REAPER track name.
 //   No CC lanes. Not a loudness meter or an
@@ -105,22 +118,13 @@ desc:BloomScope
 //   [script main=main] bloomscope_loop_companion.lua
 //   [script main=main] bloomscope_track_context.lua
 // @changelog
-//   Shade the audio area under the peak in Stereo and Split, from the curve towards the floor, the way a selected MIDI response already was.
-//   Make the left and right audio colours configurable with `left` and `right` in `colors.txt`; the rms and fill tones are derived from each side's contour colour.
-//   Draw the O/P/Q landmark letters on a dark-outlined MIDI badge instead of 13 px text beside a 1 px ring, so they stay readable over an audio trace.
-//   Make hover tooltips optional and off by default, with a `Tooltips` entry in the right-click menu; hovering still highlights and selects.
-//   Release the pin when the pinned response leaves the window, or on a click over empty plot, so the response fill follows the view again.
-//   Include the running response in the batch medians, so the parenthesised values move while it sounds instead of only when it completes.
-//   Offer a 60 s window (ladder 1, 2, 5, 10, 20, 30, 60) with a ring sized to whatever `mem[]` allows, and report `holding N s` when the history is shorter than the window.
-//   A loop wrap no longer orphans a note: it keeps its measured onset and its pending note-off.
-//   Stamp the history with a monotonic capture clock, so a Repeat wrap no longer empties the window: it fills once and then rolls, whatever the window length.
-//   Show the batch medians with their counts whenever no response is selected, so the status row is always a statistics readout.
-//   Accept the first note of a capture as isolated when the capture had not yet observed the required quiet lead-in.
-//   Close a Gesture at a rest in the MIDI, so a long release tail no longer merges every following note into one trial.
-//   Put the calibration threshold in the right-click menu instead of leaving it only in REAPER's Param list.
-//   Document how a response is highlighted: which trial is the subject, when its fill appears, and the exact shading with its alpha ramp.
-//   Put `more options: right-click on the plot area` in the control bar after the last cell, with every cell packed from the left.
-//   Overlay carries a legend: each series in its own colour and weight, named `Left Peak`, `Left RMS`, `Right Peak`, `Right RMS`, folded to two rows when narrow.
+//   Click holds the view without a details popup; a second click or Esc resumes live. MIDI/audio timing lines share the axis, and all views have legends.
+//   Distinguish Onset, First peak, Max peak and Quiet with shapes in the existing plot legend, without extra space or crossing label leaders.
+//   Measure Onset latency, Release time, Rise time and Response span with independent onset/quiet thresholds, including a -72 dBFS quiet option.
+//   Keep capture context and macro medians in one readable footer; batch statistics exclude provisional and unverified-startup measurements.
+//   Align First/Max symbols with the displayed Peak contour without changing detector times or measured amplitudes.
+//   Show pitch and velocity as E4 (69) only in the lower MIDI strip; plot plateaus use lines and triangle heads without text.
+//   Preserve existing parameter slots; the old peak window now bounds First peak search, while the raw maximum follows the whole response.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 
@@ -150,13 +154,15 @@ slider11:0<0,1073741823,1>-Loop companion token
 // Appended, opt-in display only: old presets retain timing guides.
 slider12:0<0,2,1{Timing,Velocity gate,Velocity strip}>-MIDI display
 slider13:0<0,1,1>-MIDI-to-audio timing
-slider14:-60<-96,-6,1>-Calibration threshold (dBFS)
-slider15:500<10,5000,10>-Peak search window (ms)
+slider14:-60<-96,-6,1>-Quiet threshold (dBFS)
+slider15:500<10,5000,10>-First peak search window (ms)
 slider16:50<1,500,1>-Quiet confirmation (ms)
 slider17:0<0,1,1>-Reset calibration
 slider18:0<0,1073741823,1>-Track context token
 slider19:0<0,1,1{Note,Phrase / Gesture}>-Calibration unit
 slider20:0<0,1,1{Off,On}>-Hover tooltips
+// Appended: existing preset parameter slots are not reordered or repurposed.
+slider21:-60<-96,-6,1>-Onset threshold (dBFS)
 // ===================================================================
 // IMPORTS - dependency order: MIDI reset precedes capture lifecycle hooks;
 // layout defines axes, then plot/notes render the two completed snapshots.
@@ -423,10 +429,11 @@ function ctl_draw_menu_hint() local(w, h, x) (
   0;
 );
 
-// Modal Details must not click/scroll through to controls behind it. Keep the
+// Modal settings must not click/scroll through to controls behind them. Keep the
 // shared module's pointer history current so no buffered wheel delta replays.
 function ctl_mouse_guarded() (
-  g_cal_modal_block && !(mouse_cap & 3) ? g_cal_modal_block = 0;
+  // Release modal suppression once per frame in timing_input_guard, not here:
+  // Esc/outside dismissal must not replay the closing frame's wheel delta.
   g_cal_details || g_cal_modal_block ? (
     mem[g_cbm_base + CBM_WHEEL] = mouse_wheel;
     mem[g_cbm_base + CBM_DOWN] = mouse_cap & 1;
@@ -514,24 +521,40 @@ gfx_setfont(1, "Arial", FONT_SIZE);
 ctl_push_values();
 ctl_push_texts();
 ctl_layout();
-g_cal_details ? timing_popup_key(gfx_getchar());
+timing_input_guard();
+(g_cal_details || g_inspection_valid) ? timing_popup_key(gfx_getchar());
 ctl_mouse_guarded();
 ctl_apply_changes();
 ctl_push_texts();
 
 // ========== FRAME ==========
-// A lifecycle epoch guards audio + MIDI against a reset/rate/gap during copying.
-frame_epoch = atomic_get(cap_lifecycle_epoch);
-// Copy audio first: later note events are clipped to its captured instant.
-frame_ok = snapshot_capture();
-frame_ok ? frame_ok = snapshot_midi();
-cal_frame_ok = snapshot_calibration();
-atomic_get(cap_lifecycle_epoch) != frame_epoch ? frame_ok = 0;
+// Snapshot publication boundary. A click holds reader-owned visual copies
+// without a response popup; raw capture/measurement writers continue normally.
+inspection_guard();
+g_inspection_frame_held = g_inspection_valid;
+g_inspection_frame_held ? (
+  frame_ok = 1; cal_frame_ok = 1;
+) : (
+  // A lifecycle epoch guards audio + MIDI against reset/rate/gap during copying.
+  frame_epoch = atomic_get(cap_lifecycle_epoch);
+  frame_generation = atomic_get(cap_history_generation);
+  frame_rate = cap_rate;
+  // Copy audio first: later note events are clipped to its captured instant.
+  frame_ok = snapshot_capture();
+  frame_ok ? frame_ok = snapshot_midi();
+  cal_frame_ok = snapshot_calibration();
+  atomic_get(cap_lifecycle_epoch) != frame_epoch || frame_rate != srate ? frame_ok = 0;
+  cal_rate != srate ? cal_frame_ok = 0;
+  g_snapshot_valid = frame_ok && cal_frame_ok;
+  g_snapshot_generation = frame_generation; g_snapshot_rate = frame_rate;
+);
+// Accepted frame layout.
 frame_ok ? (
   prepare_notes();
   calculate_layout();
   prepare_note_markers();
   prepare_note_hover();
+  prepare_peak_marker_projection(cal_frame_ok);
 ) : (
   g_midi_visible = 0;
   calculate_layout();
@@ -546,7 +569,6 @@ frame_ok ? (
   draw_notes();
   draw_time_axis();
   draw_velocity_axis();
-  draw_status();
 ) : (
   g_midi_visible = 0;
   calculate_layout();
@@ -558,6 +580,8 @@ draw_calibration_markers(cal_frame_ok && frame_ok);
 cbm_draw();
 ctl_draw_menu_hint();
 draw_timing_row(cal_frame_ok);
+// Keep capture context visible even when the current audio snapshot is rejected.
+draw_status();
 cbm_draw_menu();
 ctl_draw_menu_items();
 help_guide_menu(frame_ok && !g_cal_details && !g_cal_modal_block);

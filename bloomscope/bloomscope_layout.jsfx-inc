@@ -24,7 +24,7 @@
 
 // ========== PIXELS ==========
 FONT_SIZE = 16;
-STATUS_FONT = 16;       // identical audio and MIDI-to-audio status row text
+STATUS_FONT = 16;       // single capture-context footer
 AXIS_FONT = 13;          // slightly larger time/dB tick labels
 PLOT_LEGEND_FONT = 13;   // the Overlay legend: a key to be read, not a caption
 AXIS_LABEL_SPACING = 18;
@@ -34,7 +34,9 @@ PLOT_LEFT = 46;          // gutter: "-60" plus air, at FONT_SIZE 16 (Arial)
 PLOT_RIGHT = 12;
 VELOCITY_RIGHT = 54;     // independent right-axis ticks and label
 STATUS_TEXT_MARGIN = 24; // unchanged audio status row
-TIMING_STATUS_HEIGHT = 26; // optional MIDI-to-audio row below audio
+TIMING_STRIP_HEIGHT = 72; // MIDI above AUDIO, with readable interval labels/values
+RESPONSE_PANEL_HEIGHT = TIMING_STRIP_HEIGHT; // legacy geometry alias, no result panel
+TIMING_STATUS_HEIGHT = TIMING_STRIP_HEIGHT;
 TIME_AXIS_HEIGHT = 17;   // one shared project-time label row
 MIDI_STRIP_HEADING = 18;
 MIDI_STRIP_ROW = 22;
@@ -62,7 +64,7 @@ VIEW_STEREO = 0;
 VIEW_OVERLAY = 1;
 VIEW_SPLIT = 2;
 
-BLOOMSCOPE_VERSION = "0.1.8";
+BLOOMSCOPE_VERSION = "0.1.9";
 
 // ========== GEOMETRY (calculated every frame) ==========
 g_view = 0;         // slider6, clamped
@@ -95,13 +97,20 @@ g_axis_floor_db = -60;
  * what the slider says and what the screen says cannot disagree.
  */
 function viewport_layout() (
-  // Timing occupies a second bottom row, never a permanent side column.
+  // The timing strip is placed by calculate_layout, immediately after the time axis.
   g_content_right = gfx_w;
-  g_cal_row_y = gfx_h - TIMING_STATUS_HEIGHT + 4;
   0;
 );
 
-function calculate_layout() local(top, bottom, w, h, short_notes, audio_min_h, rows) (
+// Full landmark key names, shared by the existing plot legend painter.
+function landmark_legend_text(kind) (
+  #mark_letter=kind==0 ? "Onset" : kind==1 ? "First peak" : kind==2 ? "Max peak" : "Quiet";
+  kind==3 ? sprintf(#mark_letter,"Quiet %.0f dBFS%s",g_cal_db,g_cal_db<slider3 ? " · below Floor" : "");
+  kind==4 ? #mark_letter="First / Max peak";
+  0;
+);
+
+function calculate_layout() local(top,bottom,w,h,short_notes,audio_min_h,rows) (
   viewport_layout();
   top = CTRL_BAR_TOP + CTRL_BAR_HEIGHT + CTRL_BAR_GAP;
   bottom = gfx_h - STATUS_TEXT_MARGIN - (slider13 ? TIMING_STATUS_HEIGHT : 0) - TIME_AXIS_HEIGHT;
@@ -144,8 +153,9 @@ function calculate_layout() local(top, bottom, w, h, short_notes, audio_min_h, r
 
   // Time labels belong directly to the audio baseline, before MIDI rows.
   g_time_y = g_plot_y + g_plot_h + 2;
-  g_midi_y = g_time_y + TIME_AXIS_HEIGHT;
-  g_status_y = gfx_h - STATUS_TEXT_MARGIN - (slider13 ? TIMING_STATUS_HEIGHT : 0) + 4;
+  g_cal_row_y = g_time_y + TIME_AXIS_HEIGHT;
+  g_midi_y = g_cal_row_y + (slider13 ? TIMING_STRIP_HEIGHT : 0);
+  g_status_y = gfx_h - STATUS_TEXT_MARGIN + 4;
   g_axis_floor_db = slider3;
   0;
 );

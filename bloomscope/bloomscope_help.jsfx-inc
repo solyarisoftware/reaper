@@ -29,15 +29,15 @@ function help_guide_menu(ready) local(right, choice) (
     sprintf(#help_guide_menu,
             ">MIDI display|%sTiming|%sVelocity gate|<%sVelocity strip (preview)|"
             ">MIDI guides|%sOff|%sPlot only|<%sLinked to MIDI||"
-            ">MIDI→audio timing|%sShow timing row|>Calibration unit|%sNote|<%sPhrase / Gesture|<Reset calibration||"
+            ">MIDI→audio timing|%sShow timing strip|>Calibration unit|%sNote|<%sPhrase / Gesture|<Reset calibration||"
             ">Colors|<Reload colors||"
             ">Tooltips|%sOff|<%sOn||"
-            ">Calibration threshold|%s-60 dBFS|%s-54 dBFS|%s-48 dBFS|%s-42 dBFS|%s-36 dBFS|<%s-30 dBFS",
+            ">Quiet threshold|%s-72 dBFS|%s-60 dBFS|%s-54 dBFS|%s-48 dBFS|%s-42 dBFS|%s-36 dBFS|<%s-30 dBFS||Measurement settings",
             slider12 == 0 ? "!" : "", slider12 == 1 ? "!" : "", slider12 == 2 ? "!" : "",
             slider10 == 0 ? "!" : "", slider10 == 1 ? "!" : "", slider10 == 2 ? "!" : "",
             slider13 ? "!" : "", slider19 == 0 ? "!" : "", slider19 == 1 ? "!" : "",
             slider20 == 0 ? "!" : "", slider20 == 1 ? "!" : "",
-            slider14 == -60 ? "!" : "", slider14 == -54 ? "!" : "", slider14 == -48 ? "!" : "",
+            slider14 == -72 ? "!" : "", slider14 == -60 ? "!" : "", slider14 == -54 ? "!" : "", slider14 == -48 ? "!" : "",
             slider14 == -42 ? "!" : "", slider14 == -36 ? "!" : "", slider14 == -30 ? "!" : "");
     gfx_x = mouse_x; gfx_y = mouse_y;
     choice = gfx_showmenu(#help_guide_menu);
@@ -54,13 +54,13 @@ function help_guide_menu(ready) local(right, choice) (
     ) : choice == 11 ? palette_load()
     : choice == 12 || choice == 13 ? (
       slider20 = choice - 12; sliderchange(slider20);
-    ) : choice >= 14 && choice <= 19 ? (
+    ) : choice >= 14 && choice <= 20 ? (
       // One click instead of REAPER's Param list. Changing it starts a new batch,
       // exactly as when the value moves by any other route.
-      slider14 = choice == 14 ? -60 : choice == 15 ? -54 : choice == 16 ? -48 :
-                 choice == 17 ? -42 : choice == 18 ? -36 : -30;
+      slider14 = choice == 14 ? -72 : choice == 15 ? -60 : choice == 16 ? -54 : choice == 17 ? -48 :
+                 choice == 18 ? -42 : choice == 19 ? -36 : -30;
       sliderchange(slider14);
-    );
+    ) : choice == 21 ? timing_open_settings();
   );
   help_prev_right = right;
   0;
@@ -135,17 +135,20 @@ function help_note_content(k) (
 function help_status_content(hit) (
   strcpy(#help_current, #status_hover_current);
   hit == 1 ? (
-    #help_title = "Latest Peak (dBFS)";
+    #help_title = "Peak now (dBFS)";
     #help_body = "Peak of the newest captured 32-sample hop, not the maximum over history. Freeze holds this captured reading; stopped transport does not make it a live meter.";
-    strcat(#help_body, " Stereo uses the louder channel. Overlay and Split report L and R separately. 0 dBFS is the digital full-scale reference.");
+    strcat(#help_body, " The footer uses the louder channel. 0 dBFS is digital full scale.");
+    sprintf(#help_current, "Peak now L %.1f / R %.1f dBFS\nL-R %.1f dB", g_now_l_db, g_now_r_db, g_channels_differ_db);
+    strcat(#help_body, " L-R is the newest L Peak minus R Peak, not average balance or phase/correlation. Matching envelopes do not establish identical waveforms.");
   ) : hit == 2 ? (
     #help_title = "Latest RMS (dBFS)";
     #help_body = "RMS of the newest captured 32-sample hop, before display smoothing. It measures signal power, not perceived loudness or LUFS. Freeze holds this reading.";
-    strcat(#help_body, " Stereo combines mean L/R power; Overlay and Split report channels separately. The smoothed plot can differ from this number.");
+    strcat(#help_body, " The footer combines mean L/R power. The smoothed plot can differ from this number.");
+    sprintf(#help_current, "RMS now L %.1f / R %.1f dBFS", g_now_lrms_db, g_now_rrms_db);
   ) : hit == 3 ? (
-    #help_title = "Window Peak hold (dBFS)";
+    #help_title = "Window max (dBFS)";
     #help_body = "Highest captured Peak in the visible time window, not a maximum retained since startup. Changing the window can change this reading.";
-    strcat(#help_body, " Stereo uses the louder channel; other views report L and R separately.");
+    strcat(#help_body, " Linked maximum over the visible window, distinct from response Max peak.");
   ) : hit == 4 ? (
     #help_title = "Visible time window";
     #help_body = "Duration of the displayed history in seconds, not time elapsed or loop length. Changing it does not clear capture; Peak hold follows the visible window.";
@@ -165,6 +168,10 @@ function help_status_content(hit) (
       strcat(#help_body, " The Repeat sync helper cannot correct audio/MIDI timing for ranges no longer than one audio block. Increase the Repeat range before capturing again.");
       strcat(#help_body, " Audio and MIDI still pass; captured note timing at the Repeat boundary may be inaccurate.");
     );
+  ) : hit == 8 ? (
+    #help_title = "Batch median";
+    #help_body = "Onset latency and Release time medians over finalized eligible metrics, independently counted. Running, contaminated and baseline-unverified responses are excluded.";
+    strcat(#help_body, " Inspection holds snapshot medians as of the click; capture continues. Interval help retains the median/count when the footer omits them.");
   ) : hit == 6 ? (
     #help_title = "Measurement position";
     snap_n == 0 ? (
@@ -200,7 +207,7 @@ function draw_context_help(ready) local(hit, now, ax, ay, ab, k) (
     ) : slider13 && g_cal_row_hover >= 0 ? (
       sprintf(#help_identity, "timing-row:%d:%d:%d", g_cal_epoch, g_cal_selected, g_cal_row_hover);
       timing_status_content(g_cal_row_hover);
-      ax = g_cal_row_hover_x; ay = g_cal_row_y - 2; ab = g_cal_row_y + 20;
+      ax = g_cal_row_hover_x; ay = g_cal_row_y; ab = g_cal_row_y + RESPONSE_PANEL_HEIGHT;
     ) : g_cal_marker >= 0 ? (
       sprintf(#help_identity, "landmark:%d:%d:%d", g_cal_epoch, g_cal_marker, g_cal_marker_kind);
       timing_hover_content(g_cal_marker, g_cal_marker_kind);
