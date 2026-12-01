@@ -1,5 +1,18 @@
 # BloomScope tests
 
+## 0.1.10 selection-color patch
+
+Selected-response fill uses the MIDI accent independently of landmark colors.
+The actual-source native UI fixture passed **92 assertions with zero failures**,
+including blue `#80C8FF` fill at unchanged 0.28 opacity, coral `#FF7B72` landmark
+styling, and the unchanged unselected-fill branch. The two updated source contracts
+first failed against 0.1.9, then passed with the palette call corrected.
+
+Checks: 324 repository pytest cases, 205 BloomScope unittest cases, 48 arithmetic
+checks and header/diff lint passed. These command totals overlap. No detector,
+measurement or parameter-slot changes were made. Earlier 0.1.9 reports below
+describe their own checkpoint.
+
 ## 0.1.9 release acceptance
 
 The 0.1.9 UX has no response-details popup or Response/Batch table. Click

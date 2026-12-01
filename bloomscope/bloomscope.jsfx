@@ -1,7 +1,7 @@
 desc:BloomScope
 // @description BloomScope
 // @author Giorgio Robino
-// @version 0.1.9
+// @version 0.1.10
 // @about
 //   See how your instrument's sound unfolds in relation to MIDI notes.
 //
@@ -55,7 +55,8 @@ desc:BloomScope
 //   MIDI uses a configurable light-blue palette: note-on heads point up with continuous guides;
 //   note-off heads point down with dashed guides, independently of channel.
 //   Each audio side has its own colour (left green, right amber) for the peak contour, and the
-//   area under it is shaded from the curve towards the panel floor.
+//   area under it is shaded from the curve towards the panel floor. Selected-response
+//   fill uses the MIDI accent (light blue by default), independently of landmark colors.
 //   Right-click for Timing, Velocity gate or the Velocity strip preview: an independent
 //   right-hand 0..127 scale and per-note gate plateaus, not velocity-to-dBFS conversion. Note-off
 //   ends the MIDI gate, not necessarily the sound; open gates have no false off.
@@ -119,13 +120,7 @@ desc:BloomScope
 //   [script main=main] bloomscope_loop_companion.lua
 //   [script main=main] bloomscope_track_context.lua
 // @changelog
-//   Click holds the view without a details popup; a second click or Esc resumes live. MIDI/audio timing lines share the axis, and all views have legends.
-//   Distinguish Onset, First peak, Max peak and Quiet with shapes in the existing plot legend, without extra space or crossing label leaders.
-//   Measure Onset latency, Release time, Rise time and Response span with independent onset/quiet thresholds, including a -72 dBFS quiet option.
-//   Keep capture context and macro medians in one readable footer; batch statistics exclude provisional and unverified-startup measurements.
-//   Align First/Max symbols with the displayed Peak contour without changing detector times or measured amplitudes.
-//   Show pitch and velocity as E4 (69) only in the lower MIDI strip; plot plateaus use lines and triangle heads without text.
-//   Preserve existing parameter slots; the old peak window now bounds First peak search, while the raw maximum follows the whole response.
+//   Restore blue selection fill independently of landmark colors.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 

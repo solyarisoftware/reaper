@@ -61,7 +61,9 @@ notes are absent, check MIDI pass-through/output routing; do not infer zero late
 
 These full-size **0.1.9** screenshots show one deterministic stereo/MIDI demonstration
 processed by the actual detector and capture engine, with a custom coral landmark
-accent. They are not measurements of a particular sample library. The middle gesture
+accent. They retain 0.1.9's landmark-colored selection fill; the 0.1.10 patch uses
+MIDI blue for selection independently of that accent. They are not measurements of
+a particular sample library. The middle gesture
 is selected; note labels include velocity, and First/Max symbols follow the visible
 Peak contours. Only REAPER's window/preset chrome was cropped; the full JSFX canvas
 is preserved.
@@ -406,7 +408,9 @@ landmarks = #C4A7FF
 
 The shipped audio-landmark accent is violet; a custom accent, including coral,
 changes its symbols, timing segments and values without changing L/R or MIDI colors.
-Each audio side's RMS/fill tones derive from its contour color.
+Each audio side's RMS/fill tones derive from its contour color. Selected-response
+fill instead uses the MIDI accent (`#80C8FF` by default), keeping the same opacity
+and fade toward Floor. Changing `landmarks` no longer changes selection fill.
 
 | Tone | Derived as | Use |
 |---|---|---|

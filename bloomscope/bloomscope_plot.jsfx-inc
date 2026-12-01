@@ -661,13 +661,14 @@ function plot_response_column_owned(x) local(t, id, s, found, hidden) (
   found && !hidden;
 );
 
-// Selection replaces only the fill; the audio contours and detectors stay intact.
+// Selection uses the MIDI accent independently of landmark colors; audio contours
+// and detectors stay intact.
 // Both branches shade the same way: strong at the curve, fading towards the floor.
 function fill_audio_column(x, y, bottom, r, g, b, a, selected_only) local(span) (
   span = max(0, bottom - y);
   span > 0 ? (
     g_response_fill && x >= g_response_fill_left && x <= g_response_fill_right && plot_response_column_owned(x) ? (
-      palette_landmarks(0.28);
+      palette_midi(0.28);
       gfx_gradrect(x, y, 1, span, gfx_r, gfx_g, gfx_b, gfx_a,
                    0, 0, 0, 0, 0, 0, 0, -FILL_FADE / span);
     ) : !selected_only ? (

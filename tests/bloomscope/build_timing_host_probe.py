@@ -240,6 +240,22 @@ function ui_projection_geometry_test() local(t,ya,yb,cols) (
   ui_fixture();ui_mouse(1);
   0;
 );
+function ui_selection_color_test() local(old_midi,old_landmarks,x) (
+  ui_fixture();ui_mouse(1);g_cal_selected=1;
+  g_response_fill=1;g_response_fill_left=g_plot_x;g_response_fill_right=g_plot_x+g_plot_w;
+  old_midi=palette_midi_rgb;old_landmarks=palette_landmarks_rgb;
+  palette_midi_rgb=0x80C8FF;palette_landmarks_rgb=0xFF7B72;
+  x=ev_x_of_time(5,snap_now_t,g_plot_w/slider2);
+  ui_assert(plot_response_column_owned(x));
+  fill_audio_column(x,g_plot_y+10,g_plot_y+g_panel_h,0.3,0.4,0.5,0.55,0);
+  ui_assert(abs(gfx_r-128/255)<0.00001&&abs(gfx_g-200/255)<0.00001&&gfx_b==1&&gfx_a==0.28);
+  ui_assert(palette_landmarks_rgb==0xFF7B72);
+  g_response_fill=0;fill_audio_column(x,g_plot_y+10,g_plot_y+g_panel_h,0.3,0.4,0.5,0.55,0);
+  ui_assert(gfx_r==0.3&&gfx_g==0.4&&gfx_b==0.5&&gfx_a==0.55);
+  palette_landmarks(1);ui_assert(gfx_r==1&&abs(gfx_g-123/255)<0.00001&&abs(gfx_b-114/255)<0.00001);
+  palette_midi_rgb=old_midi;palette_landmarks_rgb=old_landmarks;ui_fixture();ui_mouse(1);
+  0;
+);
 function ui_tests() local(width,height,kind,value,text_w,text_h) (
   width=probe_gfx_w; height=probe_gfx_h;
   ui_fixture(); probe_mouse_cap=0; probe_mouse_x=-10; probe_mouse_y=-10; ui_mouse(1);
@@ -292,7 +308,7 @@ function ui_tests() local(width,height,kind,value,text_w,text_h) (
   cal_reset_data(); snapshot_calibration(); ui_mouse(1);
   ui_assert(g_cal_details&&!g_inspection_valid&&g_cal_details_epoch==g_cal_epoch);
   timing_popup_key(27); slider14=-60; sliderchange(slider14); ui_fixture(); ui_mouse(1);
-  ui_snapshot_test();ui_measurement_continues_test();ui_timing_strip_test();ui_projection_geometry_test();
+  ui_snapshot_test();ui_measurement_continues_test();ui_timing_strip_test();ui_projection_geometry_test();ui_selection_color_test();
   ui_mouse(0);draw_status();ui_assert(match("*Updating*",#cal_footer_context));
   ui_assert(!g_cal_row_data&&match("*updating*",#cal_row_message));
   ui_fixture();ui_mouse(1);draw_plot();draw_calibration_markers(1);

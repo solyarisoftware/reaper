@@ -19,7 +19,7 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(main.splitlines()[0], 'desc:BloomScope')
         self.assertIn('// @description BloomScope\n', main)
         version = re.search(r'^// @version (\S+)$', main, re.MULTILINE).group(1)
-        self.assertEqual(version, '0.1.9')
+        self.assertEqual(version, '0.1.10')
         self.assertIn('//   ' + TAGLINE, main)
         layout = (PACKAGE / 'bloomscope_layout.jsfx-inc').read_text()
         self.assertIn('BLOOMSCOPE_VERSION = "' + version + '";', layout)

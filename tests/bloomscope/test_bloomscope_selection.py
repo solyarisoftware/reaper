@@ -261,11 +261,13 @@ class SelectionTests(unittest.TestCase):
         self.assertIn("below Floor",body(self.layout,"landmark_legend_text"))
         self.assertIn("g_cal_db>=slider3 ?",body(self.timing,"draw_calibration_markers"))
 
-    def test_fill_observed_end_violet_gradient_and_original_lr_contours(self):
+    def test_fill_observed_end_blue_gradient_and_original_lr_contours(self):
         fill = body(self.timing, "prepare_response_fill")
         self.assertIn("start = cal_snap_field(k, 5)", fill)
         self.assertIn("finish = cal_response_end(k)", fill)
-        self.assertIn("palette_landmarks(0.28)", body(self.plot, "fill_audio_column"))
+        selected_fill=body(self.plot,"fill_audio_column")
+        self.assertIn("palette_midi(0.28)",selected_fill)
+        self.assertNotIn("palette_landmarks(",selected_fill)
         self.assertIn("x >= g_response_fill_left && x <= g_response_fill_right", self.plot)
         self.assertIn("plot_response_column_owned(x)", body(self.plot, "fill_audio_column"))
         ownership = body(self.plot, "plot_response_column_owned")

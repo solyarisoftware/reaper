@@ -104,7 +104,8 @@ class PaletteTests(unittest.TestCase):
         self.assertIn("palette_unpack(palette_landmarks_rgb, alpha)", self.palette)
         timing = (SRC / "bloomscope_timing.jsfx-inc").read_text()
         self.assertIn("palette_landmarks", timing)
-        self.assertIn("palette_landmarks(0.28)", self.plot)
+        self.assertIn("palette_midi(0.28)",self.plot)
+        self.assertNotIn("palette_landmarks(0.28)",self.plot)
 
     def test_sides_have_their_own_key_and_do_not_touch_midi(self):
         rgb = load_palette(["left = #009E73", "right = #D55E00"])

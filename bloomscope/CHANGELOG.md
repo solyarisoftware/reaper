@@ -1,5 +1,9 @@
 # BloomScope changelog
 
+## 0.1.10 — 2026-12-01
+
+- Restore blue selection fill independently of landmark colors.
+
 ## 0.1.9 — 2026-12-01
 
 - Click holds the view without a details popup; a second click or Esc resumes live. MIDI/audio timing lines share the axis, and all views have legends.
