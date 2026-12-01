@@ -101,6 +101,7 @@ desc:BloomScope
 //   Documentation https://github.com/solyarisoftware/reaper/tree/master/bloomscope
 //   Issues https://github.com/solyarisoftware/reaper/issues
 //   Discussions https://github.com/solyarisoftware/reaper/discussions
+// @screenshot https://raw.githubusercontent.com/solyarisoftware/reaper/e2a262d08568616005506890207185244e7f9dbc/bloomscope/images/bloomscope-019-stereo.png
 // @provides
 //   bloomscope_midi.jsfx-inc
 //   bloomscope_capture.jsfx-inc
