@@ -15,12 +15,15 @@ function velocity_stem(t, value, off, target) local(x, p, y, bottom) (
     x = ev_x_of_time(t, snap_now_t, g_plot_w / max(slider2, 1));
     slider10 == 2 ? (
       event_colour(off, 0.16);
-      draw_guide_line(x, velocity_y(value, 0), target, off);
+      slider13 ? (
+        draw_guide_line(x,floor(velocity_y(value,0)+0.5),ev_panel_y(g_panels-1)+g_panel_h,off);
+        draw_guide_line(x,g_midi_y,target,off);
+      ) : draw_guide_line(x,floor(velocity_y(value,0)+0.5),target,off);
     );
     event_colour(off, 0.42);
     p = 0;
     loop(g_panels,
-      y = velocity_y(value, p);
+      y = floor(velocity_y(value, p)+0.5);
       bottom = ev_panel_y(p) + g_panel_h;
       draw_guide_line(x, y, bottom, off);
       p += 1;
@@ -36,8 +39,8 @@ function velocity_strip_note(k,panel) local(on,end,off,value,x1,x2,y,top,bottom,
   end = note_field(k, 5) == 0 ? snap_now_t : min(note_field(k, 1), snap_now_t);
   off = note_field(k, 5) == 1 && note_field(k, 1) <= snap_now_t;
   value = min(127, max(0, note_field(k, 4)));
-  x1 = max(g_plot_x, ev_x_of_time(on, snap_now_t, g_plot_w / max(slider2, 1)));
-  x2 = min(g_plot_x + g_plot_w, ev_x_of_time(end, snap_now_t, g_plot_w / max(slider2, 1)));
+  x1 = max(g_plot_x, floor(ev_x_of_time(on, snap_now_t, g_plot_w / max(slider2, 1))+0.5));
+  x2 = min(g_plot_x + g_plot_w, floor(ev_x_of_time(end, snap_now_t, g_plot_w / max(slider2, 1))+0.5));
   y = velocity_y(value, panel);
   top = ceil(ev_panel_y(panel)); bottom = floor(ev_panel_y(panel) + g_panel_h);
   head = g_note_marker_h;
@@ -56,7 +59,35 @@ function velocity_strip_note(k,panel) local(on,end,off,value,x1,x2,y,top,bottom,
   0;
 );
 
+// Values belong above their true velocity plateau; pitch stays in the MIDI strip.
+// GUI-only bounded layout storage, separate from audio/calibration fields.
+function velocity_gate_label(k,panel,x1,x2,y) local(old_font,old_r,old_g,old_b,old_a,w,h,x,ty,top,bottom,j,b,overlap,value) (
+  note_field(k,7) ? (
+    value=floor(note_field(k,4)+0.5);sprintf(#velocity_gate_number,"%d",value);
+    old_font=gfx_getfont()+1;old_r=gfx_r;old_g=gfx_g;old_b=gfx_b;old_a=gfx_a;gfx_setfont(5,"Arial",TIMING_LABEL_FONT,0);gfx_measurestr(#velocity_gate_number,w,h);
+    x=floor(x1+(x2-x1-w)/2+0.5);top=ev_panel_y(panel);bottom=top+g_panel_h;
+    ty=floor(y-h-3);ty<top+2 ? ty=floor(y+3);
+    overlap=0;j=max(0,g_velocity_label_count-64);
+    while(j<g_velocity_label_count&&!overlap) (
+      b=MEM_GUI_VELOCITY+j*12;
+      x<mem[b+6]+mem[b+8]+3&&x+w+3>mem[b+6]&&ty<mem[b+7]+mem[b+9]+3&&ty+h+3>mem[b+7] ? overlap=1;
+      j+=1;
+    );
+    !overlap&&w+6<=x2-x1&&x>=g_plot_x+2&&x+w<=g_plot_x+g_plot_w-2&&ty>=top+2&&ty+h<=bottom-2 ? (
+      gfx_r=0;gfx_g=0;gfx_b=0;gfx_a=1;gfx_rect(x-2,ty-1,w+4,h+2);
+      palette_midi(1);gfx_x=x;gfx_y=ty;gfx_drawstr(#velocity_gate_number);
+      b=MEM_GUI_VELOCITY+g_velocity_label_count*12;
+      mem[b]=note_field(k,0);mem[b+1]=note_field(k,1);mem[b+2]=value;mem[b+3]=x1;mem[b+4]=x2;mem[b+5]=y;
+      mem[b+6]=x;mem[b+7]=ty;mem[b+8]=w;mem[b+9]=h;mem[b+10]=panel;mem[b+11]=k;
+      g_velocity_label_count+=1;
+    );
+    gfx_r=old_r;gfx_g=old_g;gfx_b=old_b;gfx_a=old_a;gfx_setfont(old_font);
+  );
+  0;
+);
+
 function draw_velocity_gates() local(pass, k, p, v, on, end, off, value, x1, x2, y, row_h, target) (
+  g_velocity_label_count=0;
   g_velocity_active && g_panels_fit ? (
     row_h = (g_midi_h - MIDI_STRIP_HEADING) / max(g_midi_pitches, 1);
     // Paint continuous on/hold geometry first, then received dashed offs.
@@ -72,13 +103,13 @@ function draw_velocity_gates() local(pass, k, p, v, on, end, off, value, x1, x2,
           target = note_row_bar(note_field(k, 2), row_h);
           pass == 0 ? (
             velocity_stem(on, value, 0, target);
-            x1 = max(g_plot_x, ev_x_of_time(on, snap_now_t, g_plot_w / max(slider2, 1)));
-            x2 = min(g_plot_x + g_plot_w, ev_x_of_time(end, snap_now_t, g_plot_w / max(slider2, 1)));
+            x1 = max(g_plot_x, floor(ev_x_of_time(on, snap_now_t, g_plot_w / max(slider2, 1))+0.5));
+            x2 = min(g_plot_x + g_plot_w, floor(ev_x_of_time(end, snap_now_t, g_plot_w / max(slider2, 1))+0.5));
             event_colour(0, slider12 == 2 ? 0.95 : 0.55);
             p = 0;
             loop(g_panels,
-              y = velocity_y(value, p);
-              x2 >= x1 ? gfx_line(x1, y, x2, y);
+              y = floor(velocity_y(value, p)+0.5);
+              x2 >= x1 ? (gfx_line(x1,y,x2,y);velocity_gate_label(k,p,x1,x2,y););
               p += 1;
             );
           ) : off ? velocity_stem(note_field(k, 1), value, 1, target);

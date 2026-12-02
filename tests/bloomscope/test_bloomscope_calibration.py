@@ -29,7 +29,8 @@ class CalibrationTests(unittest.TestCase):
         self.assertIn("MEM_CAL_MARK_Y=MEM_CAL_NOTE_TRIAL+MIDI_CAPACITY",engine)
         self.assertIn("MEM_CAL_MARK_TIME=MEM_CAL_MARK_Y+CAL_CAPACITY*4",engine)
         self.assertIn("MEM_CAL_END=MEM_CAL_MARK_TIME+CAL_CAPACITY*4",engine)
-        self.assertIn("MEM_CAPTURE_BASE = MEM_CAL_END", self.main)
+        self.assertIn("landmark_init(MEM_CAL_END)", self.main)
+        self.assertIn("MEM_CAPTURE_BASE = MEM_GUI_END", self.main)
         # Derive disjoint spans from the actual declarations, not old literals.
         spans = []
         end = 0

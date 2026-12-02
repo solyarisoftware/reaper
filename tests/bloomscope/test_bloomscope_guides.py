@@ -39,8 +39,9 @@ class GuideTests(unittest.TestCase):
         self.assertIn("loop(2,", self.notes)
         self.assertIn("p == 0 && note_field(k, 7)", self.notes)
         self.assertIn("p == 1 && note_field(k, 5) == 1", self.notes)
-        self.assertIn("y += 6", self.notes)
-        self.assertIn("min(y + 3, bottom)", self.notes)
+        self.assertIn("y+=6", self.notes)
+        self.assertIn("g_plot_y+floor((top-g_plot_y)/6)*6", self.notes)
+        self.assertIn("min(y+3,bottom)", self.notes)
         self.assertLess(self.notes.index("loop(2,"), self.notes.index("draw_note_arrow(x1"))
 
     def test_native_context_menu_and_larger_axis_labels(self):

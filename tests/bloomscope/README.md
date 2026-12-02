@@ -1,10 +1,20 @@
 # BloomScope tests
 
+## 0.1.12 compact monochrome display
+
+The actual-source native UI probe checks 12 px lane geometry, private GUI memory,
+corner-linked badge anchors/hit regions, font restoration, labels and unchanged
+selection/publication. The detector and Repeat probes are independent. The
+`test_bloomscope_compact_ui.py` contracts cover fragmented dash phase, shared
+raster columns, bounded per-instance scratch and pitch/velocity label separation.
+These are not a complete dense-layout/performance acceptance claim.
+
+
 ## 0.1.11 permanent timeline and live selection
 
 Every accepted visible group has true-scale AUDIO/MIDI bars on black. Aggregate
 first-on/final-off guides and temporal grid are behind the bars; integer-ms black
-labels fit inside phases or a whole green L/S/R summary. S is total Audio Span,
+labels fit inside phases or a whole Body L/S/R summary. S is total Audio Span,
 not Body. Narrow labels are omitted rather than clipped, wrapped or stretched.
 Click selection is stable and reader-only: publication remains live, hovering
 another group does not retarget status details, and manual Freeze is independent.

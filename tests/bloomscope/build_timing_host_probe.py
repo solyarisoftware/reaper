@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Actual-source 0.1.11 timeline/selection UI probe; explicit synthetic host state.
+"""Actual-source 0.1.12 timeline/selection UI probe; explicit synthetic host state.
 
 Namespace BloomScope_Timing_Probe_v1; magic 9819, checks/failures 1/2,
 failed indices from 32. No real transport/DSP callback changes. Generate externally.
@@ -115,6 +115,7 @@ function ui_fixture() (
 function ui_mouse(frame) (
   timing_input_guard();selection_guard();ctl_mouse_guarded();
   frame ? prepare_peak_marker_projection(1) : g_peak_projection_ready=0;
+  prepare_landmark_badges(frame);
   timing_mouse(1,frame);prepare_response_fill(1,frame);
   0;
 );
@@ -174,7 +175,7 @@ function ui_bar_test() local(view,width,window,k,x1,x2,w,h,labels,old_midi,old_l
   timing_phase_value(0,0,0);ui_assert(strcmp(#timing_value,"0 ms")==0);
   timing_phase_value(-1,0,0);ui_assert(strcmp(#timing_value,"—")==0);
   ui_assert(timing_segment(8,8.024,g_cal_row_y+2,0,1,0));
-  ui_assert(abs(g_timing_x2-g_timing_x1-0.024*g_plot_w/slider2)<0.001);
+  ui_assert(abs(g_timing_x2-g_timing_x1-0.024*g_plot_w/slider2)<=1);
   ui_assert(!timing_segment(9.5,8,g_cal_row_y+2,0,1,0));
   gfx_setfont(1,"Arial",12,0);gfx_measurestr("L25 S557 R98 ms",w,h);
   ui_assert(timing_label("L25 S557 R98 ms",g_plot_x,g_plot_x+w+6,g_cal_row_y+2,0));
@@ -194,8 +195,8 @@ function ui_bar_test() local(view,width,window,k,x1,x2,w,h,labels,old_midi,old_l
   old_midi=palette_midi_rgb;old_landmarks=palette_landmarks_rgb;
   palette_midi_rgb=0x80C8FF;palette_landmarks_rgb=0xFF7B72;
   palette_timing(0,1);ui_assert(gfx_r==1&&abs(gfx_g-123/255)<0.001);
-  palette_timing(1,1);ui_assert(abs(gfx_r-140/255)<0.001&&abs(gfx_g-217/255)<0.001);
-  palette_timing(2,1);ui_assert(abs(gfx_r-242/255)<0.001&&abs(gfx_g-194/255)<0.001);
+  palette_timing(1,1);ui_assert(gfx_r==1&&gfx_g==1&&gfx_b==1);
+  palette_timing(2,1);ui_assert(abs(gfx_r-184/255)<0.001&&abs(gfx_g-184/255)<0.001&&abs(gfx_b-184/255)<0.001);
   palette_midi_rgb=old_midi;palette_landmarks_rgb=old_landmarks;
   // Unknown/excluded groups retain MIDI and selection feedback without fake audio.
   cal_put(2,10,cal_field(2,10)|CAL_BAD);cal_put(2,13,1);snapshot_calibration();ui_mouse(1);selection_open(2);ui_mouse(1);
@@ -269,13 +270,31 @@ function ui_settings_legend_test() local(width,kind) (
   ui_assert(g_landmark_bottom<=g_plot_y+g_panel_h-2);
   slider14=-72;cal_db=-72;snapshot_calibration();landmark_legend_text(3);ui_assert(match("*below Floor*",#mark_letter));
   probe_gfx_w=width;ui_fixture();ui_mouse(1);
-  mem[MEM_MIDI_SNAP+2*MIDI_FIELDS+4]=69;note_event_label(2);ui_assert(strcmp(#note_label,"E4 (69)")==0);
+  mem[MEM_MIDI_SNAP+2*MIDI_FIELDS+4]=69;note_event_label(2);ui_assert(strcmp(#note_label,"E4")==0);
   #note_label="unchanged";velocity_strip_note(2,0);ui_assert(strcmp(#note_label,"unchanged")==0);
   ui_fixture();ui_mouse(1);
   0;
 );
+function ui_badge_test() local(k,p,kind,x,y,old_font) (
+  ui_fixture();ui_mouse(1);ui_assert(TIMING_BAR_HEIGHT==12&&TIMING_LANE_HEIGHT==12&&TIMING_LANE_GAP==5);
+  ui_assert(MEM_GUI_PACK-MEM_GUI_BADGES==CAL_CAPACITY*8*16);
+  ui_assert(MEM_GUI_END<=MEM_CAPTURE_BASE&&MEM_GUI_VELOCITY>MEM_GUI_PACK);
+  ui_assert(g_badge_count>0);k=0;
+  loop(g_cal_count,
+    kind=0;loop(4,
+      timing_badge_record(k,kind,0) ? (
+        ui_assert(g_badge_corner_x==g_badge_x||g_badge_corner_x==g_badge_x+g_badge_w-1);
+        ui_assert(g_badge_corner_y==g_badge_y||g_badge_corner_y==g_badge_y+g_badge_h-1);
+        ui_assert(abs(g_badge_raw_x-g_badge_cx)<=0.5&&abs(g_badge_raw_y-g_badge_cy)<=0.5);
+        probe_mouse_x=g_badge_x+3;probe_mouse_y=g_badge_y+3;ui_assert(timing_badge_hover_distance(k,kind,0)==0);
+      );kind+=1;
+    );k+=1;
+  );
+  old_font=gfx_getfont();timing_badge_geometry(300,100,2,0,0,0);ui_assert(gfx_getfont()==old_font);
+  ui_fixture();ui_mouse(1);0;
+);
 function ui_tests() (
-  ui_selection_test();ui_publication_test();ui_bar_test();ui_density_guides_test();ui_partial_test();ui_settings_legend_test();
+  ui_badge_test();ui_selection_test();ui_publication_test();ui_bar_test();ui_density_guides_test();ui_partial_test();ui_settings_legend_test();
   gmem[0]=9819;
   0;
 );

@@ -101,7 +101,9 @@ class PaletteTests(unittest.TestCase):
         self.assertEqual(changed["landmarks"], 0xC4A7FF)
         self.assertEqual(changed["left"], 0x123456)
         self.assertIn('"landmarks=", 10', self.palette)
-        self.assertIn("palette_unpack(palette_landmarks_rgb, alpha)", self.palette)
+        self.assertIn("palette_unpack(0xFFFFFF, alpha)", self.palette)
+        self.assertIn("TIMING_BODY_RGB = 0xFFFFFF", self.palette)
+        self.assertIn("TIMING_RELEASE_RGB = 0xB8B8B8", self.palette)
         timing = (SRC / "bloomscope_timing.jsfx-inc").read_text()
         self.assertIn("palette_landmarks", timing)
         self.assertIn("palette_midi(g_cal_selected>=0 ? 0.28 : 0.14)",self.plot)
@@ -253,7 +255,7 @@ class PaletteTests(unittest.TestCase):
         for text in ("#80C8FF", "#8CD9B2", "#F2C261", "<resource>/Data/bloomscope/colors.txt",
                      "Reload colors", "not shipped or overwritten by ReaPack",
                      "not saved in a project/preset", "inline comments",
-                     "no recompile, history reset", "0 and 127 have labels",
+                     "without recompiling or clearing history", "0 and 127 have labels",
                      "| peak | the value you write |", "| fill | × 0.42 |"):
             self.assertIn(text, readme)
 

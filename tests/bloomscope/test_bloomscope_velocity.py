@@ -130,7 +130,7 @@ class VelocityTests(unittest.TestCase):
         self.assertIn("draw_note_arrow(x1, y, g_note_marker_h, 0)", self.notes)
         self.assertIn("draw_note_arrow(x2, y - 1, g_note_marker_h, 1)", self.notes)
         self.assertIn("slider10 == 2 ?", self.module)
-        self.assertIn("draw_guide_line(x, velocity_y(value, 0), target, off)", self.module)
+        self.assertIn("draw_guide_line(x,floor(velocity_y(value,0)+0.5),target,off)", self.module)
         self.assertIn("event_colour(off, 0.16)", self.module)
         self.assertIn("event_colour(off, 0.42)", self.module)
         self.assertIn("event_colour(0, slider12 == 2 ? 0.95 : 0.55)", self.module)
@@ -142,17 +142,21 @@ class VelocityTests(unittest.TestCase):
         self.assertIn("choice == 8 || choice == 9", self.help)
         self.assertIn("slider12 == 2 ? (", self.module)
         self.assertIn("velocity_strip_note(k, p)", self.module)
-        preview=self.module.split("function velocity_strip_note(",1)[1].split("function draw_velocity_gates(",1)[0]
+        preview=self.module.split("function velocity_strip_note(",1)[1].split("function velocity_gate_label(",1)[0]
         for forbidden in ("note_pitch_name(","note_event_label(","gfx_drawstr(","gfx_measurestr(","MEM_MIDI_PITCH"):
             self.assertNotIn(forbidden,preview)
         self.assertNotIn("MEM_MIDI_PITCH",self.module)
         self.assertIn("draw_notes();", self.main)
 
-    def test_note_velocity_label_is_always_in_lower_strip(self):
+    def test_pitch_strip_and_velocity_gate_use_separate_labels(self):
         formatter=self.notes.split("function note_event_label(",1)[1].split("/**",1)[0]
-        self.assertIn('"%s%d (%d)"',formatter)
-        self.assertIn("note_field(k,4)",formatter)
-        self.assertIn('"%s%d (—)"',formatter)
+        self.assertIn('"%s%d"',formatter)
+        self.assertNotIn("note_field(k,4)",formatter)
+        label=self.module.split("function velocity_gate_label(",1)[1].split("function draw_velocity_gates(",1)[0]
+        self.assertIn('sprintf(#velocity_gate_number,"%d",value)',label)
+        self.assertIn('floor(y-h-3)',label)
+        self.assertIn('TIMING_LABEL_FONT',label)
+        self.assertIn('old_font=gfx_getfont()+1',label)
         strip=self.notes.split("function draw_notes()",1)[1]
         self.assertIn("note_event_label(k)",strip)
         self.assertNotIn("note_pitch_name(pitch)",strip)

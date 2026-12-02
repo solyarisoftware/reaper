@@ -53,12 +53,11 @@ function note_pitch_name(pitch) local(pc) (
   0;
 );
 
-// Note-on velocity belongs in the lower strip. Unmatched offs have no known
-// attack velocity: an em dash is honest, not a fabricated zero.
+// Pitch stays in the lower strip; known velocity is labeled above its plot gate.
+// Unmatched offs never acquire a fabricated velocity.
 function note_event_label(k) (
   note_pitch_name(note_field(k,2));
-  note_field(k,7) ? sprintf(#note_label,"%s%d (%d)",#note_name,floor(note_field(k,2)/12)-1,note_field(k,4)) :
-    sprintf(#note_label,"%s%d (—)",#note_name,floor(note_field(k,2)/12)-1);
+  sprintf(#note_label,"%s%d",#note_name,floor(note_field(k,2)/12)-1);
   0;
 );
 
@@ -80,16 +79,18 @@ function draw_note_arrow(x, base_y, height, off) local(i, half, left, right, py,
   0;
 );
 
+
 function draw_guide_line(x, top, bottom, off) local(y) (
   // Match the shared arrow's raster column, without changing event times.
   x = floor(x + 0.5);
+  top=ceil(top);bottom=floor(bottom);
   off ? (
-    y = top;
-    while (y < bottom) (
-      gfx_line(x, y, x, min(y + 3, bottom));
-      y += 6;
+    y=g_plot_y+floor((top-g_plot_y)/6)*6;
+    while(y<=bottom) (
+      max(top,y)<=min(y+3,bottom) ? gfx_line(x,max(top,y),x,min(y+3,bottom));
+      y+=6;
     );
-  ) : gfx_line(x, top, x, bottom);
+  ) : gfx_line(x,top,x,bottom);
   0;
 );
 
@@ -110,7 +111,8 @@ function draw_note_guide(t, off, target_y) local(p, x, y, bottom) (
       g_panels == 2 ? draw_guide_line(x, g_panel_y0 + g_panel_h, g_panel_y1, off);
       bottom = ev_panel_y(g_panels - 1) + g_panel_h;
       slider13 ? (
-        draw_guide_line(x,bottom,g_cal_row_y,off);
+        // Group endpoint bridges are painted by draw_timing_grid. Internal
+        // note guides stop at the plot edge, leaving no time-axis stubs.
         draw_guide_line(x,g_midi_y,target_y,off);
       ) : draw_guide_line(x, bottom, target_y, off);
     );
@@ -226,11 +228,11 @@ function draw_notes() local(k, p, on, end, off, ch, has_on, pitch, x1, x2, y, ly
       );
       p += 1;
     );
-    gfx_setfont(1, "Arial", 16);
+    gfx_setfont(5,"Arial",TIMING_LABEL_FONT,0);
     gfx_measurestr("Mg", tw, label_h);
     gfx_setfont(1, "Arial", 11);
-    draw_note_heading(row_h < max(18, label_h), snap_midi_dropped > 0);
-    gfx_setfont(1, "Arial", 16);
+    draw_note_heading(row_h < max(12, label_h), snap_midi_dropped > 0);
+    gfx_setfont(5,"Arial",TIMING_LABEL_FONT,0);
     p = 0;
     loop(128, mem[MEM_MIDI_PITCH + p] = g_plot_x - 4; p += 1; );
     k = 0;
@@ -270,7 +272,7 @@ function draw_notes() local(k, p, on, end, off, ch, has_on, pitch, x1, x2, y, ly
           g_note_hover_bottom = ly + row_h;
         );
         // Truncated bars end plainly: no false received note-off marker.
-        row_h >= max(18, label_h) ? (
+        row_h >= max(12, label_h) ? (
           note_event_label(k);
           gfx_measurestr(#note_label, tw, th);
           lx = x1 + 5;

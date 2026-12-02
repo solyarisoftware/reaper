@@ -681,7 +681,8 @@ class BloomScopeMidiTests(unittest.TestCase):
         self.assertLess(main.index("frame_ok = snapshot_capture()"), main.index("frame_ok = snapshot_midi()"))
         self.assertIn("atomic_get(cap_lifecycle_epoch) != frame_epoch || frame_rate != srate ? frame_ok = 0", main)
         self.assertIn("cal_init(MEM_MIDI_END)", main)
-        self.assertIn("MEM_CAPTURE_BASE = MEM_CAL_END", main)
+        self.assertIn("landmark_init(MEM_CAL_END)", main)
+        self.assertIn("MEM_CAPTURE_BASE = MEM_GUI_END", main)
 
     def test_source_shared_strip_guides_labels_and_audio_space(self):
         main = (SRC / "bloomscope.jsfx").read_text()
@@ -703,8 +704,8 @@ class BloomScopeMidiTests(unittest.TestCase):
         self.assertIn("loop(g_panels,", notes)
         self.assertIn("draw_note_guide(note_field(k, 0), 0, target - g_note_marker_h)", notes)
         self.assertIn("draw_note_guide(note_field(k, 1), 1, target + g_note_marker_h - 1)", notes)
-        self.assertIn('gfx_setfont(1, "Arial", 16)', notes)
-        self.assertIn("row_h >= max(18, label_h)", notes)
+        self.assertIn('gfx_setfont(5,"Arial",TIMING_LABEL_FONT,0)', notes)
+        self.assertIn("row_h >= max(12, label_h)", notes)
         self.assertNotIn('"%s ch%d v%d"', notes)
         self.assertIn("g_note_hover = k + 1", notes)
         self.assertIn("dense rows (labels omitted)", notes)
@@ -1153,7 +1154,7 @@ class BloomScopeJointTests(unittest.TestCase):
             for text in candidates:
                 self.assertIn(f'"{text}"', notes)
         self.assertIn("while (tw > avail && tier < 3)", notes)
-        self.assertIn("draw_note_heading(row_h < max(18, label_h), snap_midi_dropped > 0);", notes)
+        self.assertIn("draw_note_heading(row_h < max(12, label_h), snap_midi_dropped > 0);", notes)
         self.assertNotIn("tw <= g_plot_w ? (", notes)
 
 

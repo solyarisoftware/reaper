@@ -110,8 +110,8 @@ class SelectionTests(unittest.TestCase):
         self.assertIn('timing_text("AUDIO"', row)
         self.assertIn('timing_text("MIDI"', row)
         self.assertIn("TIMING_STRIP_HEIGHT = 36", self.layout)
-        self.assertIn("TIMING_BAR_HEIGHT = 16", self.layout)
-        self.assertIn("TIMING_LANE_GAP = 1", self.layout)
+        self.assertIn("TIMING_BAR_HEIGHT = 12", self.layout)
+        self.assertIn("TIMING_LANE_GAP = 5", self.layout)
 
     def test_black_strip_and_aggregate_endpoint_guides(self):
         draw = body(self.timing, "draw_timing_row")
@@ -122,7 +122,9 @@ class SelectionTests(unittest.TestCase):
         self.assertIn("cal_snap_field(k,off ? 4 : 3)", grid)
         self.assertNotIn("note_field(", grid)
         guide = body(self.notes, "draw_note_guide")
-        self.assertIn("draw_guide_line(x,bottom,g_cal_row_y,off)", guide)
+        self.assertNotIn("draw_guide_line(x,bottom,g_cal_row_y,off)", guide)
+        self.assertIn("draw_timing_bridge_guides();", self.main)
+        self.assertIn("g_panel_h,g_cal_row_y,off)", body(self.timing,"draw_timing_bridge_guides"))
         self.assertIn("draw_guide_line(x,g_midi_y,target_y,off)", guide)
 
     def test_true_scale_zero_short_open_and_window_clipping(self):
@@ -252,7 +254,7 @@ class SelectionTests(unittest.TestCase):
             self.assertIn(f"sliderchange(slider{slider})", body(self.timing, "timing_setting_change"))
         self.assertNotIn("cal_put(", self.timing)
 
-    def test_legend_landmark_geometry_is_not_redesigned(self):
+    def test_legend_uses_shared_corner_linked_landmark_glyphs(self):
         legend = body(self.timing, "draw_landmark_legend")
         for token in ("cal_snap_field(k,24)==cal_snap_field(k,6)", "!(i==2&&coincident)",
                       "g_legend_next_x1 : g_legend_next_x0", "x=g_plot_x+6;y+=g_legend_row_height"):

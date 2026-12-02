@@ -25,16 +25,16 @@ class HelpTests(unittest.TestCase):
         self.assertLess(self.main.index("draw_context_help(frame_ok"), self.main.index("draw_timing_popup(cal_frame_ok)"))
 
     def test_larger_pitch_only_labels_and_measured_dense_threshold(self):
-        self.assertIn('gfx_setfont(1, "Arial", 16)', self.notes)
+        self.assertIn('gfx_setfont(5,"Arial",TIMING_LABEL_FONT,0)', self.notes)
         self.assertIn('gfx_measurestr("Mg", tw, label_h)', self.notes)
-        self.assertIn("row_h >= max(18, label_h)", self.notes)
-        self.assertIn("row_h < max(18, label_h)", self.notes)
+        self.assertIn("row_h >= max(12, label_h)", self.notes)
+        self.assertIn("row_h < max(12, label_h)", self.notes)
         self.assertNotIn('"%s ch%d v%d"', self.notes)
         self.assertIn("lx >= label_end + 4 && lx + tw <= right", self.notes)
 
     def test_dense_and_off_only_hover_without_invented_velocity(self):
         hover = self.notes.index("g_note_hover = k + 1")
-        self.assertLess(hover, self.notes.index("row_h >= max(18, label_h)"))
+        self.assertLess(hover, self.notes.index("row_h >= max(12, label_h)"))
         self.assertIn("g_note_hover = 0", self.notes)
         self.assertIn("note_field(k, 7) ?", self.help)
         self.assertIn("velocity %d", self.help)

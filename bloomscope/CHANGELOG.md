@@ -1,5 +1,11 @@
 # BloomScope changelog
 
+## 0.1.12 — 2026-12-02
+
+- Use white corner-linked landmark badges and compact pitch/velocity labels.
+- Align 12 px timing bars and guides; show white Body and gray Release.
+- Refresh the product page with six real-project examples.
+
 ## 0.1.11 — 2026-12-02
 
 - Show every visible group's audio and MIDI timing on a black shared timeline with aggregate endpoint guides.

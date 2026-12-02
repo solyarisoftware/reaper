@@ -19,7 +19,7 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(main.splitlines()[0], 'desc:BloomScope')
         self.assertIn('// @description BloomScope\n', main)
         version = re.search(r'^// @version (\S+)$', main, re.MULTILINE).group(1)
-        self.assertEqual(version, '0.1.11')
+        self.assertEqual(version, '0.1.12')
         self.assertIn('//   ' + TAGLINE, main)
         layout = (PACKAGE / 'bloomscope_layout.jsfx-inc').read_text()
         self.assertIn('BLOOMSCOPE_VERSION = "' + version + '";', layout)
@@ -57,18 +57,33 @@ class IdentityTests(unittest.TestCase):
                        'baseline unverified','onset latency','release time'):
             self.assertIn(phrase,readme)
 
-    def test_current_three_full_size_screenshots_replace_legacy_video(self):
+    def test_six_current_real_examples_replace_legacy_screenshots(self):
         import struct
         readme=(PACKAGE/'README.md').read_text()
         self.assertNotIn('github.com/user-attachments/assets/',readme)
-        images=re.findall(r'!\[[^\]]*\]\((images/bloomscope-019-[^)]+)\)',readme)
-        self.assertEqual(set(images),{f'images/bloomscope-019-{mode}.png' for mode in ('stereo','overlay','split')})
-        self.assertEqual(len(images),3)
-        self.assertIn('deterministic stereo/MIDI demonstration',readme)
+        self.assertNotIn('images/bloomscope-019-',readme)
+        images=re.findall(r'!\[[^\]]*\]\((images/bloomscope-0112-[^)]+)\)',readme)
+        cases=('overview','isolated','overlap','release','split','repeat')
+        self.assertEqual(set(images),{f'images/bloomscope-0112-{case}.png' for case in cases})
+        self.assertEqual(len(images),6)
+        normalized=' '.join(readme.split())
+        self.assertIn('real instrument/MIDI project',normalized)
+        self.assertIn('No curve, timestamp or numeric label was repainted',normalized)
+        self.assertIn('crop enlarged 2× for readability',normalized)
         for image in images:
             raw=(PACKAGE/image).read_bytes()
             self.assertEqual(raw[:8],b'\x89PNG\r\n\x1a\n')
-            self.assertEqual(struct.unpack('>II',raw[16:24]),(1760,900))
+            size=(750,468) if image.endswith('-overlap.png') else (1280,720)
+            self.assertEqual(struct.unpack('>II',raw[16:24]),size)
+
+    def test_product_page_keeps_full_calculation_reference_in_readme(self):
+        readme=(PACKAGE/'README.md').read_text()
+        self.assertEqual(readme.count('<details>'),4)
+        self.assertEqual(readme.count('</details>'),4)
+        self.assertIn('Complete timing formulas and validity rules',readme)
+        self.assertIn('Complete amplitude, detector and batch calculations',readme)
+        self.assertIn('floor(value_ms + 0.5)',readme)
+        self.assertIn('(v[n/2−1] + v[n/2]) / 2',readme)
 
     def test_documentation_has_parallel_horizontal_streams_and_formulas(self):
         readme=(PACKAGE/'README.md').read_text()
