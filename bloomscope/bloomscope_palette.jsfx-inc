@@ -6,6 +6,10 @@ PALETTE_DEFAULT_MIDI = 0x80C8FF;
 PALETTE_DEFAULT_LEFT = 0x8CD9B2;
 PALETTE_DEFAULT_RIGHT = 0xF2C261;
 PALETTE_DEFAULT_LANDMARKS = 0xC4A7FF;
+// Timing phases, not L/R identities: invariant across views and side overrides.
+TIMING_LATENCY_RGB = 0xFF7B72;
+TIMING_BODY_RGB = 0x8CD9B2;
+TIMING_RELEASE_RGB = 0xF2C261;
 
 // One hex per side, four tones derived from it. The peak contour is the colour
 // the user writes; the rest follows, so one side can never end up as two colours
@@ -129,6 +133,12 @@ function palette_midi(alpha) (
 
 function palette_landmarks(alpha) (
   palette_unpack(palette_landmarks_rgb, alpha);
+);
+
+// phase -1 is MIDI; 0/1/2 are linked latency/body/release.
+function palette_timing(phase, alpha) (
+  palette_unpack(phase < 0 ? palette_midi_rgb : phase == 0 ? TIMING_LATENCY_RGB :
+    phase == 1 ? TIMING_BODY_RGB : TIMING_RELEASE_RGB, alpha);
 );
 
 // One tone of one side, written to pal_r/pal_g/pal_b: a call site needs three

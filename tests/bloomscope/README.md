@@ -1,5 +1,148 @@
 # BloomScope tests
 
+## 0.1.11 permanent timeline and live selection
+
+Every accepted visible group has true-scale AUDIO/MIDI bars on black. Aggregate
+first-on/final-off guides and temporal grid are behind the bars; integer-ms black
+labels fit inside phases or a whole green L/S/R summary. S is total Audio Span,
+not Body. Narrow labels are omitted rather than clipped, wrapped or stretched.
+Click selection is stable and reader-only: publication remains live, hovering
+another group does not retarget status details, and manual Freeze is independent.
+Excluded/context-missing groups remain selectable without eligible audio metrics.
+
+The revised actual-source UI fixture passed **107 assertions with zero failures**
+in REAPER 7.86. It observes native text primitives and font-fit boundaries, checks
+all groups without selection, stable click/hover/background/Esc behavior, rejected
+frame input, fresh publication during raw-ring wrap, settings/reset/rate ownership,
+short/open/interrupted/excluded intervals, all views at 360/1600 px and 60 s Window,
+aggregate guides, individually fitted labels and 128 simultaneous visible groups.
+One preliminary interrupted-state fixture retained its active-trial pointer after
+marking the trial closed; correcting that inconsistent synthetic state removed
+its one failure without changing the detector. Earlier click-hold tests are
+superseded, not evidence for the new interaction.
+
+Single synthetic timing-strip draw observations for 128 groups were approximately
+3.13/4.03/4.74 ms in Stereo/Overlay/Split on the test host. Those are single GUI
+observations, not CPU benchmarks, full-frame real-time budgets or stress acceptance.
+The unchanged calibration fixture passed **269** native assertions and the joint
+Repeat/gap fixture passed **54**. Legend/landmark shapes and detector formulas were
+not redesigned. The native fixtures use substituted clocks/pointers, not every
+concurrent callback, instrument or rate/buffer combination.
+
+Source checks at this checkpoint: 321 repository pytest cases, 202 BloomScope
+unittest cases, 48 arithmetic checks and header/diff lint. Totals overlap. Old
+interaction contracts were replaced with live-selection/timeline contracts; totals
+should not be compared as a feature-coverage score. Native execution remains
+separate. Packaging and deployment are checked separately before publication.
+
+## Repeat calibration and missing baseline provenance (earlier local checkpoint)
+
+Continuous-play jumps now distinguish a discarded lead-in (**Context missing**,
+exclusion 5) from observed non-isolated audio (exclusion 1). Both remain ineligible;
+no unknown baseline grants measurements or batch admission. Fresh observed audio,
+a freshly verified lead-in or the first new on resolves the pending provenance.
+Stop/start and initial-capture baseline rules remain unchanged. Reliable Repeat
+continuity still requires the explicit Repeat sync helper; no startup hook or
+negative-jump heuristic was added.
+
+The new actual-source joint fixture first failed **4 of 54 assertions**, then
+passed all **54**, across ten scenes: linear playback, pre-anchor/next-anchor
+wrapped note delivery, valid/stale context, forward/backward seeks, genuinely noisy
+post-gap audio and recovery after fresh quiet. The UI fixture first failed its four
+new checks, then passed all **143**; it checks Context missing identity, footer and
+explicit helper/restart guidance. The unchanged detector regression passed all
+**269 native assertions**. All fixtures use synthetic clocks on muted disposable
+tracks, not a claim of complete live rate/buffer/seek or performance acceptance.
+
+Generate the separately namespaced joint fixture outside the repository:
+
+```bash
+python3 tests/bloomscope/build_calibration_wrap_host_probe.py <external-output.jsfx>
+```
+
+Namespace `BloomScope_Calibration_Wrap_Probe_v1`; completion magic **983251**,
+assertion/failure counters 1/2, failed assertion indices from 32. It embeds the actual
+four acquisition modules with explicit host-variable substitutions and never
+shares the working companion namespace. The Python contracts first failed two
+missing-production-behavior checks, then passed with the implementation.
+
+After deployment, a bounded real-instrument Repeat A/B also passed **14 checks**:
+standalone now reports missing-context exclusion 5 while preserving MIDI membership;
+valid helper context retains the observed lead-in and yields eligible onset/release.
+The working helper's nonce handshake, wrap count and zero-overflow state were checked
+independently of the passive observer. Both installed instances were recompiled;
+original FX GUIDs, MIDI event hashes, track controls and all parameters except the
+intentional helper token were preserved. Temporary routing, tracks and runner action
+were removed. No autostart, project save, version bump or publication was performed.
+This is a bounded passage test, not every host rate/buffer/seek or articulation.
+
+Source checks: 332 repository pytest cases, 213 BloomScope unittest cases,
+48 arithmetic checks and header/diff lint. Command totals overlap; native assertions
+are separate. Raw/private A/B receipts remain in the practice repository; synthetic
+outcomes alone do not extract historical gesture state.
+
+## Recognized versus isolated Gesture (local, unreleased)
+
+A group rejected for an insufficient pre-on baseline remains explicitly visible
+as **Non-isolated**, with its identity, note count and MIDI duration. AUDIO-row
+and response hover help explain the fixed raw, linked lead-in independently of
+final Quiet confirmation. MIDI-integrity exclusions keep their distinct reason.
+Detector code, thresholds, membership and batch-admission rules are unchanged.
+
+The extended actual-source native calibration fixture passed **269 assertions
+with zero failures**. Its five new reduced scenes separate a four-note Gesture
+after a 775 ms MIDI rest: a one-sample right-channel excursion 20 ms before on
+invalidates audio admission despite the quiet left channel; removing, moving or
+lowering the excursion restores admission. Changing final Quiet confirmation
+from 50 to 1 ms does not fix a short lead-in. These scenes use an explicit 8 kHz
+synthetic clock and the unmodified engine; they do not establish every host case.
+
+The native UI regression first failed **7 of 139 assertions**, then passed all
+**139** after the reader-only change. It checks full/compact group identity,
+MIDI duration, unavailable audio metrics, no batch admission, both hover paths,
+narrow-window fit and the separate MIDI-integrity diagnosis. A synthetic owned-FX
+snapshot confirms the non-isolated identity is painted rather than just formatted.
+
+A separate passive live capture of the reported passage reproduced all four note
+members in one new Gesture while excluding its audio measurements. Its raw audio
+and event trace were preserved privately outside the repository. This was a fresh
+repetition, not extraction of the old held frame; sampler-dependent values can
+vary. Working-instance GUIDs/parameters and the held plot/pitch pixels remained
+unchanged. The presentation fix was tested on disposable fixtures, not reloaded
+into the working instances, to preserve that held frame.
+
+Checks: 328 repository pytest cases, 209 BloomScope unittest cases, 48 arithmetic
+checks and header/diff lint. Command totals overlap; native assertions are separate.
+No project save, version bump or publication is implied.
+
+## Local linked timing-bar layout (unreleased)
+
+AUDIO now precedes MIDI: six-pixel red latency, green body and amber release
+blocks use accepted stereo-linked timestamps in every view. Duration captions
+follow visible endpoints or move below as whole lines. No detector, measurement
+eligibility, batch formulas or parameter slots changed.
+
+The actual-source native UI fixture passed **128 assertions with zero failures**
+in Windows / REAPER 7.86. New checks cover phase colors independent of channel
+overrides, true-scale clipping, an exact native-font fit boundary, independent
+whole-caption fallbacks at 360 px in all views, fixed-panel bounds, resize hints,
+provisional body/tail intervals, interrupted tails, Quiet before off, late Onset,
+excluded responses and real zero latency. One initial fixture assumption failed:
+its supposedly too-narrow 160 px viewport still admitted the sample caption;
+the explicit non-fitting case now uses 120 px. No production change was needed
+for that fixture correction.
+
+Two owned-FX snapshots show inline captions and an AUDIO fallback using synthetic
+responses. These fixtures substitute host clocks/pointer dimensions and are not
+concurrent-callback, detector-accuracy or complete visual/performance acceptance.
+The local source set was subsequently loaded on both working instances; MIDI event
+hashes and all BloomScope parameters were preserved. Runtime sampler MIDI CC
+values naturally changed during playback and were not restored to stale values.
+The project was not saved; no release was published.
+
+Checks: 326 repository pytest cases, 207 BloomScope unittest cases, 48 arithmetic
+checks and header/diff lint. Command totals overlap; native assertions are separate.
+
 ## 0.1.10 selection-color patch
 
 Selected-response fill uses the MIDI accent independently of landmark colors.

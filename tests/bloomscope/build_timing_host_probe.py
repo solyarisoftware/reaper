@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Actual-source click-inspection UI fixture; synthetic clocks, no real DSP.
+"""Actual-source 0.1.11 timeline/selection UI probe; explicit synthetic host state.
 
-Completion magic 9819; assertion/failure counts 1/2, failed indices from 32.
-The production snapshot-publication block is embedded unchanged apart from
-explicit host clock/pointer substitutions. Generated fixtures stay outside Git.
+Namespace BloomScope_Timing_Probe_v1; magic 9819, checks/failures 1/2,
+failed indices from 32. No real transport/DSP callback changes. Generate externally.
 """
 from pathlib import Path
 import re
@@ -17,46 +16,71 @@ def build():
     source = main.split("\n@block\n", 1)[0].replace("\n@init\n", "\n")
     source = source.replace("import bloomscope_midi.jsfx-inc", "@init\nimport bloomscope_midi.jsfx-inc", 1)
     source = re.sub(r"(?m)^import (\S+)[ \t]*$",
-                    lambda match: (PACKAGE / match[1]).read_text().replace("\n@init\n", "\n"), source)
-    source = source.replace("desc:BloomScope\n", "desc:BloomScope click inspection actual-source probe\n", 1)
+                    lambda m: (PACKAGE / m[1]).read_text().replace("\n@init\n", "\n"), source)
+    source = source.replace("desc:BloomScope\n", "desc:BloomScope permanent timeline actual-source probe\n", 1)
     source = source.replace("BloomScope_Loop_v1", "BloomScope_Timing_Probe_v1")
     publication = main.split("// Snapshot publication boundary.", 1)[1].split("\n", 1)[1].split("// Accepted frame layout.", 1)[0]
     source += "\nfunction probe_publish_frame() (\n" + publication + "\n0;\n);\n"
     for name in ("mouse_x", "mouse_y", "mouse_cap", "mouse_wheel", "gfx_w", "gfx_h",
                  "srate", "play_state", "samplesblock"):
         source = re.sub(r"\b" + name + r"\b", "probe_" + name, source)
-    source = source.replace("\n@init\n", "\n@init\nprobe_srate=8000; probe_play_state=1; probe_samplesblock=64;\n", 1)
-    return source + r'''
-ui_done=0; gmem[0]=0; gmem[1]=0; gmem[2]=0;
+    source = source.replace("\n@init\n", "\n@init\nprobe_srate=8000;probe_play_state=1;probe_samplesblock=64;\n", 1)
+    # Observe actual text primitives, preserving native font metrics and painting.
+    source = source.replace("gfx_drawstr(", "ui_drawstr(")
+    source = source.replace("draw_guide_line(", "ui_guide_line(").replace(
+        "function ui_guide_line(", "function draw_guide_line(")
+    guide_observer = r'''
+function ui_guide_line(x,top,bottom,off) local(k,expected,found) (
+  ui_guides&&top==g_cal_row_y ? (
+    found=0;k=0;loop(g_cal_count,
+      expected=ev_x_of_time(cal_snap_field(k,off ? 4 : 3),snap_now_t,g_plot_w/max(slider2,1));
+      abs(x-expected)<0.001 ? found=1;k+=1;
+    );
+    ui_assert(found&&bottom==g_midi_y);ui_guide_count+=1;
+  );
+  draw_guide_line(x,top,bottom,off);
+);
+'''
+    source = source.replace("function draw_note_guide(", guide_observer + "\nfunction draw_note_guide(", 1)
+    observer = r'''
 function ui_assert(condition) (
-  gmem[1]+=1;
-  !condition ? (gmem[32+gmem[2]]=gmem[1]; gmem[2]+=1;);
+  gmem[1]+=1;!condition ? (gmem[32+gmem[2]]=gmem[1];gmem[2]+=1;);
   0;
 );
+function ui_drawstr(text) local(w,h) (
+  ui_observe&&gfx_r==0&&gfx_g==0&&gfx_b==0 ? (
+    ui_labels+=1;gfx_measurestr(text,w,h);
+    ui_assert(gfx_x>=g_plot_x&&gfx_x+w<=g_plot_x+g_plot_w);
+    ui_assert(gfx_y>=g_cal_row_y&&gfx_y+h<=g_midi_y);
+    ui_assert(g_timing_label_fits);
+  );
+  gfx_drawstr(text);
+);
+'''
+    source = source.replace("\n@init\n", "\n@init\n" + observer, 1)
+    return source + r'''
+ui_done=0;gmem[0]=0;gmem[1]=0;gmem[2]=0;
 function ui_trial(k,on,off,quiet,pitch,count,last) (
   memset(MEM_CAL_TRIAL+k*CAL_FIELDS,0,CAL_FIELDS);
-  cal_put(k,0,pitch); cal_put(k,2,81); cal_put(k,3,on); cal_put(k,4,off);
-  cal_put(k,5,on+0.02); cal_put(k,6,on+0.3); cal_put(k,7,quiet);
-  cal_put(k,8,0.1); cal_put(k,9,0.7);
+  cal_put(k,0,pitch);cal_put(k,2,81);cal_put(k,3,on);cal_put(k,4,off);
+  cal_put(k,5,on+0.02);cal_put(k,6,on+0.3);cal_put(k,7,quiet);
+  cal_put(k,8,0.1);cal_put(k,9,0.7);
   cal_put(k,10,CAL_SEEN|CAL_PEAK_DONE|CAL_QUIET|CAL_OFF|CAL_OFF_SOUND|CAL_FIRST_DONE|CAL_AUDIO_EXCURSION);
-  cal_put(k,11,1); cal_put(k,14,0.1); cal_put(k,15,0.08);
-  cal_put(k,16,0.7); cal_put(k,17,0.6); cal_put(k,18,500);
-  cal_put(k,19,2); cal_put(k,20,count); cal_put(k,21,last); cal_put(k,22,1);
-  cal_put(k,24,on+0.12); cal_put(k,25,0.5); cal_put(k,26,0.5); cal_put(k,27,0.4);
-  cal_put(k,28,2); cal_put(k,29,quiet);
+  cal_put(k,11,1);cal_put(k,14,0.1);cal_put(k,15,0.08);cal_put(k,16,0.7);cal_put(k,17,0.6);
+  cal_put(k,18,500);cal_put(k,19,2);cal_put(k,20,count);cal_put(k,21,last);cal_put(k,22,1);
+  cal_put(k,24,on+0.12);cal_put(k,25,0.5);cal_put(k,26,0.5);cal_put(k,27,0.4);
+  cal_put(k,28,2);cal_put(k,29,quiet);
   0;
 );
 function ui_note(k,on,off,pitch) local(b) (
   b=MEM_MIDI_SNAP+k*MIDI_FIELDS;
-  mem[b]=on; mem[b+1]=off; mem[b+2]=pitch; mem[b+3]=0;
-  mem[b+4]=81; mem[b+5]=1; mem[b+6]=2; mem[b+7]=1;
-  mem[MEM_MIDI_VISIBLE+k]=1;
+  mem[b]=on;mem[b+1]=off;mem[b+2]=pitch;mem[b+3]=0;mem[b+4]=81;
+  mem[b+5]=1;mem[b+6]=2;mem[b+7]=1;mem[MEM_MIDI_VISIBLE+k]=1;
   0;
 );
 function ui_visual_scene() local(i,t,k,on,off,quiet,dt,env) (
-  // Synthetic drawing data only, not a second detector-accuracy test.
-  snap_n=1201;snap_written=snap_n;
-  i=0;loop(snap_n,
+  snap_n=1201;snap_written=snap_n;i=0;
+  loop(snap_n,
     t=i/100;env=0;k=0;
     loop(3,
       on=cal_snap_field(k,3);off=cal_snap_field(k,4);quiet=cal_snap_field(k,7);dt=t-on;
@@ -71,284 +95,200 @@ function ui_visual_scene() local(i,t,k,on,off,quiet,dt,env) (
   0;
 );
 function ui_fixture() (
-  g_cal_details ? timing_popup_close();g_inspection_valid ? inspection_close();
-  slider1=0; slider13=1; slider19=1; slider14=-60; slider21=-60;
-  slider15=500; slider16=50; slider17=0; slider20=1;
-  slider2=12; slider3=-60; slider6=0; slider12=0;
-  sliderchange(slider14); sliderchange(slider21); sliderchange(slider19);
-  cap_ready=1; cap_freeze=0;
-  cal_reset_data(); cal_count=3;
-  ui_trial(0,1,2,3,60,2,1.8); ui_trial(1,4,5.5,6,64,1,4); ui_trial(2,8,9.5,10,62,1,8);
-  snapshot_calibration(); snap_midi_n=4; snap_now_t=12; snap_n=1;
-  snap_midi_seg_n=1; snap_audio_segment=2; snap_written=1;
-  mem[MEM_MIDI_SEG_SNAP]=2; mem[MEM_MIDI_SEG_SNAP+1]=0;
-  mem[MEM_MIDI_SEG_SNAP+2]=12; mem[MEM_MIDI_SEG_SNAP+3]=1;
-  ui_note(0,1,1.9,60); ui_note(1,1.8,2,62); ui_note(2,4,5.5,64); ui_note(3,8,9.5,62);
-  g_midi_visible=4; g_midi_pitches=3;
-  mem[MEM_MIDI_ROW+60]=0; mem[MEM_MIDI_ROW+62]=1; mem[MEM_MIDI_ROW+64]=2;
-  g_snapshot_valid=1; g_snapshot_generation=atomic_get(cap_history_generation); g_snapshot_rate=cap_rate;
-  g_note_hover=0; g_cal_modal_block=0; g_cal_modal_release=0; timing_prev_left=0;
-  #context_track="Synthetic click-inspection fixture";
-  ui_visual_scene();calculate_layout();
+  g_cal_selected=-1;g_cal_focus=-1;g_cal_hover=-1;g_cal_details=0;
+  slider1=0;slider13=1;slider19=1;slider14=-60;slider21=-60;
+  slider15=500;slider16=50;slider17=0;slider20=1;slider2=12;slider3=-60;slider6=0;slider12=0;slider10=2;
+  cap_ready=1;cap_freeze=0;cal_reset_data();cal_count=3;
+  ui_trial(0,1,2,3,60,2,1.8);ui_trial(1,4,5.5,6,64,1,4);ui_trial(2,8,9.5,10,62,1,8);
+  snapshot_calibration();snap_midi_n=4;snap_now_t=12;snap_n=1;snap_midi_seg_n=1;snap_audio_segment=2;snap_written=1;
+  mem[MEM_MIDI_SEG_SNAP]=2;mem[MEM_MIDI_SEG_SNAP+1]=0;mem[MEM_MIDI_SEG_SNAP+2]=12;mem[MEM_MIDI_SEG_SNAP+3]=1;
+  ui_note(0,1,1.9,60);ui_note(1,1.8,2,62);ui_note(2,4,5.5,64);ui_note(3,8,9.5,62);
+  g_midi_visible=4;g_midi_pitches=3;mem[MEM_MIDI_ROW+60]=0;mem[MEM_MIDI_ROW+62]=1;mem[MEM_MIDI_ROW+64]=2;
+  g_snapshot_valid=1;g_snapshot_generation=atomic_get(cap_history_generation);g_snapshot_rate=cap_rate;
+  g_note_hover=0;g_cal_modal_block=0;g_cal_modal_release=0;timing_prev_left=0;timing_prev_wheel=0;
+  probe_mouse_x=-10;probe_mouse_y=-10;probe_mouse_cap=0;probe_mouse_wheel=0;
+  g_timing_frame_ready=1;g_cal_seen_epoch=g_cal_epoch;g_cal_stats_rev=-1;
+  ui_visual_scene();calculate_layout();prepare_notes();calculate_layout();prepare_note_markers();
+  #context_track="Synthetic permanent timeline fixture";
   0;
 );
 function ui_mouse(frame) (
-  timing_input_guard();inspection_guard();ctl_mouse_guarded();
+  timing_input_guard();selection_guard();ctl_mouse_guarded();
   frame ? prepare_peak_marker_projection(1) : g_peak_projection_ready=0;
-  timing_mouse(1,frame);
+  timing_mouse(1,frame);prepare_response_fill(1,frame);
   0;
 );
-function ui_snapshot_hash() local(k,f,h) (
-  h=snap_n+snap_now_t+snap_written+snap_audio_segment;
-  k=0; loop(snap_n,
-    h+=(k+1)*(plot_lpk(k)+2*plot_lrms(k)+3*plot_rpk(k)+4*plot_rrms(k)+
-      5*plot_time(k)+6*plot_break(k)+7*plot_beat_time(k)+8*plot_beat(k)); k+=1;
+function ui_selection_test() local(x,y,k,old_window) (
+  ui_fixture();ui_mouse(1);
+  ui_assert(g_cal_selected==-1&&g_timing_groups_drawn==3);
+  x=ev_x_of_time(4.5,snap_now_t,g_plot_w/slider2);y=g_plot_y+g_panel_h/2;
+  probe_mouse_x=x;probe_mouse_y=y;ui_mouse(1);
+  ui_assert(g_cal_hover==1&&g_cal_selected==-1&&g_response_fill&&g_response_subject==1);
+  probe_mouse_cap=1;ui_mouse(1);
+  ui_assert(g_cal_selected==1&&g_cal_focus==1&&slider1==0);
+  ui_assert(match("Gesture 2*",#cal_footer_selection)&&match("*Audio span*",#cal_footer_selection));
+  probe_mouse_cap=0;probe_mouse_x=ev_x_of_time(8.5,snap_now_t,g_plot_w/slider2);ui_mouse(1);
+  ui_assert(g_cal_hover==2&&g_cal_selected==1&&g_hover_fill&&g_response_subject==1&&g_hover_subject==2);
+  ui_assert(match("Gesture 2*",#cal_footer_selection));
+  timing_popup_key(27);ui_mouse(1);ui_assert(g_cal_selected==-1&&strlen(#cal_footer_selection)==0&&slider1==0);
+  // Background click clears; a held button cannot replay its edge.
+  selection_open(1);probe_mouse_cap=1;probe_mouse_x=ev_x_of_time(7,snap_now_t,g_plot_w/slider2);ui_mouse(1);
+  ui_assert(g_cal_selected==-1);probe_mouse_x=ev_x_of_time(4.5,snap_now_t,g_plot_w/slider2);ui_mouse(1);
+  ui_assert(g_cal_selected==-1);probe_mouse_cap=0;ui_mouse(1);
+  // A rejected frame consumes edges but never selects stale data or draws bars.
+  probe_mouse_cap=1;ui_mouse(0);ui_assert(g_cal_selected==-1&&!g_cal_row_data&&g_timing_groups_drawn==0&&!g_response_fill);
+  ui_mouse(1);ui_assert(g_cal_selected==-1);probe_mouse_cap=0;ui_mouse(1);
+  // Manual Freeze survives selection/deselection; epoch/settings/reset expire it.
+  slider1=1;selection_open(1);timing_popup_key(27);ui_assert(slider1==1&&g_cal_selected==-1);slider1=0;
+  selection_open(1);atomic_add(cap_lifecycle_epoch,1);selection_guard();ui_assert(g_cal_selected==1);
+  slider21=-54;selection_guard();ui_assert(g_cal_selected==-1);slider21=-60;
+  selection_open(1);atomic_add(cap_history_generation,1);selection_guard();ui_assert(g_cal_selected==-1);
+  ui_fixture();ui_mouse(1);selection_open(1);old_window=slider2;slider2=1;ui_mouse(1);
+  ui_assert(g_cal_selected==-1);slider2=old_window;
+  ui_fixture();ui_mouse(1);
+  0;
+);
+function ui_publication_test() local(capacity,k,old_written,old_time) (
+  ui_fixture();capture_reset();capacity=cap_capacity;cap_capacity=8;
+  cap_boundary=0;midi_begin_segment(0);cap_stream_t=0.1;midi_receive(0,144,60,81);
+  k=0;loop(8,cap_beat_t=(k+1)/10;cap_beat_b=(k+1)/20;capture_push((k+1)/10,0.2,0.1,0.3,0.15);k+=1;);
+  cap_stream_t=0.8;midi_block();cal_count=1;ui_trial(0,0.1,0.5,0.6,60,1,0.1);cal_put(0,19,midi_segment_id);
+  probe_publish_frame();ui_assert(frame_ok&&cal_frame_ok&&g_snapshot_valid);
+  mem[MEM_CAL_VISIBLE]=1;selection_open(0);old_written=snap_written;old_time=snap_now_t;
+  k=8;loop(32,cap_beat_t=(k+1)/10;cap_beat_b=(k+1)/20;capture_push((k+1)/10,0.9,0.4,0.8,0.3);k+=1;);
+  cap_stream_t=4;midi_block();probe_publish_frame();
+  ui_assert(frame_ok&&cal_frame_ok&&snap_written>old_written&&snap_now_t>old_time);
+  ui_assert(snap_written==cap_written&&g_cal_selected==0&&slider1==0);
+  capture_reset();probe_publish_frame();ui_assert(g_cal_selected==-1);
+  cap_capacity=capacity;capture_reset();ui_fixture();ui_mouse(1);
+  0;
+);
+function ui_bar_test() local(view,width,window,k,x1,x2,w,h,labels,old_midi,old_landmarks) (
+  ui_fixture();ui_mouse(1);width=probe_gfx_w;window=slider2;
+  timing_audio_intervals(2);timing_audio_caption(1);
+  ui_assert(abs(g_timing_span-1980)<0.001&&abs(g_timing_body-1480)<0.001&&abs(g_timing_release-500)<0.001);
+  ui_assert(strcmp(#timing_audio_caption,"L20 S1980 R500 ms")==0);
+  timing_midi_interval(2);ui_assert(strcmp(#timing_gate_caption,"1500 ms")==0);
+  timing_phase_value(24.499,0,0);ui_assert(strcmp(#timing_value,"24 ms")==0);
+  timing_phase_value(24.5,0,0);ui_assert(strcmp(#timing_value,"25 ms")==0);
+  timing_phase_value(0,0,0);ui_assert(strcmp(#timing_value,"0 ms")==0);
+  timing_phase_value(-1,0,0);ui_assert(strcmp(#timing_value,"—")==0);
+  ui_assert(timing_segment(8,8.024,g_cal_row_y+2,0,1,0));
+  ui_assert(abs(g_timing_x2-g_timing_x1-0.024*g_plot_w/slider2)<0.001);
+  ui_assert(!timing_segment(9.5,8,g_cal_row_y+2,0,1,0));
+  gfx_setfont(1,"Arial",12,0);gfx_measurestr("L25 S557 R98 ms",w,h);
+  ui_assert(timing_label("L25 S557 R98 ms",g_plot_x,g_plot_x+w+6,g_cal_row_y+2,0));
+  ui_assert(!timing_label("L25 S557 R98 ms",g_plot_x,g_plot_x+w+5.9,g_cal_row_y+2,0));
+  ui_assert(!timing_label("L25 S557 R98 ms",g_plot_x+g_plot_w-10,g_plot_x+g_plot_w,g_cal_row_y+2,0));
+  ui_observe=1;ui_labels=0;ui_mouse(1);draw_timing_row(1);labels=ui_labels;
+  ui_assert(g_timing_groups_drawn==3&&labels>0);
+  // Every view/size retains all groups, suppressing text rather than stretching bars.
+  view=0;loop(3,
+    slider6=view;probe_gfx_w=360;calculate_layout();ui_mouse(1);draw_timing_row(1);
+    ui_assert(g_timing_groups_drawn==3&&g_midi_y==g_cal_row_y+TIMING_STRIP_HEIGHT);
+    probe_gfx_w=1600;slider2=60;calculate_layout();ui_mouse(1);draw_timing_row(1);
+    ui_assert(g_timing_groups_drawn==3);view+=1;
   );
-  k=0;loop(snap_midi_n,f=0;loop(MIDI_FIELDS,h+=(k+1)*(f+1)*note_field(k,f);f+=1;);k+=1;);
-  k=0;loop(snap_midi_seg_n,f=0;loop(MIDI_SEGMENT_FIELDS,h+=(k+1)*(f+1)*note_segment(k,f);f+=1;);k+=1;);
-  k=0;loop(g_cal_count,f=0;loop(CAL_FIELDS,h+=(k+1)*(f+1)*cal_snap_field(k,f);f+=1;);k+=1;);
-  k=0;loop(16,h+=(k+1)*mem[MEM_CAL_STATS+k];k+=1;);
-  h;
-);
-// The real publication boundary must not overwrite any reader-owned copy while
-// raw capture wraps. This uses a deliberately tiny synthetic eight-slot ring.
-function ui_snapshot_test() local(capacity,k,old_time,old_written,old_midi,old_value,hash) (
-  ui_fixture(); capture_reset(); capacity=cap_capacity; cap_capacity=8;
-  cap_boundary=0; midi_begin_segment(0); cap_stream_t=0.1;
-  midi_receive(0,144,60,81);
-  k=0; loop(8,cap_beat_t=(k+1)/10;cap_beat_b=(k+1)/20;capture_push((k+1)/10,0.2,0.1,0.3,0.15); k+=1;);
-  cap_stream_t=0.8; midi_block();
-  cal_count=1; ui_trial(0,0.1,-1,-1,60,1,0.1);
-  cal_put(0,19,midi_segment_id); cal_put(0,6,0.4);
-  cal_put(0,10,CAL_SEEN|CAL_AUDIO_EXCURSION|CAL_FIRST_DONE);
-  cal_put(0,11,0); cal_active=0; cal_last_t=0.8;
-  probe_publish_frame();
-  ui_assert(frame_ok&&cal_frame_ok&&g_snapshot_valid);
-  old_time=snap_now_t; old_written=snap_written; old_midi=snap_midi_n; old_value=plot_lpk(0);
-  cal_statistics(); hash=ui_snapshot_hash();
-  inspection_open(0); ui_assert(!g_cal_details&&g_inspection_valid&&slider1==0);
-  cap_stream_t=0.9; midi_receive(0,128,60,0);
-  cap_stream_t=1; midi_receive(0,144,62,81);
-  k=8; loop(32,cap_beat_t=(k+1)/10;cap_beat_b=(k+1)/20;capture_push((k+1)/10,0.9,0.4,0.8,0.3); k+=1;);
-  cap_stream_t=4; midi_block();
-  cal_put(0,4,0.9); cal_put(0,7,1); cal_put(0,6,0.95);
-  cal_put(0,10,CAL_SEEN|CAL_FIRST_DONE|CAL_AUDIO_EXCURSION|CAL_OFF|CAL_OFF_SOUND|CAL_QUIET|CAL_PEAK_DONE);
-  cal_put(0,11,1); cal_active=-1; cal_last_t=4;
-  probe_publish_frame();
-  ui_assert(g_inspection_frame_held&&frame_ok&&cal_frame_ok);
-  cal_statistics(); ui_assert(ui_snapshot_hash()==hash);
-  ui_assert(cap_written>old_written&&cap_now_t>old_time);
-  ui_assert(snap_written==old_written&&snap_now_t==old_time&&plot_lpk(0)==old_value);
-  ui_assert(snap_midi_n==old_midi&&note_field(0,5)==0);
-  ui_assert(cal_snap_field(0,11)==0&&cal_metric(0,3)<0);
-  ui_assert(cal_field(0,11)==1&&midi_n>old_midi);
-  inspection_close();probe_publish_frame();
-  ui_assert(!g_inspection_frame_held&&snap_written==cap_written&&snap_now_t==cap_now_t);
-  ui_assert(snap_midi_n==midi_n&&note_field(0,5)==1);
-  ui_assert(abs(cal_metric(0,3)-100)<0.01&&slider1==0);
-  // An ordinary lifecycle event does not invalidate independent copies.
-  inspection_open(0); atomic_add(cap_lifecycle_epoch,1); inspection_guard();
-  ui_assert(!g_cal_details&&g_inspection_valid);
-  capture_reset(); inspection_guard(); ui_assert(!g_cal_details&&!g_inspection_valid);
-  probe_publish_frame(); inspection_open(0); probe_srate=16000; inspection_guard();
-  ui_assert(!g_inspection_valid);probe_srate=8000;
-  probe_publish_frame(); inspection_open(0); slider21=-54; inspection_guard();
-  ui_assert(!g_inspection_valid&&slider1==0);slider21=-60; sliderchange(slider21);
-  cap_capacity=capacity; capture_reset(); ui_fixture();
-  0;
-);
-// Drive the real detector and capture functions through a complete response
-// while publication is held. No synthetic cal_put completion in this case.
-function ui_measurement_continues_test() local(start,i,sample,amp,hash) (
-  ui_fixture();capture_reset();cal_reset_data();cal_enabled=1;cal_prev_running=0;
-  start=0;
-  while(start<3200) (
-    cap_stream_t=start/probe_srate;cap_s=0;cap_freeze=slider1;cap_boundary=start==0;
-    cap_beat_t=cap_stream_t;cap_beat_b=2*cap_stream_t;
-    midi_block();cal_block();
-    start<=800&&start+probe_samplesblock>800 ? (
-      midi_receive(800-start,144,60,81);cal_queue_event(800-start,144,60,81);
-    );
-    start<=1600&&start+probe_samplesblock>1600 ? (
-      midi_receive(1600-start,128,60,0);cal_queue_event(1600-start,128,60,0);
-    );
-    i=0;loop(probe_samplesblock,
-      sample=start+i;amp=sample>=960&&sample<2000 ? 0.7 : 0;
-      cal_sample(amp,-amp);capture_sample(amp,-amp);i+=1;
-    );
-    start+probe_samplesblock==1280 ? (
-      probe_publish_frame();cal_statistics();hash=ui_snapshot_hash();inspection_open(0);
-      ui_assert(g_inspection_valid&&cal_snap_field(0,11)==0);
-    );
-    g_inspection_valid ? probe_publish_frame();
-    start+=probe_samplesblock;
-  );
-  ui_assert(cal_field(0,11)==1&&(cal_field(0,10)&CAL_QUIET));
-  ui_assert(cal_snap_field(0,11)==0&&ui_snapshot_hash()==hash&&slider1==0);
-  inspection_close();probe_publish_frame();cal_statistics();
-  ui_assert(abs(cal_metric(0,3)-50)<0.01&&mem[MEM_CAL_STATS+12]==1);
-  ui_fixture();ui_mouse(1);
-  0;
-);
-function ui_timing_strip_test() local(expected,old_window) (
-  ui_fixture();ui_mouse(1);
-  mem[MEM_MIDI_SNAP+2*MIDI_FIELDS+4]=69;note_event_label(2);ui_assert(strcmp(#note_label,"E4 (69)")==0);
-  mem[MEM_MIDI_SNAP+2*MIDI_FIELDS+4]=81;
-  mem[MEM_MIDI_SNAP+7]=0;note_event_label(0);ui_assert(strcmp(#note_label,"C4 (—)")==0);mem[MEM_MIDI_SNAP+7]=1;
-  #note_label="unchanged";velocity_strip_note(2,0);ui_assert(strcmp(#note_label,"unchanged")==0);
-  g_cal_selected=2;timing_row_layout(1,0);
-  ui_assert(strcmp(#timing_gate_caption,"Duration 1500.0 ms")==0);
-  ui_assert(g_cal_row_y==g_time_y+TIME_AXIS_HEIGHT);
-  ui_assert(g_midi_y==g_cal_row_y+TIMING_STRIP_HEIGHT);
-  ui_assert(timing_segment(8,9.5,g_cal_row_y+9,1,1));
-  ui_assert(abs(g_timing_x1-ev_x_of_time(8,snap_now_t,g_plot_w/slider2))<0.001);
-  ui_assert(abs(g_timing_x2-ev_x_of_time(9.5,snap_now_t,g_plot_w/slider2))<0.001);
-  ui_assert(abs(gfx_r-((palette_midi_rgb>>16)&255)/255)<0.001);
-  old_window=slider2;slider2=20;calculate_layout();
-  ui_assert(timing_segment(8,8.024,g_cal_row_y+32,0,1));
-  expected=0.024*g_plot_w/20;
-  ui_assert(abs(g_timing_x2-g_timing_x1-expected)<0.001);
-  ui_assert(!timing_segment(9.5,8,g_cal_row_y+32,0,1));
-  ui_assert(timing_segment(-10,30,g_cal_row_y+9,1,0));
-  ui_assert(g_timing_x1==g_plot_x&&g_timing_x2==g_plot_x+g_plot_w);
-  cal_put(2,10,CAL_SEEN|CAL_FIRST_DONE|CAL_AUDIO_EXCURSION);cal_put(2,11,0);
-  snapshot_calibration();timing_row_layout(1,0);
-  ui_assert(strcmp(#timing_gate_caption,"Open gate · off pending")==0);
-  slider2=old_window;calculate_layout();
-  inspection_open(0);timing_open_settings();ui_assert(g_inspection_valid&&g_cal_details);
-  timing_popup_key(27);ui_assert(g_inspection_valid&&!g_cal_details);
-  timing_popup_key(27);ui_assert(!g_inspection_valid);
-  ui_fixture();ui_mouse(1);
-  0;
-);
-function ui_projection_geometry_test() local(t,ya,yb,cols) (
-  ui_fixture();cols=floor(g_plot_w);memset(MEM_COLS_PEAK,-1,cols);memset(MEM_COLS_BRK,0,cols);
-  mem[MEM_COLS_PEAK+10]=0.2;mem[MEM_COLS_PEAK+20]=0.8;
-  t=snap_now_t-(g_plot_w-15.25)*slider2/g_plot_w;
-  ya=ev_y_of_db_p(ev_db_of_amp(0.2),0);yb=ev_y_of_db_p(ev_db_of_amp(0.8),0);
-  ui_assert(plot_peak_y_at_time(t,0));
-  ui_assert(abs(g_peak_project_y-(ya+(yb-ya)*0.525))<0.001);
-  mem[MEM_COLS_BRK+20]=1;ui_assert(!plot_peak_y_at_time(t,0));
-  ui_assert(!plot_peak_y_at_time(snap_now_t-slider2-0.1,0));
-  mem[MEM_COLS_PEAK+10]=2;t=snap_now_t-(g_plot_w-10)*slider2/g_plot_w;
-  ui_assert(plot_peak_y_at_time(t,0)&&abs(g_peak_project_y-g_panel_y0)<0.001);
-  mem[MEM_COLS_PEAK+cols-1]=0.3;
-  t=snap_now_t-(g_plot_w-(cols-0.5))*slider2/g_plot_w;
-  ui_assert(!plot_peak_y_at_time(t,0));
-  t=snap_now_t-(g_plot_w-(cols-1))*slider2/g_plot_w;
-  ui_assert(plot_peak_y_at_time(t,0));
-  ui_fixture();ui_mouse(1);
-  0;
-);
-function ui_selection_color_test() local(old_midi,old_landmarks,x) (
-  ui_fixture();ui_mouse(1);g_cal_selected=1;
-  g_response_fill=1;g_response_fill_left=g_plot_x;g_response_fill_right=g_plot_x+g_plot_w;
+  ui_observe=0;slider6=0;slider2=window;probe_gfx_w=width;calculate_layout();
+  // Exact native black-text primitives stay inside the bar lane and plot bounds.
   old_midi=palette_midi_rgb;old_landmarks=palette_landmarks_rgb;
   palette_midi_rgb=0x80C8FF;palette_landmarks_rgb=0xFF7B72;
-  x=ev_x_of_time(5,snap_now_t,g_plot_w/slider2);
-  ui_assert(plot_response_column_owned(x));
-  fill_audio_column(x,g_plot_y+10,g_plot_y+g_panel_h,0.3,0.4,0.5,0.55,0);
-  ui_assert(abs(gfx_r-128/255)<0.00001&&abs(gfx_g-200/255)<0.00001&&gfx_b==1&&gfx_a==0.28);
-  ui_assert(palette_landmarks_rgb==0xFF7B72);
-  g_response_fill=0;fill_audio_column(x,g_plot_y+10,g_plot_y+g_panel_h,0.3,0.4,0.5,0.55,0);
-  ui_assert(gfx_r==0.3&&gfx_g==0.4&&gfx_b==0.5&&gfx_a==0.55);
-  palette_landmarks(1);ui_assert(gfx_r==1&&abs(gfx_g-123/255)<0.00001&&abs(gfx_b-114/255)<0.00001);
-  palette_midi_rgb=old_midi;palette_landmarks_rgb=old_landmarks;ui_fixture();ui_mouse(1);
+  palette_timing(0,1);ui_assert(gfx_r==1&&abs(gfx_g-123/255)<0.001);
+  palette_timing(1,1);ui_assert(abs(gfx_r-140/255)<0.001&&abs(gfx_g-217/255)<0.001);
+  palette_timing(2,1);ui_assert(abs(gfx_r-242/255)<0.001&&abs(gfx_g-194/255)<0.001);
+  palette_midi_rgb=old_midi;palette_landmarks_rgb=old_landmarks;
+  // Unknown/excluded groups retain MIDI and selection feedback without fake audio.
+  cal_put(2,10,cal_field(2,10)|CAL_BAD);cal_put(2,13,1);snapshot_calibration();ui_mouse(1);selection_open(2);ui_mouse(1);
+  ui_assert(g_timing_groups_drawn==3&&g_response_fill);
+  ui_assert(match("Gesture 3*Non-isolated*",#cal_footer_selection));
+  timing_audio_intervals(2);ui_assert(g_timing_latency<0&&g_timing_span<0&&g_timing_body_end<0);
+  timing_hover_content(2,-1);ui_assert(match("*50 ms quiet lead-in*",#help_body));
+  cal_put(2,13,5);snapshot_calibration();ui_mouse(1);
+  ui_assert(match("*Context missing*",#cal_footer_selection));
+  timing_hover_content(2,-1);ui_assert(match("*bloomscope_loop_companion.lua*",#help_body));
+  // Segment visibility owns clipping: old intervals cannot paint newer history.
+  ui_fixture();snap_midi_seg_n=2;snap_audio_segment=3;snap_written=1202;
+  mem[MEM_MIDI_SEG_SNAP+4]=3;mem[MEM_MIDI_SEG_SNAP+5]=8;mem[MEM_MIDI_SEG_SNAP+6]=12;mem[MEM_MIDI_SEG_SNAP+7]=1202;
+  ui_assert(!timing_owned_segment(2,8,10,g_cal_row_y+2,1,1,0));
+  ui_assert(timing_owned_segment(1,4,6,g_cal_row_y+2,1,1,0));
+  ui_fixture();ui_mouse(1);
   0;
 );
-function ui_tests() local(width,height,kind,value,text_w,text_h) (
-  width=probe_gfx_w; height=probe_gfx_h;
-  ui_fixture(); probe_mouse_cap=0; probe_mouse_x=-10; probe_mouse_y=-10; ui_mouse(1);
-  ui_assert(cal_find_note(0)==0&&cal_find_note(1)==0);
-  ui_assert(cal_find_note(2)==1&&cal_find_note(3)==2);
-  cal_statistics(); ui_assert(mem[MEM_CAL_STATS]==3);
-  ui_assert(abs(mem[MEM_CAL_STATS+1]-20)<0.01&&abs(mem[MEM_CAL_STATS+13]-500)<0.01);
-  kind=0; loop(4,ui_assert(cal_landmark(0,kind,0));kind+=1;);
-  cal_landmark(0,0,0); probe_mouse_x=g_cal_mark_x; probe_mouse_y=g_cal_mark_y;
-  ui_mouse(1); ui_assert(g_cal_hover==0&&g_cal_selected==0&&!g_cal_details);
-  probe_mouse_cap=1; ui_mouse(1);
-  ui_assert(!g_cal_details&&g_inspection_valid&&g_cal_selected==0&&slider1==0);
-  probe_mouse_cap=0;ui_mouse(1);
-  ui_assert(g_inspection_valid&&!g_cal_details);
-  // The next plot click resumes, not another modal/hold; held edges cannot replay.
-  cal_landmark(1,0,0);probe_mouse_x=g_cal_mark_x;probe_mouse_y=g_cal_mark_y;
-  probe_mouse_cap=1;ui_mouse(1);
-  ui_assert(!g_inspection_valid&&!g_cal_details&&g_cal_modal_block&&slider1==0);
-  ui_mouse(1);ui_assert(!g_inspection_valid);
-  probe_mouse_cap=0;ui_mouse(1);ui_mouse(1);
-  // Manual Freeze belongs to the user, not the inspection lifecycle.
-  slider1=1; inspection_open(1); timing_popup_key(27);
-  ui_assert(!g_inspection_valid&&slider1==1); slider1=0; ui_mouse(1); ui_mouse(1);
-  probe_gfx_w=360; probe_gfx_h=360; calculate_layout(); ui_mouse(1);
-  ui_assert(g_cal_row_y<g_status_y&&g_plot_x+g_plot_w<=360.01);
-  gfx_setfont(1,"Arial",13,0);gfx_measurestr("30000.0 ms",text_w,text_h);
-  ui_assert(text_w<=g_plot_w/2-6);gmem[110]=text_w;gmem[111]=g_plot_w/2-6;
-  timing_open_settings();timing_popup_layout();
-  ui_assert(g_cal_popup_x>=0&&g_cal_popup_x+g_cal_popup_w<=360);
-  timing_popup_key(27); ui_mouse(1); ui_mouse(1);
-  probe_gfx_w=640; calculate_layout(); ui_mouse(1); ui_assert(g_plot_x+g_plot_w<=640.01);
-  probe_gfx_w=900; probe_gfx_h=420; calculate_layout(); ui_mouse(1); ui_assert(g_panels_fit);
-  slider6=0;calculate_layout();draw_channel_legend(0,1,1);
-  ui_assert(strcmp(#legend_peak_name,"Linked Peak")==0&&strcmp(#legend_rms_name,"Linked RMS")==0);
-  slider6=2;calculate_layout();ui_assert(g_panels==2);
-  draw_channel_legend(0,1,0);ui_assert(strcmp(#legend_peak_name,"Left Peak")==0);
-  draw_channel_legend(1,0,1);ui_assert(strcmp(#legend_rms_name,"Right RMS")==0);slider6=0;
-  probe_gfx_w=width; probe_gfx_h=height; calculate_layout(); ui_fixture(); ui_mouse(1);
-  // Settings must work in the default disabled state with no MIDI or trials.
-  slider13=0;cal_reset_data();snapshot_calibration();snap_midi_n=0;g_midi_visible=0;
-  timing_open_settings();ui_mouse(1);
-  ui_assert(g_cal_details&&!g_inspection_valid&&slider1==0);
-  draw_timing_popup(1);ui_assert(g_cal_popup_drawn);
-  timing_setting_change(0,1);ui_assert(slider21==-54&&slider13==0&&slider1==0);
-  slider21=-60;sliderchange(slider21);
-  timing_popup_key(27);ui_fixture();ui_mouse(1);
-  // Settings remain available without a response and survive their batch reset.
-  timing_open_settings(); ui_assert(g_cal_details&&!g_inspection_valid&&g_cal_details_subject==-1);
-  timing_setting_change(1,-1); ui_assert(slider14==-66&&slider21==-60);
-  cal_reset_data(); snapshot_calibration(); ui_mouse(1);
-  ui_assert(g_cal_details&&!g_inspection_valid&&g_cal_details_epoch==g_cal_epoch);
-  timing_popup_key(27); slider14=-60; sliderchange(slider14); ui_fixture(); ui_mouse(1);
-  ui_snapshot_test();ui_measurement_continues_test();ui_timing_strip_test();ui_projection_geometry_test();ui_selection_color_test();
-  ui_mouse(0);draw_status();ui_assert(match("*Updating*",#cal_footer_context));
-  ui_assert(!g_cal_row_data&&match("*updating*",#cal_row_message));
+function ui_density_guides_test() local(k,view,start,width,elapsed) (
+  ui_fixture();ui_mouse(1);ui_guides=1;ui_guide_count=0;draw_timing_grid();
+  ui_assert(ui_guide_count==6); // first on/final off per group, not four-note internals
+  ui_guides=0;width=probe_gfx_w;
+  // A response with wide phases exercises individually fitted black captions.
+  probe_gfx_w=2100;calculate_layout();ui_trial(0,1,3.3,3.7,60,1,1);cal_put(0,5,1.3);
+  snapshot_calibration();ui_mouse(1);ui_observe=1;ui_labels=0;timing_group(0,1);
+  ui_assert(ui_labels==4&&!g_timing_summary_drawn);ui_observe=0;
+  // All 128 independently visible groups remain present at a 60 s Window.
+  ui_fixture();cal_count=128;k=0;
+  loop(128,ui_trial(k,0.05+k*0.08,0.1+k*0.08,0.12+k*0.08,60,1,0.05+k*0.08);k+=1;);
+  snapshot_calibration();slider2=60;probe_gfx_w=1600;view=0;
+  loop(3,
+    slider6=view;calculate_layout();ui_mouse(1);ui_observe=1;start=time_precise();draw_timing_row(1);
+    elapsed=time_precise()-start;ui_observe=0;
+    ui_assert(g_timing_groups_drawn==128&&g_cal_selected==-1);
+    gmem[18+view]=elapsed;view+=1;
+  );
+  // An entirely absent series and disabled timing never invent bars.
+  cal_reset_data();snapshot_calibration();ui_mouse(1);draw_timing_row(1);ui_assert(g_timing_groups_drawn==0);
+  slider13=0;draw_timing_row(1);ui_assert(g_cal_selected==-1);
+  probe_gfx_w=width;ui_fixture();ui_mouse(1);
+  0;
+);
+function ui_partial_test() (
+  ui_fixture();cal_active=2;cal_last_t=9;cal_put(2,11,0);cal_put(2,4,-1);cal_put(2,7,-1);
+  cal_put(2,10,CAL_SEEN|CAL_AUDIO_EXCURSION|CAL_FIRST_DONE);snapshot_calibration();
+  timing_audio_intervals(2);timing_audio_caption(1);timing_midi_interval(2);
+  ui_assert(g_timing_span_running&&g_timing_span==980&&match("*S980**",#timing_audio_caption));
+  ui_assert(g_timing_gate_duration<0&&!g_timing_gate_closed&&g_timing_gate_end==snap_now_t);
+  cal_put(2,4,9.5);cal_last_t=10;cal_put(2,10,cal_field(2,10)|CAL_OFF|CAL_OFF_SOUND);snapshot_calibration();
+  timing_audio_intervals(2);ui_assert(g_timing_release_running&&!g_timing_release_closed&&g_timing_release==500);
+  cal_put(2,11,2);cal_put(2,29,9.75);cal_active=-1;snapshot_calibration();timing_audio_intervals(2);
+  ui_assert(g_timing_release<0&&g_timing_span<0&&!g_timing_release_running);
+  ui_trial(2,8,9.5,9,62,1,8);snapshot_calibration();timing_audio_intervals(2);
+  ui_assert(g_timing_body_end==9&&g_timing_release_end<0&&g_timing_span==980);
+  ui_trial(2,8,9.5,10,62,1,8);cal_put(2,5,9.6);cal_put(2,10,cal_field(2,10)|CAL_LATE);snapshot_calibration();timing_audio_intervals(2);
+  ui_assert(g_timing_body_end<0&&g_timing_release_end<0);
+  ui_fixture();ui_mouse(1);
+  0;
+);
+function ui_settings_legend_test() local(width,kind) (
+  ui_fixture();ui_mouse(1);selection_open(1);timing_open_settings();timing_popup_key(27);
+  ui_assert(!g_cal_details&&g_cal_selected==1);ui_mouse(1);ui_mouse(1);
+  slider13=0;selection_guard();timing_open_settings();draw_timing_popup(1);
+  ui_assert(g_cal_details&&g_cal_popup_drawn&&g_cal_selected==-1);
+  timing_setting_change(0,1);ui_assert(slider21==-54&&slider1==0);timing_popup_key(27);
   ui_fixture();ui_mouse(1);draw_plot();draw_calibration_markers(1);
   ui_assert(g_landmark_key_count==4&&g_landmark_first_y==g_legend_next_y0);
-  ui_assert(g_landmark_first_x==g_legend_next_x0&&g_plot_y==CTRL_BAR_TOP+CTRL_BAR_HEIGHT+CTRL_BAR_GAP);
-  probe_gfx_w=360;slider6=1;calculate_layout();prepare_peak_marker_projection(1);draw_plot();draw_calibration_markers(1);
-  ui_assert(g_landmark_key_count==4&&g_landmark_bottom<=g_plot_y+g_panel_h-2&&g_landmark_right<=g_plot_x+g_plot_w-6);
-  slider14=-72;cal_db=-72;snapshot_calibration();calculate_layout();ui_mouse(1);draw_calibration_markers(1);
-  ui_assert(g_landmark_key_count==4&&g_landmark_bottom<=g_plot_y+g_panel_h-2&&g_landmark_right<=g_plot_x+g_plot_w-6);
-  landmark_legend_text(3);ui_assert(match("*below Floor*",#mark_letter));
-  cal_put(0,6,cal_field(0,24));snapshot_calibration();g_cal_selected=0;draw_landmark_legend(1);
-  ui_assert(g_landmark_key_count==3&&g_landmark_bottom<=g_plot_y+g_panel_h-2);
-  probe_gfx_w=width;ui_fixture();ui_mouse(1);inspection_open(0);
-  loop_status=3;timing_row_layout(1,0);draw_status();
-  ui_assert(match("*Repeat range too short*",#cal_footer_context));
-  ui_assert(match("*Repeat range too short*",#cal_footer_compact));
-  loop_status=0;inspection_close();
-  ui_fixture(); ui_mouse(1);
-  cal_put(2,10,CAL_SEEN|CAL_AUDIO_EXCURSION|CAL_FIRST_DONE); cal_put(2,11,0); cal_put(2,7,-1);
-  cal_active=2; cal_last_t=9; snapshot_calibration();
-  timing_format_value(cal_metric(2,2),2); timing_metric_reference(2,2);
-  ui_assert(match("*provisional*",#timing_value)&&match("*captured now*",#timing_reference));
-  ui_assert(cal_batch_metric(2,2)<0);
-  ui_fixture(); ui_mouse(1);
+  ui_assert(g_landmark_first_x==g_legend_next_x0);
+  width=probe_gfx_w;probe_gfx_w=360;slider6=1;calculate_layout();ui_mouse(1);draw_plot();draw_calibration_markers(1);
+  ui_assert(g_landmark_key_count==4&&g_landmark_right<=g_plot_x+g_plot_w-6);
+  ui_assert(g_landmark_bottom<=g_plot_y+g_panel_h-2);
+  slider14=-72;cal_db=-72;snapshot_calibration();landmark_legend_text(3);ui_assert(match("*below Floor*",#mark_letter));
+  probe_gfx_w=width;ui_fixture();ui_mouse(1);
+  mem[MEM_MIDI_SNAP+2*MIDI_FIELDS+4]=69;note_event_label(2);ui_assert(strcmp(#note_label,"E4 (69)")==0);
+  #note_label="unchanged";velocity_strip_note(2,0);ui_assert(strcmp(#note_label,"unchanged")==0);
+  ui_fixture();ui_mouse(1);
+  0;
+);
+function ui_tests() (
+  ui_selection_test();ui_publication_test();ui_bar_test();ui_density_guides_test();ui_partial_test();ui_settings_legend_test();
   gmem[0]=9819;
   0;
 );
 @gfx 1200 700
-probe_gfx_w=gfx_w; probe_gfx_h=gfx_h;
-!ui_done ? (palette_load();ui_tests();ui_visual_scene();ui_done=1;);
-probe_mouse_x=mouse_x; probe_mouse_y=mouse_y; probe_mouse_cap=mouse_cap; probe_mouse_wheel=mouse_wheel;
-calculate_layout(); prepare_note_markers();
-(g_cal_details||g_inspection_valid) ? timing_popup_key(gfx_getchar());ui_mouse(1);
+probe_gfx_w=gfx_w;probe_gfx_h=gfx_h;
+!ui_done ? (palette_load();ui_tests();ui_done=1;);
+probe_mouse_x=mouse_x;probe_mouse_y=mouse_y;probe_mouse_cap=mouse_cap;probe_mouse_wheel=mouse_wheel;
+calculate_layout();prepare_note_markers();timing_popup_key(gfx_getchar());ui_mouse(1);
 gfx_r=0;gfx_g=0;gfx_b=0;gfx_a=1;gfx_rect(0,0,gfx_w,gfx_h);
-ctl_push_values();ctl_push_texts();ctl_layout();
-g_now_peak_db=-20;g_now_rms_db=-24;g_hold_db=-3.1;
-prepare_response_fill(1,1);draw_plot();draw_time_axis();
-draw_velocity_gates();draw_notes();draw_calibration_markers(1);cbm_draw();draw_timing_row(1);draw_status();draw_timing_popup(1);
-gmem[100]=g_cal_selected;gmem[101]=g_inspection_valid;gmem[102]=g_cal_details;
-// Verdict stays in gmem; no probe caption covers the production legend.
+ctl_push_values();ctl_push_texts();ctl_layout();prepare_response_fill(1,1);
+draw_plot();draw_time_axis();draw_velocity_gates();draw_notes();draw_calibration_markers(1);
+cbm_draw();draw_timing_row(1);draw_status();draw_context_help(1);draw_timing_popup(1);
+gmem[100]=g_cal_selected;gmem[101]=g_cal_hover;gmem[102]=g_cal_details;
 '''
 
 

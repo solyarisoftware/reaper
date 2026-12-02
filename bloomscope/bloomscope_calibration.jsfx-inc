@@ -38,6 +38,7 @@ cal_running = 0;
 cal_prev_running = 0;
 cal_clock = 0;
 cal_prequiet = 0;
+cal_lead_unknown = 0; // continuity loss is not evidence of a noisy baseline
 cal_notes_down = 0;
 cal_last_off_clock = -1;   // clock at the last released key, kept across phrase joins
 cal_queue_n = 0;
@@ -52,7 +53,8 @@ cal_last_t = -1;
 // 24..29: firstTime,firstAmp,firstL,firstR,firstCause (1 descent/2 plateau),observedEnd.
 // 32..35: maximum saved at the candidate quiet start (time,amp,L,R).
 // CAL_PEAK_DONE now means the whole-response raw maximum is final, not a window maximum.
-// Exclusion: 1 no quiet baseline, 2 held gates, 3 MIDI integrity, 4 new overlap.
+// Exclusion: 1 no quiet baseline, 2 held gates, 3 MIDI integrity, 4 new overlap,
+// 5 unknown lead-in after a time discontinuity (never eligible by inference).
 function cal_field(k, f) ( mem[MEM_CAL_TRIAL + k * CAL_FIELDS + f]; );
 function cal_put(k, f, v) (
   (f == 10 || f == 11 || f == 12) && cal_field(k, f) != v ? cal_summary_rev += 1;
@@ -92,6 +94,9 @@ function cal_complete() local(flags, elapsed) (
 );
 
 function cal_interrupt(reason) (
+  // A running time jump discards evidence; it does not prove that the input was
+  // noisy. Stop/Freeze/start retain their existing startup-baseline policy.
+  cal_lead_unknown = reason == 3 && cal_running && cal_prev_running;
   cal_finish(reason);
   memset(MEM_CAL_KEYS, 0, 2048);
   cal_notes_down = 0;
@@ -110,6 +115,7 @@ function cal_reset_data() (
   cal_prequiet = 0;
   cal_last_off_clock = -1;
   cal_last_t = -1;
+  cal_lead_unknown = 0;
   cal_notes_down = 0;
   memset(MEM_CAL_KEYS, 0, 2048);
   cal_rate = srate;
@@ -250,7 +256,7 @@ function cal_event(msg1, pitch, velocity, t, amp) local(type, ch, key, flags, k,
         cal_put(k, 24, -1); cal_put(k, 29, -1);
         cal_put(k, 10, isolated ? (verified ? 0 : CAL_BASELINE_UNVERIFIED) : CAL_BAD);
         cal_put(k, 12, isolated ? 0 : 1);
-        cal_put(k, 13, isolated ? 0 : cal_queue_lost ? 3 : cal_notes_down > 1 ? 2 : 1);
+        cal_put(k, 13, isolated ? 0 : cal_queue_lost ? 3 : cal_notes_down > 1 ? 2 : cal_lead_unknown ? 5 : 1);
         cal_active = k; cal_on_clock = cal_clock; cal_latest_clock = cal_clock;
         cal_onset_clock = -1;
         cal_below = 0; cal_below_t = -1; cal_off_clock = -1;
@@ -258,6 +264,9 @@ function cal_event(msg1, pitch, velocity, t, amp) local(type, ch, key, flags, k,
         cal_put(k, 23, cal_waiting_latest);
       ) : cal_skipped += 1;
     );
+    // Only the first new on can inherit missing evidence from this boundary.
+    // Joined members keep their group's stored exclusion and cannot erase it.
+    cal_lead_unknown = 0;
   ) : (
     matched = mem[key] > 0;
     matched ? ( mem[key] -= 1; cal_notes_down = max(0, cal_notes_down - 1); cal_last_off_clock = cal_clock; );
@@ -415,6 +424,8 @@ function cal_sample(l, r) local(amp, t, b, k, flags, elapsed, f) (
         (flags & CAL_OFF) && cal_clock - cal_off_clock >= 30 * srate ? cal_finish(7);
       );
       amp < cal_onset_threshold ? cal_prequiet += 1 : cal_prequiet = 0;
+      // Fresh observed audio or a newly verified lead-in resolves the unknown.
+      amp >= cal_onset_threshold || cal_prequiet >= cal_baseline_samples ? cal_lead_unknown = 0;
       cal_clock += 1;
     );
     cal_s += 1;

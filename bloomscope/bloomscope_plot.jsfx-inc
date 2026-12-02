@@ -516,9 +516,10 @@ function draw_time_axis() local(step, tick, x, tw, th, lx, last_right) (
  * separation. Suppress pairs wider than 50 ms or crossing an ownership break.
  */
 function draw_beat_grid(p) local(k, flag, t, beat, prev_t, prev_beat, seg_start,
-                                 have_prev, beat_num, end_beat, x, y, y0, limit) (
+                                 have_prev, beat_num, end_beat, x, y, y0, limit, height) (
   play_state == 1 && snap_n > 0 ? (
-    y0 = ev_panel_y(p);
+    y0 = p<0 ? g_cal_row_y : ev_panel_y(p);
+    height = p<0 ? TIMING_STRIP_HEIGHT : g_panel_h;
     k = 0;
     have_prev = 0;
     loop(snap_n,
@@ -542,8 +543,8 @@ function draw_beat_grid(p) local(k, flag, t, beat, prev_t, prev_beat, seg_start,
                 x = ev_x_of_time(x, snap_now_t, g_plot_w / max(slider2, 1));
                 gfx_r = 0.20; gfx_g = 0.21; gfx_b = 0.26; gfx_a = 1;
                 y = y0;
-                while (y < y0 + g_panel_h) (
-                  gfx_line(x, y, x, min(y + 2, y0 + g_panel_h));
+                while (y < y0 + height) (
+                  gfx_line(x, y, x, min(y + 2, y0 + height));
                   y += 6;
                 );
               );
@@ -648,9 +649,9 @@ function draw_panel_label(p) local(y) (
 // shaded column against accepted segment ownership so it never tints newer
 // audio under the same project-time interval. Calibration access is defined
 // before plot; this deliberately calls no later timing-panel function.
-function plot_response_column_owned(x) local(t, id, s, found, hidden) (
+function plot_response_column_owned(x, subject) local(t, id, s, found, hidden) (
   t = snap_now_t - max(slider2, 1) + (x - g_plot_x) * max(slider2, 1) / g_plot_w;
-  id = cal_snap_field(g_cal_selected, 19); found = 0; hidden = 0; s = 0;
+  id = cal_snap_field(subject, 19); found = 0; hidden = 0; s = 0;
   loop(snap_midi_seg_n,
     note_segment_published(s) ? (
       note_segment(s, 0) == id && t >= note_segment(s, 1) && t <= note_segment(s, 2) ? found = 1;
@@ -667,10 +668,13 @@ function plot_response_column_owned(x) local(t, id, s, found, hidden) (
 function fill_audio_column(x, y, bottom, r, g, b, a, selected_only) local(span) (
   span = max(0, bottom - y);
   span > 0 ? (
-    g_response_fill && x >= g_response_fill_left && x <= g_response_fill_right && plot_response_column_owned(x) ? (
-      palette_midi(0.28);
+    g_response_fill && x >= g_response_fill_left && x <= g_response_fill_right && plot_response_column_owned(x,g_response_subject) ? (
+      palette_midi(g_cal_selected>=0 ? 0.28 : 0.14);
       gfx_gradrect(x, y, 1, span, gfx_r, gfx_g, gfx_b, gfx_a,
                    0, 0, 0, 0, 0, 0, 0, -FILL_FADE / span);
+    ) : g_hover_fill && x>=g_hover_fill_left && x<=g_hover_fill_right && plot_response_column_owned(x,g_hover_subject) ? (
+      palette_midi(0.14);
+      gfx_gradrect(x,y,1,span,gfx_r,gfx_g,gfx_b,gfx_a,0,0,0,0,0,0,0,-FILL_FADE/span);
     ) : !selected_only ? (
       gfx_r = r; gfx_g = g; gfx_b = b; gfx_a = a;
       gfx_gradrect(x, y, 1, span, gfx_r, gfx_g, gfx_b, gfx_a,
@@ -717,7 +721,7 @@ function fill_peak(p, r, g, b, a) (
 );
 
 function fill_selected_response(p, peak) (
-  g_response_fill ? fill_audio_series(p, 0, 0, 0, 0, peak, 1);
+  g_response_fill||g_hover_fill ? fill_audio_series(p, 0, 0, 0, 0, peak, 1);
   0;
 );
 
@@ -916,7 +920,7 @@ function draw_plot() local(
     g_view == VIEW_OVERLAY ? (
       // Overlay stays unfilled outside the selected response. Its one linked
       // selection fill is behind both original L/R contours, never between them.
-      g_response_fill ? ( aggregate(0); fill_selected_response(0, show_peak); );
+      g_response_fill||g_hover_fill ? ( aggregate(0); fill_selected_response(0, show_peak); );
       aggregate(1);
       g_hold_l_db = g_agg_hold >= 0 ? ev_db_of_amp(g_agg_hold) : -100;
       palette_left(PALETTE_PEAK);
@@ -1047,13 +1051,18 @@ function draw_status() local(x,right,w,h,held,before,median_w) (
   gfx_measurestr(#ev_state, w, h);
   w > right - x ? #ev_state = "Enlarge for capture context";
   x = status_field(5, #ev_state, x, right, 0);
-  before = x;
-  x = status_field(8, #cal_footer_medians, x, right, 1);
-  x == before ? x = status_field(8, #cal_footer_medians_compact, x, right, 1);
+  strlen(#cal_footer_selection) ? (
+    before=x;x=status_field(9,#cal_footer_selection,x,right,0);
+    x==before ? x=status_field(9,#cal_footer_selection_compact,x,right,0);
+  ) : (
+    before = x;
+    x = status_field(8, #cal_footer_medians, x, right, 1);
+    x == before ? x = status_field(8, #cal_footer_medians_compact, x, right, 1);
+  );
   sprintf(#ev_now, "Peak now %.1f dBFS", g_now_peak_db);
   sprintf(#ev_rms, "RMS now %.1f dBFS", g_now_rms_db);
   sprintf(#ev_hold, "Window max %.1f dBFS", g_view == VIEW_STEREO ? g_hold_db : max(g_hold_l_db, g_hold_r_db));
-  snap_n > 0 ? (
+  snap_n > 0 && !strlen(#cal_footer_selection) ? (
     x = status_field(1, #ev_now, x, right, 0);
     x = status_field(2, #ev_rms, x, right, 0);
     x = status_field(3, #ev_hold, x, right, 0);

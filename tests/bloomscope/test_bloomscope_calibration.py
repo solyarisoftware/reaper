@@ -192,13 +192,31 @@ class CalibrationTests(unittest.TestCase):
         probe = build()
         self.assertIn("function cal_sample(", probe)
         self.assertIn("function cal_batch_metric(", probe)
-        self.assertIn("probe_scene_index >= 26", probe)
+        self.assertIn("probe_scene_index >= 27", probe)
         self.assertIn("gmem[0] = 9719", probe)
         self.assertIn("cal_sample(amp, -amp)", probe)
         self.assertIn("scene == 16 ? 96000", probe)
         self.assertNotRegex(probe, r"\bsrate\b|\bplay_state\b|\bsamplesblock\b")
         self.assertEqual(probe.count("\n@init\n"), 1)
         self.assertNotIn("import bloomscope", probe)
+
+    def test_probe_separates_gesture_membership_from_raw_lead_in_eligibility(self):
+        probe = build()
+        for token in (
+            "function probe_lead_in_regressions()", "loop(5,",
+            "kind==2 ? 1 : 50", "pulse=kind==3 ? 7520 : 7840",
+            "kind==4 ? 0.0005 : 0.002", "g_cal_count==2&&cal_snap_field(1,20)==4",
+            "cal_snap_field(1,13)==(expected ? 1 : 0)",
+            "lead==159&&cal_baseline_samples==400", "lead>=400",
+            "(cal_batch_metric(1,0)<0)==expected",
+        ):
+            self.assertIn(token, probe)
+        # The reduced fixture changes the signal/Quiet confirmation, never the
+        # production baseline constant or the actual cal_event implementation.
+        self.assertIn("CAL_BASELINE_MS = 50", probe)
+        self.assertIn("verified = cal_prequiet >= cal_baseline_samples", probe)
+        reduced = probe.split("function probe_lead_in_regressions()", 1)[1]
+        self.assertNotRegex(reduced, r"\bcal_baseline_samples\s*=(?!=)")
 
     def test_probe_exercises_rebound_without_new_note_and_setting_timeouts(self):
         probe = build()

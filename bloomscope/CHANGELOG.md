@@ -1,5 +1,12 @@
 # BloomScope changelog
 
+## 0.1.11 — 2026-12-02
+
+- Show every visible group's audio and MIDI timing on a black shared timeline with aggregate endpoint guides.
+- Place whole-millisecond durations inside bars, with compact L/S/R summaries and total Audio Span.
+- Click selects for status details without holding capture; hover and manual Freeze remain independent.
+- Distinguish missing Repeat timing context from non-isolated audio; use the explicit Repeat sync helper for continuity.
+
 ## 0.1.10 — 2026-12-01
 
 - Restore blue selection fill independently of landmark colors.

@@ -304,18 +304,64 @@ function probe_extra_scene(kind) local(start, i, t, amp, end, old_quiet) (
   );
   0;
 );
+// A long MIDI rest creates a new four-note Gesture even when a late raw
+// excursion in only the right channel invalidates its quiet lead-in. Controls
+// remove/move/lower that excursion; changing final Quiet confirmation cannot
+// repair an insufficient pre-on baseline. No production detector substitution.
+function probe_lead_in_regressions() local(kind,start,i,sample,l,r,pulse,lead,expected) (
+  probe_rate=8000;probe_block=64;probe_state=1;cap_freeze=0;cap_n=0;
+  slider14=-60;slider21=-60;slider15=500;slider19=1;
+  kind=0;
+  loop(5,
+    slider16=kind==2 ? 1 : 50;
+    cal_enabled=1;cal_reset_data();cal_prev_running=0;
+    pulse=kind==3 ? 7520 : 7840;lead=-1;start=0;
+    while(start<38400) (
+      cap_stream_t=start/probe_rate;cap_boundary=start==0;cap_n=floor(start/CAP_HOP);
+      cal_block();
+      probe_event(0.1,start,144,67);probe_event(0.225,start,128,67);
+      probe_event(1,start,144,71);probe_event(1.9,start,128,71);
+      probe_event(1.8,start,144,69);probe_event(2.6,start,128,69);
+      probe_event(2.5,start,144,65);probe_event(3.25,start,128,65);
+      probe_event(3.2,start,144,69);probe_event(4,start,128,69);
+      i=0;loop(probe_block,
+        sample=start+i;
+        l=(sample>=960&&sample<7360)||(sample>=8160&&sample<36000) ? 0.2 : 0;
+        r=l;
+        kind!=1&&sample==pulse ? r=kind==4 ? 0.0005 : 0.002;
+        sample==8000 ? lead=cal_prequiet;
+        cal_sample(l,r);i+=1;
+      );
+      start+=probe_block;
+    );
+    expected=kind==0||kind==2;
+    probe_assert(snapshot_calibration());
+    probe_assert(g_cal_count==2&&cal_snap_field(1,20)==4);
+    probe_assert(cal_snap_field(1,3)==1&&cal_snap_field(1,4)==4);
+    probe_assert(cal_snap_field(1,11)==1);
+    probe_assert(!!(cal_snap_field(1,10)&CAL_BAD)==expected);
+    probe_assert(cal_snap_field(1,13)==(expected ? 1 : 0));
+    probe_assert((cal_metric(1,0)<0)==expected);
+    probe_assert((cal_batch_metric(1,0)<0)==expected);
+    expected ? probe_assert(lead==159&&cal_baseline_samples==400) : probe_assert(lead>=400);
+    !expected ? probe_assert(abs(cal_metric(1,0)-20)<0.05);
+    gmem[300+kind]=lead*1000/probe_rate;
+    kind+=1;
+  );
+  0;
+);
 @gfx 600 100
 !probe_done ? (
   probe_scene_index < 19 ? probe_scene(probe_scene_index) :
     probe_scene_index == 19 ? probe_boundary_regressions() :
     probe_scene_index < 24 ? probe_extra_scene(probe_scene_index - 20) :
-    probe_scene(probe_scene_index - 5);
+    probe_scene_index == 26 ? probe_lead_in_regressions() : probe_scene(probe_scene_index - 5);
   probe_scene_index += 1;
-  probe_scene_index >= 26 ? (probe_done = 1; gmem[0] = 9719;);
+  probe_scene_index >= 27 ? (probe_done = 1; gmem[0] = 9719;);
 );
 gfx_r = 1; gfx_g = 1; gfx_b = 1; gfx_a = 1;
 gfx_x = 10; gfx_y = 10;
-sprintf(#result, "Scene %d/26 | Assertions %d | Failures %d", probe_scene_index, gmem[1], gmem[2]);
+sprintf(#result, "Scene %d/27 | Assertions %d | Failures %d", probe_scene_index, gmem[1], gmem[2]);
 gfx_drawstr(#result);
 '''
 

@@ -1,7 +1,7 @@
 desc:BloomScope
 // @description BloomScope
 // @author Giorgio Robino
-// @version 0.1.10
+// @version 0.1.11
 // @about
 //   See how your instrument's sound unfolds in relation to MIDI notes.
 //
@@ -34,10 +34,14 @@ desc:BloomScope
 //   its pending note-off across the boundary, so the first note of a new pass is one
 //   note and not a note plus an unmatched off. What standalone capture cannot know
 //   is where the loop is: a note delivered before the wrap block, or never delivered,
-//   cannot be placed. The optional Repeat sync helper Main action supplies loop context;
-//   run it explicitly on one selected track containing one BloomScope. Restart it
+//   cannot be placed. Reliable measurements across Repeat require loop context:
+//   run the Repeat sync helper Main action explicitly on one selected track
+//   containing one BloomScope. Restart it
 //   after recompilation. It supports top-level normal-track FX only, unit playrate
 //   and loops longer than one audio block. It does not repair earlier history.
+//   Without valid context, a time jump can discard the pre-on lead-in. Context
+//   missing is unknown evidence, not proof of non-isolated audio; its metrics stay
+//   unavailable and excluded from the batch. Capture again with the helper active.
 //   No automatic startup; audio-device configuration is never changed by it.
 //
 //   Draws the amplitude envelope of the audio at its point in the FX chain:
@@ -75,15 +79,22 @@ desc:BloomScope
 //   display Floor, View and graphical RMS smoothing; it is not a perceptual model.
 //   Peak diamonds follow the visible Peak contour at the measured time; their
 //   graphical height does not replace measured RMS/raw amplitude. RMS-only hides them.
-//   A timing strip follows the selected response: blue MIDI on-to-off above
-//   audio-accent onset-latency and release lines. Landmark keys join the existing
-//   Peak/RMS legend, without extra space, boxes or crossing label leaders.
-//   One status line carries batch medians
-//   and essential audio/context. Click holds its visual snapshot without a popup;
-//   MIDI gate and audio latency/release lines share the plot time scale below its axis.
-//   Capture continues behind it. A second data-area click or Esc resumes live viewing without
-//   changing manual Freeze. Measurement settings remain in the context menu. One footer
-//   retains capture diagnostics and macro medians independent of hover selection.
+//   A black timing timeline shows every visible group's linked AUDIO blocks for
+//   red Latency, green pre-release body and amber Release above a blue MIDI gate.
+//   Temporal grid and aggregate first-on/final-off guides continue behind the bars.
+//   Durations use integer milliseconds, with black labels inside their phases or
+//   a compact L25 S557 R98 ms summary inside green. Narrow bars retain tooltip data
+//   without stretched geometry. S is total Audio Span (Onset to Quiet), including
+//   Release but excluding Latency; it is not the green block's duration or ADSR.
+//   Missing endpoints stay unavailable; * marks provisional running values.
+//   Non-isolated/context-missing groups remain selectable with unavailable audio
+//   metrics and an explanation. Selection does not imply measurement eligibility.
+//   Click selects persistently for status details, never holds publication;
+//   background click or Esc clears. Hover is temporary, with optional tooltips.
+//   Freeze alone stops acquisition; batch medians remain available in tooltips
+//   when selected details replace the general footer's optional audio readouts.
+//   Landmark keys stay in the existing Peak/RMS legend. Measurement settings
+//   remain in the context menu; parameter slots and detector precision are unchanged.
 //   Audio landmarks use a separate violet palette; their full names join the existing
 //   plot legend. MIDI on/off keep their blue heads and solid/dashed guides.
 //   Independent Onset and Quiet thresholds default to -60 dBFS; Quiet also offers
@@ -120,7 +131,10 @@ desc:BloomScope
 //   [script main=main] bloomscope_loop_companion.lua
 //   [script main=main] bloomscope_track_context.lua
 // @changelog
-//   Restore blue selection fill independently of landmark colors.
+//   Show every visible group's audio and MIDI timing on a black shared timeline with aggregate endpoint guides.
+//   Place whole-millisecond durations inside bars, with compact L/S/R summaries and total Audio Span.
+//   Click selects for status details without holding capture; hover and manual Freeze remain independent.
+//   Distinguish missing Repeat timing context from non-isolated audio; use the explicit Repeat sync helper for continuity.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 
@@ -518,32 +532,26 @@ ctl_push_values();
 ctl_push_texts();
 ctl_layout();
 timing_input_guard();
-(g_cal_details || g_inspection_valid) ? timing_popup_key(gfx_getchar());
+timing_popup_key(gfx_getchar());
 ctl_mouse_guarded();
 ctl_apply_changes();
 ctl_push_texts();
 
 // ========== FRAME ==========
-// Snapshot publication boundary. A click holds reader-owned visual copies
-// without a response popup; raw capture/measurement writers continue normally.
-inspection_guard();
-g_inspection_frame_held = g_inspection_valid;
-g_inspection_frame_held ? (
-  frame_ok = 1; cal_frame_ok = 1;
-) : (
-  // A lifecycle epoch guards audio + MIDI against reset/rate/gap during copying.
-  frame_epoch = atomic_get(cap_lifecycle_epoch);
-  frame_generation = atomic_get(cap_history_generation);
-  frame_rate = cap_rate;
-  // Copy audio first: later note events are clipped to its captured instant.
-  frame_ok = snapshot_capture();
-  frame_ok ? frame_ok = snapshot_midi();
-  cal_frame_ok = snapshot_calibration();
-  atomic_get(cap_lifecycle_epoch) != frame_epoch || frame_rate != srate ? frame_ok = 0;
-  cal_rate != srate ? cal_frame_ok = 0;
-  g_snapshot_valid = frame_ok && cal_frame_ok;
-  g_snapshot_generation = frame_generation; g_snapshot_rate = frame_rate;
-);
+// Snapshot publication boundary. Selection is reader-only: EVERY frame copies
+// fresh audio/MIDI/calibration. Manual Freeze controls acquisition, not selection.
+frame_epoch = atomic_get(cap_lifecycle_epoch);
+frame_generation = atomic_get(cap_history_generation);
+frame_rate = cap_rate;
+// Copy audio first: later note events are clipped to its captured instant.
+frame_ok = snapshot_capture();
+frame_ok ? frame_ok = snapshot_midi();
+cal_frame_ok = snapshot_calibration();
+atomic_get(cap_lifecycle_epoch) != frame_epoch || frame_rate != srate ? frame_ok = 0;
+cal_rate != srate ? cal_frame_ok = 0;
+g_snapshot_valid = frame_ok && cal_frame_ok;
+g_snapshot_generation = frame_generation; g_snapshot_rate = frame_rate;
+selection_guard();
 // Accepted frame layout.
 frame_ok ? (
   prepare_notes();

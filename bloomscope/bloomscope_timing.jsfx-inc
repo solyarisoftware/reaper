@@ -8,14 +8,17 @@ CAL_SETTINGS_OFFSET = 0;
 CAL_SETTING_STEP = 32;
 CAL_SETTING_HEIGHT = 24;
 g_cal_selected = -1;
-g_inspection_valid = 0;
 g_snapshot_valid = 0;
 g_snapshot_generation = -1;
 g_snapshot_rate = 0;
-g_inspection_generation = -1;
-g_inspection_rate = 0;
-g_inspection_notice_until = 0;
-#inspection_notice = "";
+g_selection_generation = -1;
+g_selection_rate = -1;
+g_selection_epoch = -1;
+g_cal_focus = -1;
+g_cal_strip_subject = -1;
+g_hover_fill = 0;
+#cal_footer_selection = "";
+#cal_footer_selection_compact = "";
 g_cal_seen_epoch = -1;
 g_cal_stats_rev = -1;
 timing_prev_left = 0;
@@ -157,7 +160,7 @@ function timing_metric_name(metric) (
 );
 
 function timing_format_value(value, metric) (
-  value < 0 ? #timing_value = "—" : sprintf(#timing_value, "%.1f ms", value);
+  value < 0 ? #timing_value = "—" : sprintf(#timing_value, "%d ms", floor(value + 0.5));
   0;
 );
 
@@ -182,7 +185,7 @@ function timing_metric_reference(k, metric) local(flags, value, pending) (
   #timing_reference = "off → Quiet (final matched note-off, not pedal-up)";
   metric == 2 && value >= 0 && k == g_cal_active_trial &&
   !((flags & CAL_QUIET) && (cal_snap_field(k, 22) == 0 || cal_snap_field(k, 11) == 1)) ? (
-    sprintf(#timing_value, "%.1f ms · provisional", value);
+    sprintf(#timing_value, "%d ms · provisional", floor(value + 0.5));
     #timing_reference = "Onset → captured now; final Quiet/end is pending";
   );
   value < 0 && !pending ? (
@@ -203,11 +206,19 @@ function timing_state(k) local(flags, reason, exclusion) (
   #timing_hint = "";
   flags & CAL_BAD ? (
     exclusion = cal_snap_field(k, 13);
-    #timing_state = "Excluded";
+    #timing_state = exclusion == 5 ? "Context missing" :
+      exclusion == 1 || exclusion == 2 || exclusion == 4 ? "Non-isolated" : "Excluded";
     #timing_hint = exclusion == 3 ? "MIDI analysis lost events: release keys and reset the batch" :
       exclusion == 2 || exclusion == 4 ? "Overlapping MIDI gates: use Gesture mode or isolate the notes" :
-      flags & CAL_EPISODES ? "Multiple audio episodes: use Gesture mode for the aggregate" :
-      "No confirmed quiet lead-in below Onset threshold before the first note";
+      "Multiple audio episodes: use Gesture mode for the aggregate";
+    exclusion == 1 ? (
+      sprintf(#timing_hint,"No %.0f ms quiet lead-in below Onset threshold (%.0f dBFS) before the first on.",CAL_BASELINE_MS,g_cal_onset_db);
+      strcat(#timing_hint," The group is recognized; audio measurements are excluded. Both raw channels must remain below threshold continuously, not just reach the plotted Floor.");
+    );
+    exclusion == 5 ? (
+      #timing_hint="Time jump: quiet lead-in is unknown, not proven noisy.";
+      strcat(#timing_hint," For Repeat, select this track and run bloomscope_loop_companion.lua (Main Action List). Restart it after FX recompilation.");
+    );
   ) : flags & CAL_BASELINE_UNVERIFIED ? (
     #timing_state = "Baseline unverified"; #timing_hint = "Inspectable response; excluded from batch statistics";
   ) : cal_snap_field(k, 11) == 2 ? (
@@ -247,7 +258,8 @@ function timing_footer(ready, frame_ready) local(k, flags, n, m) (
     k >= 0 && k < g_cal_count ? (
       flags = cal_snap_field(k, 10);
       flags & CAL_BASELINE_UNVERIFIED ? strcat(#cal_footer_context, " · Baseline unverified") :
-      flags & CAL_BAD ? strcat(#cal_footer_context, " · Response excluded") :
+      flags & CAL_BAD ? strcat(#cal_footer_context,
+        cal_snap_field(k, 13) == 5 ? " · Timing context missing" : " · Response excluded") :
       cal_snap_field(k, 11) == 2 ? strcat(#cal_footer_context, " · Partial response") :
       !(flags & CAL_SEEN) ? strcat(#cal_footer_context, cal_snap_field(k, 11) == 0 ? " · Waiting for Onset" : " · Onset unavailable") :
       !(flags & CAL_AUDIO_EXCURSION) ? strcat(#cal_footer_context, " · No quiet excursion") :
@@ -269,7 +281,7 @@ function timing_footer(ready, frame_ready) local(k, flags, n, m) (
       timing_format_value(mem[MEM_CAL_STATS + (m == 0 ? 0 : 3) * 4 + 1], m == 0 ? 0 : 3);
       sprintf(#timing_footer_part,"%s%s %s (n=%d)",m==0 ? "" : " · ",m==0 ? "Onset latency" : "Release time",#timing_value,n);
       strcat(#cal_footer_medians, #timing_footer_part);
-      n > 0 ? sprintf(#timing_value, "%.1f", mem[MEM_CAL_STATS + (m == 0 ? 0 : 3) * 4 + 1]) : #timing_value = "—";
+      n > 0 ? sprintf(#timing_value, "%d", floor(mem[MEM_CAL_STATS + (m == 0 ? 0 : 3) * 4 + 1] + 0.5)) : #timing_value = "—";
       sprintf(#timing_footer_part, "%s%s %s", m == 0 ? "" : " · ", m == 0 ? "Onset" : "Release", #timing_value);
       strcat(#cal_footer_medians_compact, #timing_footer_part);
       m += 1;
@@ -278,33 +290,11 @@ function timing_footer(ready, frame_ready) local(k, flags, n, m) (
     strcpy(#cal_footer_medians, #timing_footer_part);
     // Clear short words, never single-letter codes; the timing strip names the
     // full intervals. Optional audio fields are dropped before this summary.
-    sprintf(#cal_footer_medians_compact,"Median: onset %.1f / release %.1f ms",
-      mem[MEM_CAL_STATS+1],mem[MEM_CAL_STATS+13]);
+    sprintf(#cal_footer_medians_compact,"Median: onset %d / release %d ms",
+      floor(mem[MEM_CAL_STATS+1]+0.5),floor(mem[MEM_CAL_STATS+13]+0.5));
     mem[MEM_CAL_STATS]<=0 || mem[MEM_CAL_STATS+12]<=0 ? strcpy(#cal_footer_medians_compact,#cal_footer_medians);
   );
-  g_inspection_valid ? (
-    #cal_footer_context = !frame_ready || (slider13 && !ready) ? "Inspecting snapshot · Updating" :
-      !cap_ready ? "Inspecting snapshot · Capture unavailable" :
-      loop_overflows>0 || g_cal_queue_lost || atomic_get(cal_queue_lost) ? "Inspecting snapshot · Capture incomplete" :
-      !slider1 && play_state==1 && loop_status==3 ? "Inspecting snapshot · Repeat range too short" :
-      slider13 && timing_settings_pending() ? "Inspecting snapshot · New batch pending" :
-      slider1 ? "Inspecting snapshot · Manual Freeze" :
-      play_state == 1 ? "Inspecting snapshot · Capture continues" : "Inspecting snapshot · Capture paused";
-    strlen(#cal_footer_medians) ? (
-      sprintf(#timing_footer_part, "Snapshot %s", #cal_footer_medians);
-      strcpy(#cal_footer_medians,#timing_footer_part);
-      sprintf(#timing_footer_part,"Held %s",#cal_footer_medians_compact);
-      strcpy(#cal_footer_medians_compact,#timing_footer_part);
-    );
-  ) : !g_cal_details && time_precise() < g_inspection_notice_until ? (
-    strcat(#cal_footer_context, " · "); strcat(#cal_footer_context, #inspection_notice);
-  );
-  // A compact footer may shorten the held-state prefix, never a diagnosis.
   strcpy(#cal_footer_compact,#cal_footer_context);
-  g_inspection_valid ? (
-    strcpy_substr(#timing_footer_part,#cal_footer_context,strlen("Inspecting snapshot"));
-    #cal_footer_compact="Held";strcat(#cal_footer_compact,#timing_footer_part);
-  );
   0;
 );
 
@@ -372,109 +362,216 @@ function cal_landmark(k, kind, panel) local(flags, amp, db, valid) (
   ) : 0;
 );
 
-function timing_row_text(field, compact) local(k, m) (
-  k = g_cal_selected;
-  field == 1 ? (
-    g_cal_row_data ? (
-      timing_state(k);
-      compact ? (
-        #timing_header_state = cal_snap_field(k, 10) & CAL_BASELINE_UNVERIFIED ? "Unverified" : #timing_state;
-        sprintf(#cal_field_text, "%s %d · %d notes · %s", cal_snap_field(k, 22) ? "Gesture" : "Note",
-          k + 1, cal_snap_field(k, 20), #timing_header_state);
-      ) : sprintf(#cal_field_text, "%s %d · %d notes · %s", cal_snap_field(k, 22) ? "Gesture" : "Note", k + 1, cal_snap_field(k, 20), #timing_state);
-    ) : sprintf(#cal_field_text, "Response · %s · none selected", g_cal_mode ? "Gesture" : "Note");
-  ) : field == 6 ? strcpy(#cal_field_text, #cal_row_message) : (
-    m = field == 2 ? 0 : 3;
-    timing_format_value(g_cal_row_data ? cal_metric(k, m) : -1, m);
-    g_cal_row_data ? timing_metric_reference(k, m);
-    strcpy(#cal_field_text, #timing_value);
-  );
+function timing_identity(k) (
+  timing_state(k);
+  sprintf(#cal_field_text,"%s %d · %d notes · %s",cal_snap_field(k,22) ? "Gesture" : "Note",
+    k+1,cal_snap_field(k,20),#timing_state);
   0;
 );
 
-function timing_row_field(field, x, y, width, paint) (
-  mouse_y >= y && mouse_y < y + 21 && mouse_x >= x && mouse_x < x + width ? (
-    g_cal_row_hover = field; g_cal_row_hover_x = x; g_cal_row_hover_right = x + width;
-  );
-  paint ? timing_text(#cal_field_text, x, y, CAL_ROW_FONT, 0.92, width);
-  0;
-);
-
-// One real-time segment: MIDI uses blue, audio intervals use the landmark
-// palette. Open/clipped ends have chevrons, never a fabricated off/Quiet tick.
-function timing_segment(start, finish, y, midi, closed) local(a,b,x1,x2,left,right,shown) (
-  left=g_plot_x;right=g_plot_x+g_plot_w;shown=0;
+// True-scale blocks. No minimum width: a short interval must stay short.
+// Open/clipped ends use chevrons, never a fabricated off/Quiet tick.
+function timing_segment(start, finish, y, phase, closed, paint) local(a,b,x1,x2,left,right,shown,half) (
+  left=g_plot_x;right=g_plot_x+g_plot_w;shown=0;half=TIMING_BAR_HEIGHT/2;
   finish>=start && start<=snap_now_t && finish>=snap_now_t-max(slider2,1) ? (
     a=ev_x_of_time(start,snap_now_t,g_plot_w/max(slider2,1));
     b=ev_x_of_time(finish,snap_now_t,g_plot_w/max(slider2,1));
     x1=max(left,min(right,a));x2=max(left,min(right,b));
-    midi ? palette_midi(1) : palette_landmarks(0.95);
-    midi ? gfx_rect(x1,y-1,max(0,x2-x1),2) : gfx_line(x1,y,x2,y);
-    a>=left ? gfx_line(x1,y-3,x1,y+3) : (
-      gfx_line(x1+4,y-3,x1,y);gfx_line(x1,y,x1+4,y+3);
-    );
-    closed && b<=right ? gfx_line(x2,y-3,x2,y+3) : (
-      gfx_line(x2-4,y-3,x2,y);gfx_line(x2,y,x2-4,y+3);
+    paint ? (
+      palette_timing(phase,1);
+      gfx_rect(x1,y,max(0,x2-x1),TIMING_BAR_HEIGHT);
+      a<left ? (
+        gfx_line(x1+half,y-1,x1,y+half);gfx_line(x1,y+half,x1+half,y+TIMING_BAR_HEIGHT);
+      );
+      !closed || b>right ? (
+        gfx_line(x2-half,y-1,x2,y+half);gfx_line(x2,y+half,x2-half,y+TIMING_BAR_HEIGHT);
+      );
     );
     g_timing_x1=x1;g_timing_x2=x2;shown=1;
   );
   shown;
 );
-function timing_bracket(start,finish,y) (
-  timing_segment(start,finish,y,0,1);
+
+// Derive display intervals from accepted linked measurements only. No detector
+// writes, new metric slots or batch changes. Body is not a detected ADSR phase.
+function timing_audio_intervals(k) local(flags,on,onset,off,quiet,observed,final_quiet,has_off) (
+  flags=cal_snap_field(k,10);on=cal_snap_field(k,3);onset=cal_snap_field(k,5);
+  off=cal_snap_field(k,4);quiet=cal_snap_field(k,7);
+  observed=min(snap_now_t,cal_snap_field(k,11)==0 ? g_cal_last_t : cal_snap_field(k,29));
+  final_quiet=(flags&CAL_QUIET)&&cal_metric(k,2)>=0&&
+    (cal_snap_field(k,22)==0||cal_snap_field(k,11)==1);
+  final_quiet ? observed=min(observed,quiet);
+  has_off=(flags&CAL_OFF)&&off>=onset;
+  g_timing_latency=cal_metric(k,0);
+  g_timing_body=-1;g_timing_release=-1;
+  g_timing_body_end=-1;g_timing_release_end=-1;
+  g_timing_body_closed=0;g_timing_release_closed=0;
+  g_timing_body_running=0;g_timing_release_running=0;
+  g_timing_span=g_timing_latency>=0 ? cal_metric(k,2) : -1;
+  g_timing_span_running=g_timing_span>=0&&!final_quiet&&cal_snap_field(k,11)==0;
+  g_timing_latency>=0 && observed>=onset && (!(flags&CAL_OFF)||has_off) ? (
+    g_timing_body_end=has_off ? min(observed,off) : observed;
+    g_timing_body_closed=(has_off&&off<=observed)||final_quiet;
+    g_timing_body_running=!g_timing_body_closed&&cal_snap_field(k,11)==0;
+    g_timing_body_closed||g_timing_body_running ? g_timing_body=1000*(g_timing_body_end-onset);
+    has_off && (flags&CAL_OFF_SOUND) && !(flags&CAL_LATE) && observed>=off ? (
+      g_timing_release_closed=cal_metric(k,3)>=0;
+      g_timing_release_end=g_timing_release_closed ? quiet : observed;
+      g_timing_release_running=!g_timing_release_closed&&cal_snap_field(k,11)==0;
+      g_timing_release_closed||g_timing_release_running ? g_timing_release=1000*(g_timing_release_end-off);
+    );
+  );
+  0;
 );
 
-// Timing strip directly below the time axis: MIDI above AUDIO. Numeric
-// labels occupy two safe cells below the true-scale audio segments, so a 1 px
-// latency never needs stretching and nearby latency/release labels cannot collide.
-function timing_row_layout(ready,paint) local(k,flags,on,off,finish,m,c,x,cell,w,h) (
-  g_cal_row_hover=-1;g_cal_row_data=0;
+function timing_phase_value(value, running, compact) (
+  value<0 ? #timing_value="—" : sprintf(#timing_value,"%d%s%s",floor(value+0.5),compact ? "" : " ms",running ? "*" : "");
+  0;
+);
+
+function timing_audio_caption(compact) (
+  timing_phase_value(g_timing_latency,0,compact);strcpy(#timing_latency_text,#timing_value);
+  timing_phase_value(g_timing_span,g_timing_span_running,compact);strcpy(#timing_span_text,#timing_value);
+  timing_phase_value(g_timing_release,g_timing_release_running,compact);
+  compact ? sprintf(#timing_audio_caption,"L%s S%s R%s ms",#timing_latency_text,#timing_span_text,#timing_value) :
+    sprintf(#timing_audio_caption,"Latency %s · Audio span %s · Release %s",#timing_latency_text,#timing_span_text,#timing_value);
+  0;
+);
+
+function timing_midi_interval(k) local(flags) (
+  flags=cal_snap_field(k,10);g_timing_gate_on=cal_snap_field(k,3);g_timing_gate_off=cal_snap_field(k,4);
+  g_timing_gate_closed=(flags&CAL_OFF)&&g_timing_gate_off>=g_timing_gate_on;
+  g_timing_gate_end=g_timing_gate_closed ? g_timing_gate_off :
+    cal_snap_field(k,11)==0 ? snap_now_t : cal_snap_field(k,29);
+  g_timing_gate_duration=g_timing_gate_closed ? 1000*(g_timing_gate_off-g_timing_gate_on) : -1;
+  timing_phase_value(g_timing_gate_duration,0,0);strcpy(#timing_gate_caption,#timing_value);
+  0;
+);
+
+// Clip to accepted segment ownership; never paint an older pass over newer audio.
+// The widest contiguous piece owns the label, so text cannot bridge an unseen gap.
+function timing_owned_segment(k,start,finish,y,phase,closed,paint) local(s,id,a,b,cursor,next,cover,j,shown,width) (
+  shown=0;width=-1;g_timing_owned_x1=-1;g_timing_owned_x2=-1;id=cal_snap_field(k,19);s=0;
+  a=max(start,snap_now_t-max(slider2,1));b=min(finish,snap_now_t);
+  loop(snap_midi_seg_n,
+    note_segment_published(s)&&note_segment(s,0)==id ? (a=max(a,note_segment(s,1));b=min(b,note_segment(s,2));shown=1;);
+    s+=1;
+  );
+  cursor=a;
+  shown&&finish>=start ? (
+    while(cursor<=b) (
+      next=b;cover=cursor-1;j=0;
+      loop(snap_midi_seg_n,
+        note_segment_published(j)&&note_segment(j,0)>id ? (
+          note_segment(j,1)<=cursor&&note_segment(j,2)>=cursor ? cover=max(cover,note_segment(j,2));
+          note_segment(j,1)>cursor ? next=min(next,note_segment(j,1));
+        );j+=1;
+      );
+      cover>=cursor ? cursor=cover+1/max(srate,1) : (
+        timing_segment(cursor,next,y,phase,closed&&next==finish,paint) ? (
+          g_timing_x2-g_timing_x1>width ? (width=g_timing_x2-g_timing_x1;g_timing_owned_x1=g_timing_x1;g_timing_owned_x2=g_timing_x2;);
+        );
+        cursor=next+1/max(srate,1);
+      );
+    );
+  );
+  width>=0;
+);
+
+// Whole numeric captions only, black on opaque bars; no ellipsis or font shrink.
+function timing_label(text,left,right,y,paint) local(w,h) (
+  gfx_setfont(1,"Arial",12,0);gfx_measurestr(text,w,h);
+  g_timing_label_fits=left>=g_plot_x&&right<=g_plot_x+g_plot_w&&w+6<=right-left&&h<=TIMING_BAR_HEIGHT;
+  g_timing_label_fits&&paint ? (
+    gfx_r=0;gfx_g=0;gfx_b=0;gfx_a=1;gfx_x=left+(right-left-w)/2;gfx_y=y+(TIMING_BAR_HEIGHT-h)/2;gfx_drawstr(text);
+  );
+  g_timing_label_fits;
+);
+
+function timing_bar_hit(k,left,right,y) (
+  left>=g_plot_x&&mouse_x>=left&&mouse_x<=right&&mouse_y>=y&&mouse_y<y+TIMING_BAR_HEIGHT ? g_cal_strip_subject=k;
+  0;
+);
+
+// One group per accepted observed interval. In overlapping Note-mode intervals,
+// the later group owns the overlap; no bar or timestamp is displaced to make room.
+function timing_group(k,paint) local(on,off,onset,ay,my,l1,l2,s1,s2,r1,r2,m1,m2,fitl,fits,fitr) (
+  on=cal_snap_field(k,3);off=cal_snap_field(k,4);onset=cal_snap_field(k,5);
+  ay=g_cal_row_y+2;my=ay+TIMING_LANE_HEIGHT+TIMING_LANE_GAP;
+  timing_audio_intervals(k);timing_audio_caption(1);timing_midi_interval(k);
+  l1=-1;l2=-1;s1=-1;s2=-1;r1=-1;r2=-1;
+  g_timing_latency>=0&&timing_owned_segment(k,on,onset,ay,0,1,paint) ? (l1=g_timing_owned_x1;l2=g_timing_owned_x2;);
+  g_timing_body_end>=0&&timing_owned_segment(k,onset,g_timing_body_end,ay,1,g_timing_body_closed,paint) ?
+    (s1=g_timing_owned_x1;s2=g_timing_owned_x2;);
+  g_timing_release_end>=0&&timing_owned_segment(k,off,g_timing_release_end,ay,2,g_timing_release_closed,paint) ?
+    (r1=g_timing_owned_x1;r2=g_timing_owned_x2;);
+  timing_bar_hit(k,l1,l2,ay);timing_bar_hit(k,s1,s2,ay);timing_bar_hit(k,r1,r2,ay);
+  timing_phase_value(g_timing_latency,0,0);sprintf(#timing_l_label,"L%s",#timing_value);
+  timing_phase_value(g_timing_span,g_timing_span_running,0);sprintf(#timing_s_label,"S%s",#timing_value);
+  timing_phase_value(g_timing_release,g_timing_release_running,0);sprintf(#timing_r_label,"R%s",#timing_value);
+  fitl=l1<0||timing_label(#timing_l_label,l1,l2,ay,0);
+  fits=s1<0||timing_label(#timing_s_label,s1,s2,ay,0);
+  fitr=r1<0||timing_label(#timing_r_label,r1,r2,ay,0);
+  g_timing_summary_drawn=0;
+  paint ? (
+    fitl&&fits&&fitr ? (
+      timing_label(#timing_l_label,l1,l2,ay,1);timing_label(#timing_s_label,s1,s2,ay,1);timing_label(#timing_r_label,r1,r2,ay,1);
+    ) : g_timing_summary_drawn=timing_label(#timing_audio_caption,s1,s2,ay,1);
+  );
+  timing_owned_segment(k,g_timing_gate_on,g_timing_gate_end,my,-1,g_timing_gate_closed,paint) ? (
+    m1=g_timing_owned_x1;m2=g_timing_owned_x2;timing_bar_hit(k,m1,m2,my);
+    paint ? timing_label(#timing_gate_caption,m1,m2,my,1);
+    // Outline is selection feedback, never a metric eligibility indicator.
+    paint&&(k==g_cal_selected||k==g_cal_hover) ? (
+      palette_midi(k==g_cal_selected ? 1 : 0.5);gfx_rect(m1,my-1,max(0,m2-m1),TIMING_BAR_HEIGHT+2,0);
+    );
+  );
+  0;
+);
+
+// Prepared separately from the general footer: hover never retargets this data.
+function timing_selection_footer(ready) local(k,flags) (
+  #cal_footer_selection="";#cal_footer_selection_compact="";
+  k=g_cal_selected;
+  ready&&g_timing_frame_ready&&slider13&&!timing_settings_pending()&&k>=0&&k<g_cal_count ? (
+    timing_identity(k);strcpy(#cal_footer_selection_compact,#cal_field_text);
+    strcpy(#cal_footer_selection,#cal_field_text);flags=cal_snap_field(k,10);
+    flags&CAL_BAD ? (
+      strcat(#cal_footer_selection," · ");strcat(#cal_footer_selection,#timing_hint);
+    ) : (
+      timing_audio_intervals(k);timing_audio_caption(0);timing_midi_interval(k);
+      strcat(#cal_footer_selection," · ");strcat(#cal_footer_selection,#timing_audio_caption);
+      strcat(#cal_footer_selection," · MIDI ");strcat(#cal_footer_selection,#timing_gate_caption);
+    );
+  );
+  0;
+);
+
+// Permanent timeline: selection never gates bar visibility or changes geometry.
+function timing_row_layout(ready,paint) local(k) (
+  g_cal_row_hover=-1;g_cal_strip_subject=-1;
+  g_cal_row_data=ready&&g_timing_frame_ready&&!timing_settings_pending();g_timing_groups_drawn=0;
   ready ? cal_statistics();timing_footer(ready,g_timing_frame_ready);
-  slider13 ? (
-    k=g_cal_selected;
-    g_cal_row_data=ready&&g_timing_frame_ready&&!timing_settings_pending()&&k>=0&&k<g_cal_count;
-    #cal_row_message=!ready||!g_timing_frame_ready ? "Measurements updating" : timing_settings_pending() ? "New batch pending" : "";
+  #cal_row_message=!ready||!g_timing_frame_ready ? "Measurements updating" : timing_settings_pending() ? "New batch pending" : "";
+  slider13&&g_panels_fit ? (
     paint ? (
-      timing_text("MIDI",8,g_cal_row_y+3,13,0.75,g_plot_x-10);
-      timing_text("AUDIO",8,g_cal_row_y+28,13,0.75,g_plot_x-10);
+      timing_text("AUDIO",4,g_cal_row_y+2,12,0.75,g_plot_x-8);
+      timing_text("MIDI",4,g_cal_row_y+2+TIMING_LANE_HEIGHT+TIMING_LANE_GAP,12,0.75,g_plot_x-8);
     );
     g_cal_row_data ? (
-      flags=cal_snap_field(k,10);on=cal_snap_field(k,3);off=cal_snap_field(k,4);
-      finish=flags&CAL_OFF ? off : cal_snap_field(k,11)==0 ? snap_now_t : cal_snap_field(k,29);
-      flags&CAL_OFF && off>=on ? sprintf(#timing_gate_caption,"Duration %.1f ms",1000*(off-on)) :
-        #timing_gate_caption=cal_snap_field(k,11)==0 ? "Open gate · off pending" : "No matched off";
-      gfx_setfont(1,"Arial",12,0);gfx_measurestr(#timing_gate_caption,w,h);
-      paint && w<=g_plot_w-6 ? (
-        palette_midi(1);gfx_x=g_plot_x+3;gfx_y=g_cal_row_y+12;gfx_drawstr(#timing_gate_caption);
+      k=0;loop(g_cal_count,
+        mem[MEM_CAL_VISIBLE+k] ? (timing_group(k,paint);g_timing_groups_drawn+=1;);
+        k+=1;
       );
-      paint && timing_segment(on,finish,g_cal_row_y+9,1,flags&CAL_OFF) ? (
-        // Endpoint words yield to the fixed, whole duration caption on short gates.
-        on>=snap_now_t-max(slider2,1) && g_timing_x1>g_plot_x+w+9 && g_timing_x2-g_timing_x1>=64 ?
-          timing_text("on",g_timing_x1+2,g_cal_row_y+12,12,0.8,25);
-        g_timing_x2-30>g_plot_x+w+9 ?
-          timing_text(flags&CAL_OFF ? "off" : "open",max(g_plot_x,g_timing_x2-30),g_cal_row_y+12,12,0.8,30);
-      );
-      paint && cal_metric(k,0)>=0 ? timing_bracket(on,cal_snap_field(k,5),g_cal_row_y+32);
-      paint && cal_metric(k,3)>=0 ? timing_bracket(off,cal_snap_field(k,7),g_cal_row_y+32);
     );
-    cell=g_plot_w/2;c=0;
-    loop(2,
-      m=c==0 ? 0 : 3;x=g_plot_x+c*cell+3;
-      timing_format_value(g_cal_row_data ? cal_metric(k,m) : -1,m);
-      g_cal_row_data ? timing_metric_reference(k,m);
-      paint ? (
-        timing_text(c==0 ? "Onset latency" : "Release time",x,g_cal_row_y+39,13,0.8,cell-6);
-        timing_midi_value(#timing_value,x,g_cal_row_y+54,13,cell-6);
-      );
-      mouse_y>=g_cal_row_y+26&&mouse_y<g_cal_row_y+TIMING_STRIP_HEIGHT&&mouse_x>=x-3&&mouse_x<x+cell-3 ? (
-        g_cal_row_hover=c==0 ? 2 : 5;g_cal_row_hover_x=x;g_cal_row_hover_right=x+cell-6;
-      );c+=1;
+    g_cal_strip_subject>=0 ? (
+      g_cal_row_hover=mouse_y<g_cal_row_y+TIMING_LANE_HEIGHT+2 ? 8 : 1;
+      g_cal_row_hover_x=mouse_x;g_cal_row_hover_right=mouse_x+1;
     );
-    g_cal_row_data && mouse_x>=g_plot_x && mouse_x<=g_plot_x+g_plot_w &&
-    mouse_y>=g_cal_row_y && mouse_y<g_cal_row_y+26 ? g_cal_row_hover=1;
-    paint&&strlen(#cal_row_message) ? timing_text(#cal_row_message,g_plot_x,g_cal_row_y+3,13,0.85,g_plot_w);
+    paint&&strlen(#cal_row_message) ? timing_text(#cal_row_message,g_plot_x,g_cal_row_y+2,12,0.85,g_plot_w);
     gfx_setfont(1,"Arial",FONT_SIZE);
   );
+  timing_selection_footer(ready);
   0;
 );
 function timing_popup_layout() (
@@ -495,9 +592,9 @@ function timing_popup_layout() (
   0;
 );
 
-// View hold and settings dialog are independent; neither owns manual Freeze.
-function inspection_close() (
-  g_inspection_valid=0;g_cal_modal_block=1;g_cal_modal_release=0;
+// Persistent selection is independent of manual Freeze and publication.
+function selection_close() (
+  g_cal_selected=-1;
   0;
 );
 
@@ -521,30 +618,23 @@ function timing_input_guard() (
 );
 
 function timing_popup_key(key) (
-  key == 27 ? (g_cal_details ? timing_popup_close() : g_inspection_valid ? inspection_close(););
+  key == 27 ? (g_cal_details ? timing_popup_close() : selection_close(););
   0;
 );
 
-// Capture already publishes deep copies into reader-owned MEM_SNAP/MIDI/CAL
-// regions. Holding them needs no new ring and never changes slider1 or transport.
-function inspection_open(k) (
-  g_snapshot_valid && k >= 0 && k < g_cal_count ? (
-    g_cal_selected=k;g_inspection_cal_epoch=g_cal_epoch;
-    g_inspection_generation=g_snapshot_generation;g_inspection_rate=g_snapshot_rate;
-    g_inspection_valid=1;
+function selection_open(k) (
+  g_snapshot_valid && k>=0 && k<g_cal_count && mem[MEM_CAL_VISIBLE+k] ? (
+    g_cal_selected=k;g_selection_epoch=g_cal_epoch;
+    g_selection_generation=g_snapshot_generation;g_selection_rate=g_snapshot_rate;
   );
   0;
 );
 
-function inspection_guard() (
-  g_inspection_valid ? (
-    srate != g_inspection_rate || cap_rate != g_inspection_rate ||
-    atomic_get(cap_history_generation) != g_inspection_generation ||
-    atomic_get(cal_epoch) != g_inspection_cal_epoch || timing_settings_pending() ? (
-      #inspection_notice = srate != g_inspection_rate ? "Rate changed" :
-        atomic_get(cap_history_generation) != g_inspection_generation ? "Snapshot reset" : "Settings changed";
-      inspection_close();g_inspection_notice_until=time_precise()+2;
-    );
+function selection_guard() (
+  g_cal_selected>=0 ? (
+    srate!=g_selection_rate || cap_rate!=g_selection_rate ||
+    atomic_get(cap_history_generation)!=g_selection_generation ||
+    atomic_get(cal_epoch)!=g_selection_epoch || timing_settings_pending() || !slider13 ? selection_close();
   );
   0;
 );
@@ -599,7 +689,7 @@ function timing_mouse(ready, frame_ready) local(left, k, note, row, latest, kind
   latest = -1;
   ready ? (
     g_cal_seen_epoch != g_cal_epoch ? (
-      g_inspection_valid ? inspection_close();
+      selection_close();
       g_cal_details ? g_cal_details_epoch=g_cal_epoch;
       g_cal_seen_epoch = g_cal_epoch; g_cal_selected = -1; g_cal_stats_rev = -1;
     );
@@ -615,11 +705,8 @@ function timing_mouse(ready, frame_ready) local(left, k, note, row, latest, kind
         row = mem[MEM_MIDI_VISIBLE + note] ? cal_find_note(note) : -1;
         mem[MEM_CAL_NOTE_TRIAL + note] = row; note += 1;
       );
-      // Retained selection must follow visible responses when the window rolls;
-      // held snapshots remain explorable without a modal response lock.
-      !g_cal_details && g_cal_selected >= 0 ? (
-        !mem[MEM_CAL_VISIBLE + g_cal_selected] ? g_cal_selected = latest;
-      );
+      // An expired group clears selection; never select another group silently.
+      g_cal_selected>=0 && (g_cal_selected>=g_cal_count || !mem[MEM_CAL_VISIBLE+g_cal_selected]) ? selection_close();
       !g_cal_details && !g_cal_modal_block ? (
         g_note_hover > 0 ? g_cal_hover = mem[MEM_CAL_NOTE_TRIAL + g_note_hover - 1];
         best = 100; k = 0;
@@ -655,19 +742,18 @@ function timing_mouse(ready, frame_ready) local(left, k, note, row, latest, kind
           );
         );
       );
-      !g_cal_details && !g_cal_modal_block &&
-      !(mouse_y >= g_cal_row_y && mouse_y < g_cal_row_y + RESPONSE_PANEL_HEIGHT && g_cal_selected >= 0) ?
-        g_cal_selected = g_cal_hover >= 0 ? g_cal_hover : latest;
     );
-    // A held view remains explorable by hover; no modal response lock.
   );
-  timing_row_layout(ready, 0); timing_popup_layout();
+  timing_row_layout(ready, 0);
+  !g_cal_details&&!g_cal_modal_block&&g_cal_strip_subject>=0 ? g_cal_hover=g_cal_strip_subject;
+  g_cal_focus=g_cal_selected>=0 ? g_cal_selected : g_cal_hover;
+  timing_popup_layout();
   wd = mouse_wheel - timing_prev_wheel; timing_prev_wheel = mouse_wheel;
   inside = mouse_x >= g_cal_popup_x && mouse_x < g_cal_popup_x + g_cal_popup_w &&
            mouse_y >= g_cal_popup_y && mouse_y < g_cal_popup_y + g_cal_popup_h;
   g_cal_details && inside && wd ?
     g_cal_popup_scroll = min(g_cal_popup_max_scroll, max(0, g_cal_popup_scroll - wd / 120 * 40));
-  !slider13 && g_inspection_valid ? inspection_close();
+  !slider13 ? selection_close();
   // Rejected frames consume edges but cannot select a stale snapshot or open D1.
   left && !timing_prev_left && cbm_open() == 0 ? (
     g_cal_details ? (
@@ -676,36 +762,70 @@ function timing_mouse(ready, frame_ready) local(left, k, note, row, latest, kind
     ) : !g_cal_modal_block && ready && frame_ready ? (
       mouse_x>=g_plot_x && mouse_x<=g_plot_x+g_plot_w &&
       mouse_y>=g_plot_y && mouse_y<g_midi_y+g_midi_h ? (
-        g_inspection_valid ? inspection_close() : slider13 ? (
-          g_cal_hover>=0 ? inspection_open(g_cal_hover) :
-            g_cal_row_hover>=0 && g_cal_row_data ? inspection_open(g_cal_selected);
-        );
+        slider13 ? (g_cal_hover>=0 ? selection_open(g_cal_hover) : selection_close(););
       );
     );
   );
+  g_cal_focus=g_cal_selected>=0 ? g_cal_selected : g_cal_hover;
+  timing_selection_footer(ready);
   timing_prev_left = left;
   0;
 );
 
-function prepare_response_fill(ready, frame_ready) local(k, start, finish) (
-  g_response_fill = 0; k = g_cal_selected;
-  ready && frame_ready && slider13 && g_panels_fit && g_cal_row_data && k >= 0 && k < g_cal_count &&
-  mem[MEM_CAL_VISIBLE + k] && cal_metric(k, 0) >= 0 && !(cal_snap_field(k, 10) & CAL_BAD) ? (
-    start = cal_snap_field(k, 5); finish = cal_response_end(k);
-    finish >= snap_now_t - max(slider2, 1) && start <= snap_now_t && finish >= start ? (
-      g_response_fill_left = max(g_plot_x, ev_x_of_time(start, snap_now_t, g_plot_w / max(slider2, 1)));
-      g_response_fill_right = min(g_plot_x + g_plot_w, ev_x_of_time(finish, snap_now_t, g_plot_w / max(slider2, 1)));
-      g_response_fill = g_response_fill_right >= g_response_fill_left;
+function timing_fill_bounds(k) local(start,finish) (
+  start = cal_metric(k,0)>=0 ? cal_snap_field(k,5) : cal_snap_field(k,3);
+  finish = cal_response_end(k);
+  g_fill_left=max(g_plot_x,ev_x_of_time(start,snap_now_t,g_plot_w/max(slider2,1)));
+  g_fill_right=min(g_plot_x+g_plot_w,ev_x_of_time(finish,snap_now_t,g_plot_w/max(slider2,1)));
+  finish>=start&&g_fill_right>=g_fill_left;
+);
+
+function prepare_response_fill(ready, frame_ready) local(k) (
+  g_response_fill=0;g_hover_fill=0;
+  ready&&frame_ready&&slider13&&g_panels_fit&&!timing_settings_pending() ? (
+    k=g_cal_focus;g_response_subject=k;
+    k>=0&&k<g_cal_count&&mem[MEM_CAL_VISIBLE+k]&&timing_fill_bounds(k) ? (
+      g_response_fill=1;g_response_fill_left=g_fill_left;g_response_fill_right=g_fill_right;
+    );
+    k=g_cal_hover;g_hover_subject=k;
+    g_cal_selected>=0&&k>=0&&k!=g_cal_selected&&mem[MEM_CAL_VISIBLE+k]&&timing_fill_bounds(k) ? (
+      g_hover_fill=1;g_hover_fill_left=g_fill_left;g_hover_fill_right=g_fill_right;
+    );
+  );
+  0;
+);
+
+function draw_timing_grid() local(step,tick,x,k,off,t) (
+  slider9==0&&snap_n>0 ? (
+    draw_beat_grid(-1);
+    step=ev_tick_step();tick=ceil((snap_now_t-slider2)/step)*step;
+    while(tick<=snap_now_t) (
+      x=ev_x_of_time(tick,snap_now_t,g_plot_w/max(slider2,1));
+      gfx_r=0.24;gfx_g=0.25;gfx_b=0.30;gfx_a=1;
+      gfx_line(x,g_cal_row_y,x,g_midi_y);tick+=step;
+    );
+  );
+  // Only aggregate first-on/final-off guides extend through the timing strip.
+  slider10==2&&g_cal_row_data ? (
+    off=0;loop(2,
+      k=0;loop(g_cal_count,
+        mem[MEM_CAL_VISIBLE+k]&&(!off||(cal_snap_field(k,10)&CAL_OFF)) ? (
+          t=cal_snap_field(k,off ? 4 : 3);
+          cal_response_time_visible(k,t) ? (
+            event_colour(off,0.3);x=ev_x_of_time(t,snap_now_t,g_plot_w/max(slider2,1));
+            draw_guide_line(x,g_cal_row_y,g_midi_y,off);
+          );
+        );k+=1;
+      );off+=1;
     );
   );
   0;
 );
 
 function draw_timing_row(ready) (
-  slider13 ? (
-    gfx_r = 0.025; gfx_g = 0.028; gfx_b = 0.04; gfx_a = 1;
-    gfx_rect(0,g_cal_row_y,gfx_w,TIMING_STRIP_HEIGHT);
-    timing_row_layout(ready, 1);
+  slider13&&g_panels_fit ? (
+    gfx_r=0;gfx_g=0;gfx_b=0;gfx_a=1;gfx_rect(0,g_cal_row_y,gfx_w,TIMING_STRIP_HEIGHT);
+    draw_timing_grid();timing_row_layout(ready,1);
   );
   0;
 );
@@ -761,7 +881,7 @@ function timing_popup_setting(setting, offset) local(y, bx) (
   0;
 );
 
-// Only configuration is a popup. A held gesture never overlays the plot.
+// Only configuration is a popup. Selection never holds the capture.
 function draw_timing_popup(ready) local(m) (
   g_cal_popup_drawn=0;
   g_cal_details ? (
@@ -796,7 +916,7 @@ function timing_marker_shape(x, y, kind) (
 function draw_landmark_legend(ready) local(k,i,p,kind,flags,coincident,x,y,tw,th,kw,valid) (
   g_landmark_bottom=g_plot_y;g_landmark_right=0;g_landmark_key_count=0;
   ready && slider13 && g_panels_fit && !timing_settings_pending() ? (
-    k=g_cal_selected;flags=k>=0&&k<g_cal_count ? cal_snap_field(k,10) : 0;
+    k=g_cal_focus;flags=k>=0&&k<g_cal_count ? cal_snap_field(k,10) : 0;
     coincident=(flags&CAL_FIRST_DONE)&&(flags&CAL_SEEN)&&cal_snap_field(k,24)==cal_snap_field(k,6);
     p=0;gfx_setfont(1,"Arial",PLOT_LEGEND_FONT,0);
     loop(g_panels,
@@ -840,7 +960,7 @@ function draw_calibration_markers(ready) local(k,i,p,selected,flags,y) (
     k = 0;
     loop(g_cal_count,
       mem[MEM_CAL_VISIBLE + k] ? (
-        selected=k==g_cal_selected;flags=cal_snap_field(k,10);
+        selected=k==g_cal_focus;flags=cal_snap_field(k,10);
         i = 0;
         loop(4,
           p = 0;
@@ -852,7 +972,7 @@ function draw_calibration_markers(ready) local(k,i,p,selected,flags,y) (
           );
           i += 1;
         );
-        // on/off words are already in the timing strip, not over audio.
+        // MIDI gate references belong to the timing strip, not over audio.
       );
       k += 1;
     );
@@ -867,8 +987,14 @@ function timing_hover_content(k, kind) local(m, flags) (
   sprintf(#help_current, "%s %d · %d notes", cal_snap_field(k, 22) ? "Gesture" : "Note", k + 1, cal_snap_field(k, 20));
   kind < 0 ? (
     strcpy(#help_title, #help_current);
-    #help_body="Combined audio response at this FX position. Hover explores; click holds the view without a details box. Capture continues behind it.";
-    strcat(#help_body," A second plot click or Esc resumes live viewing; manual Freeze is unchanged. Peak symbols require a visible Peak contour.");
+    #help_body="Linked stereo response. Click selects for status details without holding capture; background click or Esc clears selection. Freeze stops acquisition explicitly.";
+    timing_audio_intervals(k);timing_audio_caption(0);timing_midi_interval(k);
+    strcat(#help_body," ");strcat(#help_body,#timing_audio_caption);strcat(#help_body," · MIDI ");strcat(#help_body,#timing_gate_caption);
+    timing_phase_value(g_timing_body,g_timing_body_running,0);sprintf(#timing_line," · Body %s",#timing_value);strcat(#help_body,#timing_line);
+    timing_format_value(cal_metric(k,1),1);sprintf(#timing_line," · Rise %s.",#timing_value);strcat(#help_body,#timing_line);
+    strcat(#help_body," S is Onset to Quiet including Release, not the green block alone; * means provisional, not confirmed.");
+    timing_format_value(mem[MEM_CAL_STATS+1],0);sprintf(#timing_line," Batch onset %s",#timing_value);strcat(#help_body,#timing_line);
+    timing_format_value(mem[MEM_CAL_STATS+13],3);sprintf(#timing_line," / release %s.",#timing_value);strcat(#help_body,#timing_line);
   ) : (
     #help_title = kind == 0 ? "Onset" : kind == 1 ? "First peak" : kind == 2 ? "Max peak" : "Quiet";
     #help_body = kind == 0 ? "First raw linked absolute sample reaching the independent Onset threshold after on." :
@@ -890,7 +1016,14 @@ function timing_hover_content(k, kind) local(m, flags) (
     );
   );
   timing_state(k); sprintf(#timing_line, "\n%s · %s", #timing_state, #timing_hint); strcat(#help_body, #timing_line);
-  strcpy(#help_compact, #help_body); strcpy(#help_samples, #help_current);
+  sprintf(#help_compact,"%s. %s",#timing_state,#timing_hint);
+  kind<0 ? (
+    timing_audio_caption(1);strcat(#help_compact," ");strcat(#help_compact,#timing_audio_caption);
+    strcat(#help_compact," · MIDI ");strcat(#help_compact,#timing_gate_caption);
+    strcat(#help_compact,". * provisional; S includes release. Click selects; Freeze stops capture.");
+  ) : strcat(#help_compact," ");
+  kind>=0 ? strcat(#help_compact,#help_body);
+  strcpy(#help_samples, #help_current);
   0;
 );
 
@@ -901,25 +1034,13 @@ function timing_batch_help(metric) local(n) (
   0;
 );
 
-function timing_status_content(field) local(k, m) (
-  k = g_cal_selected; #help_current = "";
-  field == 2 || field == 5 ? (
-    m = field == 2 ? 0 : 3; timing_metric_name(m); strcpy(#help_title, #timing_name);
-    #help_body = m == 0 ? "on to Onset: received note-on to the first raw threshold crossing. Not perceived onset, host PDC or speaker latency." :
-      "off to Quiet: final matched received note-off to confirmed quiet, not pedal-up. Quiet before off or Onset after off has no eligible Release time. Unavailable is not zero.";
-    k >= 0 && k < g_cal_count ? (
-      timing_format_value(cal_metric(k, m), m); timing_metric_reference(k, m);
-      strcpy(#help_current, #timing_value); strcat(#help_body, " "); strcat(#help_body, #timing_reference);
-    );
-    timing_batch_help(m);
-  ) : (
-    #help_title = "Timing strip";
-    #help_body="The timing strip shares the audio x axis: blue MIDI on to off above landmark-color on to Onset and off to Quiet. Values remain readable below short segments.";
-    strcat(#help_body," Click holds only the visual data; a second plot click or Esc resumes. Batch medians remain in the single status line.");
-    k >= 0 && k < g_cal_count ? (
-      timing_state(k); sprintf(#help_current, "%s %d · %s", cal_snap_field(k, 22) ? "Gesture" : "Note", k + 1, #timing_state);
-    );
+function timing_status_content(field) local(k) (
+  k=g_cal_strip_subject>=0 ? g_cal_strip_subject : g_cal_selected;
+  k>=0&&k<g_cal_count ? timing_hover_content(k,-1) : (
+    #help_title="Timing timeline";#help_current="";
+    #help_body="All visible groups share the plot time scale. Red is latency, green is pre-release body, amber is release; S means total audio span including release.";
+    strcat(#help_body," Black labels stay inside bars; compact L/S/R values share ms. Narrow bars keep values in tooltips. Click selects, never holds capture.");
+    strcpy(#help_compact,#help_body);strcpy(#help_samples,#help_current);
   );
-  strcpy(#help_compact, #help_body); strcpy(#help_samples, #help_current);
   0;
 );

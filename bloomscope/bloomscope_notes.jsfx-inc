@@ -109,7 +109,10 @@ function draw_note_guide(t, off, target_y) local(p, x, y, bottom) (
       event_colour(off, 0.16);
       g_panels == 2 ? draw_guide_line(x, g_panel_y0 + g_panel_h, g_panel_y1, off);
       bottom = ev_panel_y(g_panels - 1) + g_panel_h;
-      draw_guide_line(x, bottom, target_y, off);
+      slider13 ? (
+        draw_guide_line(x,bottom,g_cal_row_y,off);
+        draw_guide_line(x,g_midi_y,target_y,off);
+      ) : draw_guide_line(x, bottom, target_y, off);
     );
   );
   0;

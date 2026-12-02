@@ -140,9 +140,10 @@ class HelpTests(unittest.TestCase):
         self.assertNotIn('"Batch median"', row)
         self.assertIn('"MIDI"', row)
         self.assertIn('"AUDIO"', row)
-        self.assertIn("timing_batch_help(m)", self.timing)
+        self.assertIn("Batch onset %s", self.timing)
+        self.assertIn("/ release %s.", self.timing)
         self.assertIn("hit == 8", self.help.split("function help_status_content", 1)[1])
-        self.assertIn("Inspection holds snapshot medians", self.help)
+        self.assertIn("Selection never holds publication", self.help)
 
     def test_tooltips_are_optional_and_off_by_default(self):
         self.assertIn("slider20:0<0,1,1{Off,On}>-Hover tooltips", self.main)

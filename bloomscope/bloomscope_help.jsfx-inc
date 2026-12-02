@@ -134,7 +134,9 @@ function help_note_content(k) (
 
 function help_status_content(hit) (
   strcpy(#help_current, #status_hover_current);
-  hit == 1 ? (
+  hit == 9 && g_cal_selected>=0 ? (
+    timing_hover_content(g_cal_selected,-1);
+  ) : hit == 1 ? (
     #help_title = "Peak now (dBFS)";
     #help_body = "Peak of the newest captured 32-sample hop, not the maximum over history. Freeze holds this captured reading; stopped transport does not make it a live meter.";
     strcat(#help_body, " The footer uses the louder channel. 0 dBFS is digital full scale.");
@@ -171,7 +173,7 @@ function help_status_content(hit) (
   ) : hit == 8 ? (
     #help_title = "Batch median";
     #help_body = "Onset latency and Release time medians over finalized eligible metrics, independently counted. Running, contaminated and baseline-unverified responses are excluded.";
-    strcat(#help_body, " Inspection holds snapshot medians as of the click; capture continues. Interval help retains the median/count when the footer omits them.");
+    strcat(#help_body, " Selection never holds publication. Gesture tooltips retain batch medians when status details replace the general readouts.");
   ) : hit == 6 ? (
     #help_title = "Measurement position";
     snap_n == 0 ? (
@@ -205,7 +207,7 @@ function draw_context_help(ready) local(hit, now, ax, ay, ab, k) (
       help_control_content(hit);
       ax = mouse_x; ay = CTRL_BAR_TOP; ab = CTRL_BAR_TOP + CTRL_BAR_HEIGHT;
     ) : slider13 && g_cal_row_hover >= 0 ? (
-      sprintf(#help_identity, "timing-row:%d:%d:%d", g_cal_epoch, g_cal_selected, g_cal_row_hover);
+      sprintf(#help_identity, "timing-row:%d:%d:%d", g_cal_epoch, g_cal_strip_subject, g_cal_row_hover);
       timing_status_content(g_cal_row_hover);
       ax = g_cal_row_hover_x; ay = g_cal_row_y; ab = g_cal_row_y + RESPONSE_PANEL_HEIGHT;
     ) : g_cal_marker >= 0 ? (
