@@ -2,10 +2,6 @@
 
 *See how your instrument's sound unfolds in relation to MIDI notes.*
 
-> [!WARNING]
-> **ALPHA** — an early version, still being tested.
-> Try it in a test project before using it in important work.
-
 ## Why BloomScope exists
 
 **The MIDI note starts. When does the sound arrive? The note ends. How long does
@@ -488,6 +484,10 @@ native evidence. Warning absence is not accuracy certification.
 Start reports with **BloomScope -** and include version, REAPER/OS, routing, settings,
 expected/actual behavior and reproduction. Stars and donations are voluntary and
 buy no priority or support. MIT licensed; see [LICENSE](../LICENSE).
+
+> [!WARNING]
+> **ALPHA** — an early version, still being tested.
+> Try it in a test project before using it in important work.
 
 [#37]: https://github.com/solyarisoftware/reaper/issues/37
 [#38]: https://github.com/solyarisoftware/reaper/issues/38
