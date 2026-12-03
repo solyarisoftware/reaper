@@ -8,48 +8,421 @@
 > Cross-platform and performance acceptance remain incomplete.
 > Maturity levels: [CONTRIBUTING.md](../CONTRIBUTING.md#maturity-levels).
 
-![BloomScope 0.1.12: a real phrase in Overlay, with neutral AUDIO/MIDI timing bars and horizontal velocity gates](images/bloomscope-0112-overview.png)
+## Why BloomScope exists
 
-**The notes stop. The sound does not necessarily stop with them.** BloomScope puts
-received MIDI gates and the instrument's combined audio envelope on one timeline,
-so you can inspect that relationship rather than guess it.
+**The MIDI note starts. When does the sound arrive? The note ends. How long does
+the sound remain?** BloomScope is an occasional measurement tool for exploring
+those questions on a single instrument track: insert it, play a controlled example,
+inspect a few responses, then return to composing. It need not become another
+permanent processor in every track of an orchestral template.
 
-- See **Peak and RMS**, not individual waveform oscillations.
-- Read **Latency, Audio Span and Release** alongside MIDI Duration.
-- Keep every visible Gesture's AUDIO/MIDI bars in view, not only the selected one.
-- Compare Left/Right in Overlay or Split, or use one linked Stereo envelope.
-- Select a Gesture for details without stopping capture; **Freeze** is separate.
+The starting point was simpler than a latency meter: **a better view of how a sound
+blooms**. A waveform in a REAPER audio item shows individual oscillations. Here the
+interest is the larger amplitude envelope: how an attack develops, how a held phrase
+changes, and how its tail fades. Peak and RMS traces make that shape visible over
+time, with Left and Right available separately instead of hiding their differences.
+That unfolding sound gives **BloomScope** its name.
+
+The next step was to put received MIDI Note On and Note Off events on the same
+timeline. Once the events and the resulting envelope are visible together, the
+gap between an instruction and the sound becomes something to inspect and measure.
+
+### A tool for understanding sampled instruments
+
+A typical use is an orchestral instrument running in a sample engine such as
+**Kontakt** from Native Instruments, **SINEplayer** from Orchestral Tools, or another
+sample-based player. BloomScope needs no special engine integration: it observes
+the audio and MIDI that reach its position in REAPER's FX chain.
+
+Two questions are especially useful:
+
+- **Attack latency:** how much time passes from the first received Note On to the
+  detected beginning of its audio response? This helps investigate why one patch
+  or articulation appears later on the timeline than another, before choosing a
+  musical playback offset.
+- **Release time:** how long does the measured sound continue after the final
+  received Note Off? This helps inspect how a phrase ends, how much tail overlaps
+  the next phrase, and what a chosen microphone mix contributes to the result.
+
+A recorded orchestral sound can carry the room with it. When a library includes
+hall ambience in its samples, a Tree/Decca Tree, Outrigger or other ambient mic mix
+can contribute to the tail even without an added reverb plugin. Release samples,
+the player's settings and upstream processing may contribute too. BloomScope
+measures **the combined result**, not those components separately; its Release
+value is not a room RT60 or a sampler's release-knob setting.
+
+Likewise, attack latency is an **observed MIDI-to-audio interval**, not a diagnosis
+of disk/RAM streaming, buffering, scripting or polyphony. It does not tell you how
+many milliseconds each internal process took. The sample's recorded attack and
+patch behavior matter, and a threshold crossing is not necessarily the instant a
+listener perceives the note.
+
+Start with **one articulation per comparison track**, a fixed mic mix and consistent
+velocity/controller settings. That makes repeated results easier to interpret.
+Mixed-articulation tracks are valid experiments too, but do not assume one batch
+median describes every articulation they contain.
+
+![BloomScope 0.1.12: a real phrase in Overlay, with paired AUDIO/MIDI timing bars and horizontal velocity steps](images/bloomscope-0112-overview.png)
 
 BloomScope passes audio and MIDI through unchanged. It does not separate voices,
-measure loudness in LUFS or apply an automatic timing correction. Without MIDI,
-it remains an audio-only envelope viewer.
+measure loudness in LUFS or apply automatic timing correction. Without MIDI, it
+remains an audio-only envelope viewer.
 
-## Start here
+## Make a first measurement
 
 1. Import this ReaPack repository and install **BloomScope**:
 
    https://github.com/solyarisoftware/reaper/raw/master/index.xml
 
 2. Put it **after the instrument and upstream FX you want to measure**, before the
-   track fader. Those FX, mic mixes and release samples affect what it observes.
-3. Start playback with **Freeze off**. Enable **MIDI→audio timing** from the
-   right-click menu, then choose **Gesture** for overlapping gates or **Note** for
-   an isolated gate.
-4. For measurements across Repeat, select exactly one track containing one
-   BloomScope and run **`bloomscope_loop_companion.lua`** from the Main Action List.
-   Restart the helper after recompiling the FX; it does not repair earlier history.
+   track fader. Included FX, mic mixes and release samples affect the observation.
+3. Prepare a short example: one isolated note, a chord or a connected phrase.
+   Leave a quiet lead-in and enough space afterward to observe its full tail.
+4. From the plot's right-click menu, enable **MIDI→audio timing → Show timing strip**
+   and choose **Calibration unit → Phrase / Gesture**. Use **Note** instead for
+   controlled, isolated single-note trials. Enable **Tooltips → On** for definitions
+   and complete values; tooltips are off by default.
+5. Start playback with **Freeze off**. Wait for the response and its tail, then use
+   **Freeze** to hold the acquired history for inspection. Click the group for
+   details; selection itself does not stop acquisition.
+6. Repeat like-for-like examples to inspect eligible batch medians. When comparing
+   a different articulation or changing the test conditions, use **Reset calibration**
+   to start a deliberate new measurement batch.
 
-Only audio channels 1/2 and received MIDI bus-0 note references are analyzed. Some
-instruments consume MIDI: an empty MIDI strip does not mean zero latency. Check
-pass-through/output routing. Capture runs while **playing**, not while stopped,
-paused or recording; use project playrate 1.
+Capture runs while **playing**, not while stopped, paused or recording. Use project
+playrate 1. Only audio channels 1/2 and received MIDI bus-0 note references are
+analyzed. Some instruments consume MIDI: an empty MIDI strip does not mean zero
+latency. Check the instrument's MIDI pass-through/output settings.
 
-<details>
-<summary>Manual installation and routing</summary>
+For measurements across Repeat, select exactly one track containing one BloomScope
+and explicitly run **`bloomscope_loop_companion.lua`** from the Main Action List.
+Restart the helper after FX recompilation; it cannot repair earlier history.
+
+## Start with the Gesture
+
+A note-by-note view is not always the right unit for listening. A legato melody,
+a chord or a fast run can develop as one connected audio response. BloomScope calls
+the acquired group a **Gesture** and measures its combined output.
+
+| Musical example | What to look for |
+|---|---|
+| **Legato melody** | Connected/overlapping note gates can form one Gesture. Measure its first attack and final tail, not an independently extracted attack for each internal transition. |
+| **Chord** | Simultaneous or near-simultaneous notes contribute to one combined envelope; velocities and individual gates remain MIDI references. |
+| **Run or glissando** | Closely spaced notes can belong to one Gesture even if individual notes use a short articulation. Sufficient gaps can split it into several groups. |
+
+This is **MIDI grouping, not articulation recognition**. A new on after at least
+**50 ms with all MIDI gates released** starts a new group, even if the previous
+audio tail is still sounding. A completed response can also finish before the next
+on. A musical phrase with wider gaps may therefore produce several Gestures.
+Sustain pedal and audio release do not turn released MIDI gates into held keys.
+
+The group's MIDI references are:
+
+- **First on:** its first received Note On.
+- **Final off:** the matched Note Off that leaves all member gates released.
+- **MIDI Duration:** elapsed time between those references, not the sum of note lengths.
+
+Gesture membership and audio isolation are different questions. A recognized group
+can be **Non-isolated** because an earlier tail was already sounding at its start.
+Neither an empty MIDI gap nor non-overlapping note bars prove a clean audio baseline.
+
+**Note mode** is the narrower alternative for isolated gates. Neither mode recovers
+separate voice envelopes from a chord, nor measures every internal legato transition.
+
+## Measure how the sound unfolds
+
+### Four audio landmarks
+
+Received MIDI on/off events are references. The audio contributes its own landmarks:
+
+| Badge | Landmark | Meaning |
+|---|---|---|
+| **O** | **Onset** | First raw stereo-linked crossing of the Onset threshold after the group's first on. |
+| **F** | **First peak** | First qualified crest or plateau of a dedicated 20 ms RMS envelope, within the configured search. |
+| **P** | **Max peak** | Largest raw linked sample over the observed response; final only when the response completes. |
+| **Q** | **Quiet** | Beginning of a below-Quiet-threshold interval, confirmed by its required duration. Not necessarily digital silence. |
+
+Onset and Quiet use independent thresholds, both **−60 dBFS by default**. Quiet
+confirmation defaults to **50 ms**. The confirmed Q timestamp is the **start** of
+that interval: the confirmation wait does not lengthen the measured release.
+
+First and Max answer different questions. A slow swell can peak well after the first
+crest, or even after MIDI off. Neither peak is automatically a sampler ADSR boundary.
+
+### The time intervals
+
+Let `t_on`, `t_off`, `t_onset`, `t_first` and `t_quiet` denote those timestamps in
+seconds. Multiply an eligible time difference by 1000 to obtain milliseconds.
+
+| Quantity | References | Why it is useful |
+|---|---|---|
+| **Attack latency** — **Onset latency** / **Latency** in the interface | `t_onset − t_on` | The wait from the first received on to detected audio Onset. Not physical-key latency or host PDC. |
+| **MIDI Duration** | `t_off − t_on` | How long the group occupies the received MIDI timeline. |
+| **Body** | Onset → final off, capped at an earlier eligible Quiet | The pre-release display interval; not a detected sustain stage or a batch metric. |
+| **Release time** | `t_quiet − t_off` | Eligible post-off audio tail, not pedal-up or a sampler release parameter. |
+| **Rise time** | `t_first − t_onset` | Time to the qualified First peak, not to the raw Max peak. |
+| **Audio Span / Response span** | `t_quiet − t_onset` | The whole observed response through Quiet, including Release and internal Gesture gaps, excluding Latency. |
+
+For example, consider one eligible response:
+
+```text
+MIDI on     Onset       First peak       MIDI off        Quiet
+1.000 s     1.024 s     1.100 s          1.500 s         1.900 s
+```
+
+Its **MIDI Duration is 500 ms**, **Latency 24 ms**, **Rise 76 ms**, **Body 476 ms**,
+**Release 400 ms** and **Audio Span 876 ms**. Quiet is confirmed at 1.950 s with a
+50 ms hold, but Q remains 1.900 s.
+
+In this ordinary completed case, `Audio Span = Body + Release` and
+`MIDI Duration = Latency + Body`, before rounding. Do not add Latency, Span and
+Release as if they were consecutive independent intervals: Span already includes
+Release. Quiet before off or Onset after off makes Release unavailable, not zero.
+
+### Know when a number is meaningful
+
+For an isolated response, BloomScope needs no held gates and an observed **50 ms
+quiet lead-in below the Onset threshold on both channels**. This baseline is
+independent of final Quiet confirmation. Display Floor and graphical RMS smoothing
+do not change either detector threshold.
+
+| State/readout | Interpretation |
+|---|---|
+| **Complete** | The required response endpoints were observed; inspect each metric's eligibility. |
+| **Running**, **Waiting** or **`*`** | An observation is still provisional, not a finalized batch value. |
+| **Non-isolated** | The group is recognized, but clean audio attribution is unsafe. |
+| **Baseline unverified** | Capture began without enough observed lead-in; inspectable values stay out of statistics. |
+| **Context missing** | A time jump discarded lead-in evidence; it does not prove that the input was noisy. |
+| **Interrupted** | Observation ended before completion; no final Quiet or growing tail is invented. |
+| **`—`** | Unavailable, never a substitute for zero. |
+
+Batch statistics use **finalized eligible values per metric**, not every recognized
+Gesture. Each median has its own valid count; hover for its count and min/max range.
+A clean interruption may retain finalized latency/rise without a final Span or
+Release. Changing measurement settings or Note/Gesture unit starts a new batch.
+
+Durations display integer milliseconds; calculations and medians retain full
+precision. Exact formulas, detector rules and edge cases are in the
+[measurement reference](docs/measurement-reference.md).
+
+## Find your way around the interface
+
+Read the current layout from top to bottom. The screenshot above is **0.1.12**;
+menu/control changes in open CRs are not yet the installed interface.
+
+```text
+Control panel
+Audio plot area: linked Stereo, Overlay, or Split
+Shared time axis
+Timing panel: AUDIO lane + MIDI lane, when timing is enabled
+MIDI strip: received pitches and gates, when available
+Status bar
+```
+
+### 1. Control panel
+
+The control bar sets the visible scale/presentation and provides acquisition actions:
+
+| Current control | Role |
+|---|---|
+| **WINDOW** | Visible history in seconds, up to 60 s; changing it does not Clear. |
+| **DETECT** | Display Peak, RMS or Peak + RMS. It does not select the Onset/Quiet measurement detector. |
+| **FLOOR** | Bottom of the dBFS display, not an audio gate or measurement threshold. |
+| **RMS** | Graphical hop/30/100/300 ms smoothing; does not rewrite capture or smooth Peak. |
+| **VIEW** | Linked Stereo, two-channel Overlay or aligned Split. |
+| **GRID** | Full, Levels or Off; axis labels remain and MIDI guides are independent. |
+| **FREEZE / CLEAR** | Hold acquisition / discard captured graph history, including frozen history. |
+
+Right-click the plot for timing, Note/Gesture unit, MIDI display/guides, colors,
+tooltips and **Measurement settings**. Settings remain available without notes or
+with timing disabled.
+
+The agreed next layout calls DETECT **CURVES** and moves Floor, RMS smoothing and
+Audio grid into the menu. That change is tracked in [#42], with the grouped Audio/MIDI
+CURVES menu and CC overlays in [#43]; it is not shown in these screenshots.
+
+### 2. Audio plot area
+
+Time runs horizontally; amplitude runs vertically in **dBFS**, from 0 at the top to
+the selected Floor. Peak shows the largest absolute sample in each 32-sample hop;
+RMS shows its average-power amplitude. Graphical RMS smoothing makes the trace
+steadier but can blur visual timing detail; measurements use their own detector path.
+
+- **Stereo:** one linked envelope. Peak is the stronger channel; RMS combines mean
+  L/R power. This is not a mono fold-down, so opposite-phase channels do not cancel.
+- **Overlay:** separate Left/Right curves on one scale, green/amber by default.
+- **Split:** Left above Right, with identical dBFS scales and aligned time.
+
+Audio timing remains **stereo-linked in every View**, not two independent latency
+measurements. **Marker height is not measured peak amplitude:** First/Max badges
+follow the visible Peak contour at their measured time. Their stored RMS/raw values
+remain in the tooltip; RMS-only view does not invent Peak-contour anchors.
+
+In **Velocity gate** mode, each note's horizontal MIDI velocity step uses an
+independent right-hand **0–127** axis. Its height is received velocity, not dBFS or
+predicted loudness; chord velocities are not summed. The plateau extends to its
+received matched off, not to the end of audible sound. Open gates have no invented
+off. The alternative **Velocity strip** is a preview display.
+
+### 3. Timing panel
+
+The paired **AUDIO lane** and **MIDI lane** share the plot's temporal scale and show
+every supported visible group, not only the selected one:
+
+- **Red Latency:** first on → Onset; waiting, not audio already present.
+- **White Body:** Onset → final off, capped at an earlier eligible Quiet.
+- **Gray Release:** eligible final off → Quiet.
+- **Blue MIDI duration:** first received on → final matched off.
+
+In the current release, a white Body can contain a compact summary such as
+**`L15 S2910 R560 ms`** when separate labels do not fit. `L` is Latency, `S` is total
+Audio Span, and `R` is Release; **S is not the duration of Body**. Narrow bars keep
+true width and omit text rather than stretching geometry or shrinking the font.
+Hover supplies complete values. Continuation chevrons indicate clipped/open bounds,
+not invented Note Off or Quiet events.
+
+In 0.1.12, an audio exclusion can suppress the AUDIO intervals even though the
+Gesture and its MIDI duration remain identifiable. [#40] requests more informative
+observed intervals, per-section completion states and Body-only labels, with Span
+in tooltips. Do not mistake that requested behavior for the current rendering.
+
+### 4. MIDI strip
+
+The pitch-oriented strip below the Timing panel shows received note gates, pitch
+labels and up/down on/off heads. Pitch uses **MIDI 60 = C4**. Timing guides can be
+Off, Plot only or Linked to MIDI; continuous/dashed guides distinguish on/off.
+Velocity values are shown above their plot steps; the current lower strip labels
+pitch only. Dense labels may be omitted, with hover access retained.
+
+This strip is separate from the Timing panel's MIDI lane. **Independent strip
+visibility is not yet a released option:** [#38] adds a Show MIDI strip switch,
+hidden by default for new instances, and gesture-scoped note callouts. Optional
+MIDI input in the current release must not be confused with that requested switch.
+
+### 5. Status bar
+
+The final bar provides capture context and batch information. Click a group to
+replace general readouts with its identity, state and available duration details;
+selection does **not** stop capture or grant measurement eligibility. Tooltips keep
+batch context accessible. Optional Peak now/RMS now describe the latest accepted
+hop, while Window max describes the visible owned history.
+
+The plot currently follows the newest acquired data. WINDOW changes how much is
+visible, not where the viewport is positioned. The ring can retain older data,
+subject to memory and separate MIDI/gesture limits, but historical pan is requested
+in [#44], not currently available.
+
+## Inspect without confusing selection and acquisition
+
+**Hover** temporarily highlights a group and can show a tooltip; it does not replace
+persistent selection. **Click** selects for details. Click empty background or
+press **Esc** to clear selection and restore general readouts. Reset/rate/batch
+changes or a group leaving visible history clear selection rather than retarget it.
+Closing the settings popup preserves selection.
+
+The current acquisition controls behave as follows:
+
+| Action in 0.1.12 | Result |
+|---|---|
+| **Freeze ON** | Holds history and stops acquisition; audio/MIDI passthrough continues. An active measurement is interrupted. |
+| **Freeze OFF** | Resumes during Play without an automatic Clear; the unobserved interval is a segment boundary. |
+| **Clear** | Clears audio/MIDI graph history and selection, including while frozen; does not change Freeze or reset the calibration batch. Use Reset calibration for a new batch. |
+| **Stop** | Stops acquisition and retains the graph. It does not toggle manual Freeze. |
+| **Play after Stop** | Resets or retains graph history according to the host Param setting Reset on play start, ON by default. Acquisition still requires Freeze OFF. |
+
+[#41] requests a different, coherent lifecycle: Freeze OFF starts fresh, Clear resets
+the complete acquisition/batch, and Stop → Play preserves history. [#44]'s review
+navigation builds on that future contract. Neither change is implemented by this
+README revision.
+
+Plots, batches and selection are **transient**, not a persistent measurement archive.
+Freeze saves a setting, not graph history in the project. Recompilation discards
+transient capture; rate/reset changes can discard it too. Preserve test conditions
+and results outside the plugin when you need a lasting record; export is in [#37].
+
+## Six real examples
+
+These **0.1.12** images come from a real instrument/MIDI project in REAPER. They are
+not generated curves, reconstructed envelopes or sample-library benchmarks. The
+examples were acquired in a temporary project copy, then frozen for comparison.
+Only the plugin canvas is shown. The overlapping-gate detail is a crop enlarged
+2× for readability; the other images retain the full canvas. No curve, timestamp
+or numeric label was repainted.
+
+### 1. A phrase: keep audio and MIDI in view
+
+The opening Overlay image shows three completed groups and a clipped, still-partial
+next response at the right edge. Green/amber separate Left and Right; blue horizontal
+steps show velocity. The paired AUDIO/MIDI bars remain visible for supported groups.
+Click one for details without stopping acquisition.
+
+### 2. An isolated attack: one gate, one response
+
+![BloomScope 0.1.12 Stereo: an isolated D4 gate after the preceding phrase, with onset latency and a post-off tail](images/bloomscope-0112-isolated.png)
+
+The right-hand D4 is an isolated MIDI gate in this capture. Its Onset is measured
+from the received on, not physical key movement or an inferred sampler-internal
+delay. Compare like-for-like articulations, velocities, CC states and mic mixes.
+
+### 3. Overlapping gates: a Gesture is not a per-note envelope
+
+![Real overlapping MIDI gates grouped as one Gesture, with white Body, gray Release and blue MIDI duration](images/bloomscope-0112-overlap.png)
+
+The three overlapping gates belong to one Gesture. MIDI Duration spans first on to
+final matched off; the curve is their combined output, not three recovered voices.
+Internal legato transitions are not independently measured.
+
+### 4. Release: MIDI off is not the end of sound
+
+![RMS-only 2-second view of the same isolated response, with gray Release beyond the blue MIDI gate](images/bloomscope-0112-release.png)
+
+The gray section begins at matched off and ends at eligible Quiet; the MIDI gate
+ends earlier. This is the same isolated capture at **2 s Window, RMS-only**.
+Only presentation changed: Latency, Span and Release retain the same detector profile.
+
+### 5. Left and Right: same time, different contours
+
+![The same real phrase in Split, with Left above Right, matching landmark keys and shared AUDIO/MIDI timing](images/bloomscope-0112-split.png)
+
+These are the same frozen samples as the opening Overlay image. Split separates
+contours without changing the linked timing measurements. First/Max symbols follow
+each side's visible Peak contour at the linked timestamp.
+
+### 6. Repeat: preserve the first response of the new pass
+
+![The same real capture in Stereo, including the two-note Gesture at the start of the next Repeat pass](images/bloomscope-0112-repeat.png)
+
+This capture crosses an approximately 50-second Repeat boundary with the explicit
+helper active. The first group of the new pass keeps both MIDI notes and eligible
+AUDIO intervals. The horizontal axis is **capture time**, continuing across the
+wrap, not the reset project cursor. Without valid context, a jump can interrupt a
+trial or discard its lead-in. Use the helper and recapture; never treat missing
+context as zero latency.
+
+## Turning a median into a negative delay
+
+An eligible median can inform a **musical playback-offset choice for the measured
+conditions**, not a universal correction for that library. Keep three quantities
+separate: host-reported processing latency/PDC, the observed MIDI-to-audio response,
+and the musical landmark you want to align.
+
+If you choose to advance playback, REAPER's stock **Time Adjustment Delay** supports
+negative delay. Apply any correction deliberately outside BloomScope and verify it
+against the intended musical reference. Moving both the received MIDI reference
+and its audio together does not remove their relative interval. A threshold-based
+Onset is not necessarily the right alignment for a slow attack or legato transition;
+the plugin never changes track timing automatically. Do not pool unrelated
+articulations into one offset.
+
+## Setup details and customization
+
+### Manual installation and routing
 
 Copy `bloomscope.jsfx` and all `bloomscope_*.jsfx-inc` into one folder under REAPER's
 resource `Effects/` directory. Never mix versions. ReaPack-qualified and manual
-paths can coexist: the project must reference the intended installation.
+paths can coexist: the project must reference the intended installation. ReaPack
+also installs the helper actions; manual users must register the supplied Lua scripts
+as Main actions if they need them.
 
 ```mermaid
 flowchart LR
@@ -64,153 +437,10 @@ flowchart LR
 ```
 
 Audio and MIDI are parallel observed streams; the diagram does not require MIDI
-processing to finish before audio processing. REAPER 7.86 is the ALPHA host target.
-Plugins, sample libraries, licenses and audio-device configuration are separate.
+processing to finish before audio processing. Plugins, libraries, licenses and
+audio-device configuration are separate from BloomScope.
 
-</details>
-
-## Six real examples
-
-These **0.1.12** images come from a real instrument/MIDI project in REAPER. They are
-not generated curves, reconstructed envelopes or sample-library benchmarks. The
-examples were acquired in a temporary project copy, then frozen for comparison.
-Only the plugin canvas is shown. The overlapping-gate detail is a crop enlarged
-2× for readability; the other images retain the full canvas. No curve, timestamp
-or numeric label was repainted. Landmarks use white corner-linked badges on black;
-Body is white, Release is opaque gray, and L/R retain green/amber contours.
-
-### 1. A phrase: keep audio and MIDI in view
-
-The opening Overlay image shows three completed groups and a clipped, still-partial
-next response at the right edge; its missing endpoints are not finalized. Green/amber contours separate
-Left and Right; blue horizontal gates show velocity. All three AUDIO/MIDI timelines
-remain visible, with white Body and gray Release. The status bar shows batch medians;
-click a group for its details without stopping acquisition.
-
-### 2. An isolated attack: one gate, one response
-
-![BloomScope 0.1.12 Stereo: an isolated D4 gate after the preceding phrase, with onset latency and a post-off tail](images/bloomscope-0112-isolated.png)
-
-The right-hand D4 is an isolated MIDI gate in this capture. Its Onset is measured
-from the received on, not from physical key movement or an estimated sampler delay.
-The surrounding phrase remains visible for context; **Stereo** shows one linked
-envelope. Compare like-for-like articulations, velocities, CC states and mic mixes.
-
-### 3. Overlapping gates: a Gesture is not a per-note envelope
-
-![Real overlapping MIDI gates grouped as one Gesture, with white Body, gray Release and blue MIDI duration](images/bloomscope-0112-overlap.png)
-
-The three note gates overlap and belong to one Gesture. MIDI Duration spans first
-on to final matched off; it is not the sum of note lengths. The audio curve is the
-combined output, not three separately recovered voices. Internal legato transitions
-are not independently measured.
-
-### 4. Release: the MIDI off is not the end of sound
-
-![RMS-only 2-second view of the same isolated response, with gray Release beyond the blue MIDI gate](images/bloomscope-0112-release.png)
-
-The gray section starts at the matched MIDI off and ends at eligible confirmed
-Quiet. The MIDI gate ends earlier. **Audio Span** covers Onset through Quiet,
-including release; a confirmed quiet interval is not necessarily digital zero.
-This is the same isolated-attack capture at a **2 s Window with RMS-only display**.
-Only presentation changed: the Onset/Quiet measurement profile and the reported
-Latency, Span and Release remain unchanged.
-
-### 5. Left and Right: same time, different contours
-
-![The same real phrase in Split, with Left above Right, matching landmark keys and shared AUDIO/MIDI timing](images/bloomscope-0112-split.png)
-
-**Split** keeps Left above Right on identical time and dBFS scales. These are the
-same frozen samples as the opening Overlay image. Contour heights differ, but
-Latency/Span/Release remain **stereo-linked** measurements in every View.
-First/Max symbols follow each side's visible Peak contour at the linked timestamp.
-
-### 6. Repeat: preserve the first response of the new pass
-
-![The same real capture in Stereo, including the two-note Gesture at the start of the next Repeat pass](images/bloomscope-0112-repeat.png)
-
-This capture crosses an approximately 50-second Repeat boundary with the explicit
-helper active. The first group of the new pass keeps both MIDI notes and
-eligible AUDIO intervals. The horizontal axis is **capture time**, continuing across
-the wrap, not the reset project cursor.
-
-Without valid loop context, a host jump can interrupt a trial or discard its quiet
-lead-in. **Context missing** means evidence was lost, not that the input was proven
-noisy. Use the helper and recapture; never treat missing context as zero latency.
-
-## Read the timeline
-
-| Element | Meaning |
-|---|---|
-| Red **Latency** | Received first on → detected Onset. This is waiting, not sound already present. |
-| White **Body** | Onset → final off, capped at an earlier eligible Quiet. A pre-release display interval, not detected ADSR. |
-| Gray **Release** | Eligible final off → confirmed Quiet. |
-| Blue **MIDI** | First received on → final matched off of the group. |
-| **S: Audio Span** | Onset → Quiet: Body plus Release, excluding Latency. |
-
-Black labels stay inside true-scale bars. If latency/release sections are too short
-for text, the white Body can carry a summary such as **`L15 S2910 R560 ms`**. `L`, `S`, `R`
-mean Latency, Audio Span and Release; the trailing `ms` applies to all three.
-**Do not add them:** Span already includes Release. The summary's S value does not
-claim that the Body section alone lasts that long.
-
-AUDIO/MIDI bars share a compact **12 px** height. Pitch labels, velocity values and
-in-bar durations use **Arial 12**. Known velocity is written above its horizontal
-0..127 gate in the plot; the lower MIDI strip shows pitch only.
-
-Durations are displayed as **integer milliseconds**. Calculations and medians keep
-full precision; only the final readout is rounded. A narrow bar keeps its real width
-and omits text rather than stretching, clipping numbers or shrinking the font.
-Hover supplies full values; click selects for status details.
-
-- **`—`**: unavailable, not zero.
-- **`*`**: provisional, not a confirmed endpoint or finalized batch value.
-- **Continuation chevron**: clipped/open interval, not an invented off or Quiet.
-- **Non-isolated**: recognized group, but unsafe audio attribution.
-- **Context missing**: a time jump discarded the lead-in; audio metrics stay excluded.
-
-Only the group's first-on/final-off guides extend through the timing timeline.
-Individual notes and velocities remain in the lower pitch strip. In overlapping
-observations, the later group owns the overlap; no timestamp is moved to make room.
-
-## Hover, select, Freeze
-
-**Hover** temporarily highlights a group and can show a tooltip. It does not change
-a persistent selection. **Click** selects for identity, state and full duration
-readouts in the status bar; it does **not** hold frame publication. Click empty
-background or press **Esc** to clear selection and restore the general readouts.
-
-**Freeze** explicitly stops acquisition while passthrough continues. Selecting or
-deselecting never changes Freeze or transport. Non-isolated/context-missing groups
-can be highlighted without granting them valid measurements.
-
-Capture context remains visible when selected details replace optional Peak/RMS/
-Window-max readouts. Tooltips retain batch information. Narrow status bars keep
-identity/state and retain full values in the tooltip. Tooltips are optional and
-off by default.
-
-Reset/rate/batch changes or a group leaving visible history clear selection rather
-than retargeting it. Closing the settings popup preserves selection; changing
-measurement settings starts a new batch. Recompilation discards transient capture.
-
-## Controls and colors
-
-| Control | Use |
-|---|---|
-| **Window** | Choose visible history, up to 60 s; changing it preserves capture. |
-| **Detect** | Peak, RMS or both. Display only, not a different measurement profile. |
-| **Floor** | Bottom of the dBFS display, not Onset/Quiet threshold. |
-| **RMS** | Graphical hop/30/100/300 ms smoothing, separate from the First detector. |
-| **View** | Linked Stereo, two-channel Overlay or aligned Split. |
-| **Grid** | Full, Levels or Off; MIDI guides remain independent. |
-| **Freeze / Clear** | Stop acquisition / discard history, including frozen history. |
-
-Right-click for timing, Note/Gesture, MIDI guides/display, colors, tooltips and
-**Measurement settings**. Settings remain available without notes or with timing
-disabled. Velocity gate/strip preview uses an independent 0..127 scale, not dBFS or
-predicted loudness. Chords do not sum velocities. Note labels use MIDI 60 = C4;
-dense/colliding labels may be omitted, with hover still available. When velocity
-is shown, 0 and 127 have labels without outward ticks.
+### MIDI colour configuration
 
 User colors live at `<resource>/Data/bloomscope/colors.txt`:
 
@@ -221,216 +451,38 @@ right = #F2C261
 ```
 
 Use **Colors → Reload colors** without recompiling or clearing history. This file
-is not shipped or overwritten by ReaPack and is not saved in a project/preset. `midi` also colors selection. Landmarks are fixed white on black, independent of
-selection and the fixed red/white/gray timing phases. A legacy `landmarks` binding
-remains parseable but no longer recolors the neutral badges/legend. Left/Right
-RMS and fills derive from their contour colors.
+is not shipped or overwritten by ReaPack and is not saved in a project/preset.
+The MIDI color also colors selection. Landmarks remain white on black, independent
+of the fixed red/white/gray timing phases. Left/Right RMS and fills derive from
+their contour colors. Syntax and derivation details are in the
+[measurement reference](docs/measurement-reference.md#color-file-details).
 
-<details>
-<summary>Complete timing formulas and validity rules</summary>
+## Limits, release scope and feedback
 
-Let `t_on`, `t_off`, `t_onset`, `t_first` and `t_quiet` be received/detected timestamps
-in seconds on the capture clock. All eligible duration differences are multiplied
-by 1000; display uses `floor(value_ms + 0.5)` only after calculation.
-
-| Quantity | Millisecond formula | Conditions |
-|---|---|---|
-| **MIDI Duration** | `1000 × (t_off − t_on)` | First received on to final matched off; open/truncated gates have no invented final duration. |
-| **Onset latency** | `1000 × (t_onset − t_on)` | Received on to first raw threshold crossing; not perceived onset, physical-key latency or PDC. |
-| **Body** | `1000 × (t_body_end − t_onset)` | Ends at off or earlier eligible Quiet. Running ends are provisional; Onset after off has no eligible Body. |
-| **Release time** | `1000 × (t_quiet − t_off)` | Requires eligible sound tail and Quiet at/after matched off; not pedal-up. |
-| **Rise time** | `1000 × (t_first − t_onset)` | Qualified First peak only, not raw Max peak. |
-| **Audio Span / Response span** | `1000 × (t_quiet − t_onset)` | Includes release and internal Gesture gaps, excludes latency. `S` in the bars. |
-
-Body is a display interval, not ADSR or a batch metric. With off pending, its end
-can be captured now provisionally. An active Span can use
-`1000 × (captured_now − t_onset)` provisionally; interruption without confirmed Quiet
-cannot turn observed end into a final Span. An active observed release tail is also
-provisional until eligible Quiet, and never enters finalized medians early.
-
-Quiet before off or Onset after off produces **unavailable release**, not a negative
-or zero duration. No qualifying First means unavailable Rise. Missing endpoints
-are tested before formatting, not coerced to zero. Peaks need not precede off;
-`Max peak → off` is not a separately detected Decay phase.
-
-For an eligible completed response with Onset before off and Quiet after off:
-`Audio Span = Body + Release` and `MIDI Duration = Latency + Body`, before display
-rounding. Independently rounded readouts need not satisfy those identities exactly.
-
-Example: on 1.000 s, Onset 1.024 s, First 1.100 s, off 1.500 s and Quiet 1.900 s
-produce MIDI **500 ms**, Latency **24 ms**, Rise **76 ms**, Body **476 ms**, Release
-**400 ms** and Audio Span **876 ms**. A 50 ms quiet-confirmation wait finishes at
-1.950 s but does not move Quiet or add 50 ms to Release.
-
-</details>
-
-<details>
-<summary>Complete amplitude, detector and batch calculations</summary>
-
-```mermaid
-flowchart LR
-    MIDI["MIDI on/off"] --> GATES["Note/Gesture gate references"]
-    GATES --> RESULTS["Closed metrics + batch medians"]
-    LR["Stereo samples L/R"] --> RAW["Raw linked amplitude"]
-    LR --> RMS["Dedicated 20 ms linked RMS"]
-    RAW --> OQ["Onset + confirmed Quiet"]
-    RAW --> MAX["Raw Max peak"]
-    RMS --> FIRST["First crest/plateau"]
-    OQ --> RESULTS
-    MAX --> RESULTS
-    FIRST --> RESULTS
-    LR --> DISPLAY["32-sample Peak/RMS history"]
-    RESULTS --> VIEW["Plot + timeline + status"]
-    DISPLAY --> VIEW
-```
-
-The display and measurement branches have different roles; graphical RMS smoothing
-does not change the First detector. This is a conceptual flow, not a promise about
-callback ordering or PDC accuracy.
-
-For samples `L[i]`, `R[i]`, hop size `H = 32` and sample rate `fs`:
-
-| Quantity | Calculation |
-|---|---|
-| Left/right hop Peak | `max(abs(channel[i]))` over the 32-sample hop. |
-| Left/right hop RMS | `sqrt(sum(channel[i]^2) / H)`. |
-| Linked displayed Peak | `max(left_hop_peak, right_hop_peak)`. |
-| Linked displayed RMS | `sqrt((left_hop_rms^2 + right_hop_rms^2) / 2)`, not mono fold-down. |
-| Graphical RMS smoothing | Mean of the last `N` hop RMS amplitudes; `N = max(1, floor(ms × fs / 32000 + 0.5))`. Startup uses its actual count; gaps reset it. |
-| dBFS amplitude | `20 × log10(amplitude)`; zero has the finite -180 dBFS readout floor. |
-| Raw Onset/Quiet input | `max(abs(L[i]), abs(R[i]))`, independent of graphical RMS. |
-| Threshold amplitude | `10^(threshold_dBFS / 20)`. |
-| First detector envelope | `max(sqrt(mean(L^2)), sqrt(mean(R^2)))` over `ceil(0.020 × fs)` trailing samples, evaluated every 32 samples. |
-| Response Max peak | Maximum raw linked sample over the observed response; earliest equal maximum. Final only for a completed eligible response. |
-| Window max | Maximum displayed hop Peak in visible owned history, not since startup or selected-response Max. |
-| Peak now / RMS now | Latest accepted hop's linked Peak/RMS; no graphical smoothing on RMS now. |
-| L/R difference | Latest-hop Left Peak dBFS minus Right Peak dBFS; not average balance or phase. |
-
-**Onset/Quiet defaults:** independent -60 dBFS thresholds. The linear threshold is
-0.001; -72 dBFS is approximately 0.000251. These are amplitude thresholds, not
-measured noise floors. Lower Quiet can lengthen an observation or prevent confirmation.
-Floor and graphical smoothing never change these detector thresholds.
-
-**Quiet:** start of a continuous sub-threshold run confirmed after
-`max(1, ceil(Quiet_confirmation_ms × fs / 1000))` samples; default confirmation 50 ms.
-The confirmation delay is not part of release. Quiet is not digital silence. If
-Onset is reached but the response never leaves the quiet classification, no Quiet,
-Span or Release endpoint is invented.
-
-**Baseline:** no held MIDI gates and `ceil(50 × fs / 1000)` continuously quiet samples
-below Onset threshold on both raw channels. Independent of Quiet threshold and
-confirmation. Insufficient startup evidence is **Baseline unverified**, excluded
-from batch statistics. A fresh time jump can lose evidence and become **Context missing**.
-
-**First peak:** the dedicated trailing 20 ms linked RMS must rise at least 3 dB from
-its onset reference, then fall 3 dB for 10 ms, or form a plateau within 0.5 dB for
-100 ms. Search is bounded to 500 ms after Onset by default. The candidate timestamp
-is retained, not its confirmation time; smoothing delay is not silently compensated.
-No qualified crest means no First, not a substituted Max.
-
-**Max peak:** raw linked maximum over `[Onset, Quiet)` for a completed response,
-including later notes and post-off sound. Running values are provisional;
-interrupted maxima are observed/incomplete. Quiet-confirmation samples cannot
-extend the finalized maximum beyond Quiet.
-
-**Gesture:** first on to final matched off leaving all gates released. Overlaps
-and internal audio gaps can belong to one group. An on after a fixed 50 ms with no
-keys held starts a new group even if the previous tail continues. This MIDI rest is
-separate from baseline and final Quiet confirmation; a split invents no final Quiet
-or Max peak. **Note** instead requires isolated gates; overlapping gates or MIDI
-integrity loss make per-note attribution unsafe.
-
-**Batch median:** sort each metric's `n` finalized eligible values `v[0] … v[n−1]`
-at full precision. Odd `n`: `v[floor(n/2)]`; even `n`:
-`(v[n/2−1] + v[n/2]) / 2`. Round only the result for display. Each metric has its own
-count. No eligible values means unavailable. Provisional, baseline-unverified,
-non-isolated, context-missing and integrity-failed values do not enter medians.
-A clean interruption can retain finalized onset/rise, not a growing span or
-unconfirmed release. Changing measurement settings/unit starts a new batch.
-
-Onset/latest-note waits are bounded to 5 s; post-off observation to 30 s. Storage
-holds 512 trials and bounded event history. Further skipped/lost events are
-reported. These are limits, not fabricated final endpoints.
-
-</details>
-
-<details>
-<summary>Landmarks, display geometry and compatibility</summary>
-
-MIDI `on`/`off` are events. Onset, First peak, Max peak and Quiet are audio landmarks,
-not interchangeable sampler attack/sustain/release labels. MIDI on/off use up/down
-heads in the pitch strip; Timing mode also places heads at the plot boundaries.
-Velocity gate mode uses horizontal 0..127 plateaus instead of those boundary heads.
-
-Audio points have **O** (Onset), **F** (First peak), **P** (Max peak) and **Q** (Quiet)
-black badges with white letters/borders. A thin white leader joins the actual point
-to the nearest badge corner. The box can move for readability; the point never moves.
-The legend uses the same badges with full white names. Truly coincident First/Max
-can share **F/P**. Crowded windows use bounded placement; a resize can improve fit.
-
-**Marker height is not measured peak amplitude.** First/Max symbols identify
-measured time on the visible Peak contour. Their height
-is a graphical projection, not a replacement for stored RMS/raw amplitude. First
-remains a 20 ms RMS-envelope metric and Max a raw linked metric. In Split, the linked
-time is shared but each symbol follows its side's Peak contour. Missing/broken Peak
-segments or RMS-only view do not acquire an invented Peak marker. Hover recognizes
-the detached badge as well as the actual anchor.
-
-Onset's symbol retains the raw threshold-crossing amplitude. Quiet uses its threshold;
-below-Floor Quiet is labeled off-scale, not clamped into a false Floor-level symbol.
-Truly equal First/Max times can share one key; equal pixel columns alone do not merge them.
-
-The vertical axis is dBFS amplitude, 0 dBFS at the top and selected Floor at the bottom.
-Display clamps out-of-range heights. Capture time advances across Repeat; pauses do
-not insert wall-clock silence, while seeks/gaps break traces. Historical beat anchors
-are host block-start observations; crossings are bounded interpolations, not a tempo map.
-
-Peak/RMS/landmark legend keys use the actual colors/weights and wrap when needed.
-A window too small for readable panels gives a resize hint, not a silently changed View.
-If memory cannot hold the selected history, shorter retained time is stated.
-
-| Tone | Derived as | Use |
-|---|---|---|
-| peak | the value you write | Audio contour |
-| rms, filled views | 50% toward white | Stereo/Split RMS |
-| rms, Overlay | × 0.70 | Overlay RMS |
-| fill | × 0.42 | Area toward Floor |
-
-Reload colors is GUI-only, not a reset. Six-digit hex, whitespace and CRLF are
-accepted; unknown keys and whole-line comments are ignored; inline comments are
-not accepted. Invalid values use defaults.
-
-Existing presets need a settings review: parameter slots are preserved, but the old
-peak-window slot now bounds First search, not whole-response Max. Quiet no longer
-controls Onset/baseline; the appended Onset threshold defaults to -60 dBFS.
-
-</details>
-
-## Limits, helpers and feedback
-
-BloomScope measures the **combined audio at its FX-chain position**: chords, overlapping
-notes, release samples, room sound and upstream FX contribute. It cannot extract
-reliable per-voice envelopes or every internal legato transition. Threshold timing
-is not perceptual onset, speaker latency, host PDC or sampler ADSR.
+BloomScope measures the **combined audio at its FX-chain position**: chords,
+overlapping notes, release samples, room sound and upstream FX contribute. No
+waveform, LUFS, audio-pitch transcription, per-voice extraction, perceived-onset
+model, PDC measurement or sampler ADSR detection is implied.
 
 The explicit Repeat helper binds one normal track with one top-level BloomScope.
 Re-running it stops it; restart after recompilation. No startup hook is installed.
 The optional `bloomscope_track_context.lua` supplies only a track name, not patch or
-articulation metadata. Neither action changes audio-device settings.
-
-For the helper protocol and technical acceptance boundaries:
+articulation metadata. Neither action changes audio-device settings. Helper scope:
 [docs/loop-companion.md](docs/loop-companion.md).
-For source/model versus native checks:
-[tests/bloomscope/README.md](../tests/bloomscope/README.md).
+
+This README describes **0.1.12**, not the target state of every open CR. In addition
+to the separately noted layout/lifecycle requests, CC overlays ([#43]), retained-history
+navigation ([#44]), Bars windows ([#45]) and an always-visible loaded-version indicator
+([#39]) are requests, not released features. The issue tracker holds their scope and
+acceptance criteria; this page is not a second roadmap.
+
 Windows 11 / REAPER 7.86 is the tested host; complete rate/buffer, dense/long-history,
-multi-instance, SysEx/nonzero-bus and CPU acceptance remain incomplete.
+multi-instance, SysEx/nonzero-bus and CPU acceptance remain incomplete. See the
+[measurement reference](docs/measurement-reference.md) for formulas and limits,
+and [tests/bloomscope/README.md](../tests/bloomscope/README.md) for source/model versus
+native evidence. Warning absence is not accuracy certification.
 
-Plots, batches and selection are transient, not a persistent measurement archive.
-Freeze stores a setting, not graph history in the saved project. Recompile/reset/rate
-changes can discard capture. No valid helper can recover MIDI never received or
-retroactively repair earlier standalone history. Warning absence is not accuracy certification.
-
-- Bugs: https://github.com/solyarisoftware/reaper/issues
+- Bugs and defined change requests: https://github.com/solyarisoftware/reaper/issues
 - Ideas: https://github.com/solyarisoftware/reaper/discussions/categories/ideas
 - Repository: https://github.com/solyarisoftware/reaper
 - Donations: https://www.paypal.com/donate/?hosted_button_id=AEV3EVJEUFM32
@@ -438,3 +490,13 @@ retroactively repair earlier standalone history. Warning absence is not accuracy
 Start reports with **BloomScope -** and include version, REAPER/OS, routing, settings,
 expected/actual behavior and reproduction. Stars and donations are voluntary and
 buy no priority or support. MIT licensed; see [LICENSE](../LICENSE).
+
+[#37]: https://github.com/solyarisoftware/reaper/issues/37
+[#38]: https://github.com/solyarisoftware/reaper/issues/38
+[#39]: https://github.com/solyarisoftware/reaper/issues/39
+[#40]: https://github.com/solyarisoftware/reaper/issues/40
+[#41]: https://github.com/solyarisoftware/reaper/issues/41
+[#42]: https://github.com/solyarisoftware/reaper/issues/42
+[#43]: https://github.com/solyarisoftware/reaper/issues/43
+[#44]: https://github.com/solyarisoftware/reaper/issues/44
+[#45]: https://github.com/solyarisoftware/reaper/issues/45

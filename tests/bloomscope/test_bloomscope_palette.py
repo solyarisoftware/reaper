@@ -250,14 +250,18 @@ class PaletteTests(unittest.TestCase):
                           "atomic_add(", "TrackFX_SetOffline", "midirecv(", "midisend("):
             self.assertNotIn(forbidden, self.palette)
 
-    def test_readme_documents_default_override_and_reload_scope(self):
+    def test_documentation_covers_color_setup_and_linked_details(self):
         readme = " ".join((SRC / "README.md").read_text().split())
+        reference = " ".join((SRC / "docs" / "measurement-reference.md").read_text().split())
         for text in ("#80C8FF", "#8CD9B2", "#F2C261", "<resource>/Data/bloomscope/colors.txt",
                      "Reload colors", "not shipped or overwritten by ReaPack",
-                     "not saved in a project/preset", "inline comments",
-                     "without recompiling or clearing history", "0 and 127 have labels",
-                     "| peak | the value you write |", "| fill | × 0.42 |"):
+                     "not saved in a project/preset", "without recompiling or clearing history",
+                     "docs/measurement-reference.md#color-file-details"):
             self.assertIn(text, readme)
+        for text in ("inline comments", "0 and 127 have labels",
+                     "| peak | the value you write |", "| fill | × 0.42 |",
+                     "legacy `landmarks` binding"):
+            self.assertIn(text, reference)
 
     def test_dependency_order_and_all_midi_graphics_share_palette(self):
         self.assertIn("//   bloomscope_palette.jsfx-inc", self.main)

@@ -11,12 +11,30 @@ desc:BloomScope
 //   support the project, and donations are welcome: both are voluntary and buy no
 //   priority. Bug reports and ideas are welcome too — an issue with the complete text
 //   (version, REAPER and OS, routing, expected and actual behaviour, reproduction) can
-//   be acted on, while feature requests belong in the discussions.
+//   be acted on. Defined change requests belong in issues; open design questions
+//   belong in the Ideas discussions.
 //
-//   BloomScope visualizes the amplitude envelope of a sample-based instrument's
-//   combined audio output over time using Peak and RMS traces. Place it after
-//   the instrument to compare that sound with an optional MIDI note strip,
-//   from attack through sustain and release.
+//   BloomScope is an occasional measurement tool for a sample-based instrument's
+//   combined audio output. Its starting question is how a sound blooms: Peak and
+//   RMS traces reveal the amplitude envelope rather than individual waveform
+//   oscillations. Place it after the instrument and upstream FX to compare that
+//   output with received MIDI Note On/Off references, then return to composing.
+//
+//   Typical subjects include orchestral patches in Kontakt, SINEplayer or another
+//   sample engine. Attack latency (Onset latency in the interface) is the observed
+//   first-on-to-Onset interval; it does not diagnose disk/RAM streaming or separate
+//   internal sampler delays. Release time observes an eligible final-off-to-Quiet
+//   tail, which can include recorded room sound, release samples and upstream FX.
+//   It is not a room RT60 or a sampler release setting. Begin with one articulation
+//   per comparison track and consistent velocity, controller and microphone settings.
+//
+//   Gesture mode groups received notes for one combined response: connected legato
+//   notes, chords or closely spaced runs can share first-on/final-off references.
+//   This is MIDI grouping, not articulation recognition. A new on after 50 ms with
+//   all gates released starts a new group even if the previous audio tail continues.
+//   The README introduces the workflow and interface; its linked measurement
+//   reference gives the complete formulas, detector rules and limits. Open CRs
+//   describe requested changes, not additional features of this release.
 //
 //   Chords, ensembles, overlapping notes and release tails contribute to the
 //   measured signal. This is not a separate envelope for each MIDI note: the
@@ -45,7 +63,7 @@ desc:BloomScope
 //   No automatic startup; audio-device configuration is never changed by it.
 //
 //   Draws the amplitude envelope of the audio at its point in the FX chain:
-//   project time across, dBFS up a single axis whose top edge is 0 dB, so the
+//   capture time across, dBFS up a single axis whose top edge is 0 dB, so the
 //   shape of an attack or a release is read instead of guessed. Peak and RMS
 //   are extracted per hop of 32 samples, independent of the audio buffer, so
 //   detector arithmetic does not depend on block partitioning. Peak is the filled

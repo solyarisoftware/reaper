@@ -76,24 +76,60 @@ class IdentityTests(unittest.TestCase):
             size=(750,468) if image.endswith('-overlap.png') else (1280,720)
             self.assertEqual(struct.unpack('>II',raw[16:24]),size)
 
-    def test_product_page_keeps_full_calculation_reference_in_readme(self):
-        readme=(PACKAGE/'README.md').read_text()
-        self.assertEqual(readme.count('<details>'),4)
-        self.assertEqual(readme.count('</details>'),4)
-        self.assertIn('Complete timing formulas and validity rules',readme)
-        self.assertIn('Complete amplitude, detector and batch calculations',readme)
-        self.assertIn('floor(value_ms + 0.5)',readme)
-        self.assertIn('(v[n/2−1] + v[n/2]) / 2',readme)
+    def test_product_page_links_open_calculation_reference(self):
+        readme = (PACKAGE / 'README.md').read_text()
+        reference = (PACKAGE / 'docs' / 'measurement-reference.md').read_text()
+        self.assertIn('(docs/measurement-reference.md)', readme)
+        self.assertIn('(../README.md)', reference)
+        for text in (readme, reference):
+            self.assertNotRegex(text, r'(?i)</?(?:details|summary)\b')
+        self.assertIn('floor(value_ms + 0.5)', reference)
+        self.assertIn('(v[n/2−1] + v[n/2]) / 2', reference)
+        for heading in ('## Timing formulas and validity rules',
+                        '## Amplitude and display calculations',
+                        '## Onset, Quiet and baseline',
+                        '## Batch calculations and observation limits'):
+            self.assertIn(heading, reference)
+
+    def test_readme_introduces_workflow_before_metrics_and_layout(self):
+        readme = (PACKAGE / 'README.md').read_text()
+        headings = ('## Why BloomScope exists', '## Make a first measurement',
+                    '## Start with the Gesture', '## Measure how the sound unfolds',
+                    '## Find your way around the interface', '## Six real examples')
+        positions = [readme.index(heading) for heading in headings]
+        self.assertEqual(positions, sorted(positions))
+        normalized = ' '.join(readme.split())
+        for phrase in ('occasional measurement tool', 'one articulation per comparison track',
+                       'not articulation recognition', 'not a room RT60',
+                       'not a diagnosis of disk/RAM streaming'):
+            self.assertIn(phrase, normalized)
+        for panel in ('### 1. Control panel', '### 2. Audio plot area',
+                      '### 3. Timing panel', '### 4. MIDI strip', '### 5. Status bar'):
+            self.assertIn(panel, readme)
+
+    def test_readme_separates_current_release_from_requested_behavior(self):
+        readme = (PACKAGE / 'README.md').read_text()
+        normalized = ' '.join(readme.split())
+        for phrase in ('### 1. Control panel', '| **DETECT** |',
+                       'Independent strip visibility is not yet a released option',
+                       'without an automatic Clear', 'does not change Freeze or reset the calibration batch',
+                       'not the target state of every open CR', 'not released features'):
+            self.assertIn(phrase, normalized)
+        for number in (38, 40, 41, 42, 43, 44, 45):
+            self.assertIn(f'https://github.com/solyarisoftware/reaper/issues/{number}', readme)
 
     def test_documentation_has_parallel_horizontal_streams_and_formulas(self):
-        readme=(PACKAGE/'README.md').read_text()
-        diagrams=re.findall(r'```mermaid\n(.*?)```',readme,re.S)
-        self.assertEqual(len(diagrams),2)
+        readme = (PACKAGE / 'README.md').read_text()
+        reference = (PACKAGE / 'docs' / 'measurement-reference.md').read_text()
+        diagrams = re.findall(r'```mermaid\n(.*?)```', readme + '\n' + reference, re.S)
+        self.assertEqual(len(diagrams), 2)
         self.assertTrue(all('flowchart LR' in d for d in diagrams))
-        self.assertIn('MIDI',diagrams[0]);self.assertIn('Stereo',diagrams[0])
-        for formula in ('t_onset − t_on','t_quiet − t_off','t_first − t_onset','t_quiet − t_onset'):
-            self.assertIn(formula,readme)
-        self.assertIn('Marker height is not measured peak amplitude',readme)
+        self.assertIn('MIDI', diagrams[0]); self.assertIn('Stereo', diagrams[0])
+        for formula in ('t_onset − t_on', 't_quiet − t_off',
+                        't_first − t_onset', 't_quiet − t_onset'):
+            self.assertIn(formula, readme)
+            self.assertIn(formula, reference)
+        self.assertIn('Marker height is not measured peak amplitude', readme)
 
     def test_namespace_is_shared_by_plugin_action_and_host_probe(self):
         namespace = 'BloomScope_Loop_v1'
