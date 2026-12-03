@@ -3,10 +3,8 @@
 *See how your instrument's sound unfolds in relation to MIDI notes.*
 
 > [!WARNING]
-> **ALPHA** — test on a disposable project before relying on measurements.
-> Timing is an engineering observation, not perceived onset, sampler ADSR or host PDC.
-> Cross-platform and performance acceptance remain incomplete.
-> Maturity levels: [CONTRIBUTING.md](../CONTRIBUTING.md#maturity-levels).
+> **ALPHA** — an early version, still being tested.
+> Try it in a test project before using it in important work.
 
 ## Why BloomScope exists
 
