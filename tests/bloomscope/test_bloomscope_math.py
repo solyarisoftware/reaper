@@ -17,6 +17,7 @@ The isolated-note metric formulas are experimental models, not shipped features.
 from __future__ import annotations
 
 import math
+import re
 
 # ---------------------------------------------------------------------------
 # Constants mirrored from src/bloomscope_capture.jsfx-inc and the layout module
@@ -492,7 +493,7 @@ def test_capture_source_drops_partial_hops_on_discontinuities():
     from pathlib import Path
     source = (Path(__file__).resolve().parents[2] / "bloomscope/bloomscope_capture.jsfx-inc").read_text()
     assert "expected = cap_last_pp + cap_last_block / srate" in source
-    assert "abs(play_position - expected) > tol ? capture_drop_hop()" in source
+    assert re.search(r'abs\(play_position - expected\) > tol \? \(\s*cap_position_jump = 1;\s*capture_drop_hop\(\);', source)
     assert "cap_freeze != cap_prev_freeze ? capture_drop_hop()" in source
 
 

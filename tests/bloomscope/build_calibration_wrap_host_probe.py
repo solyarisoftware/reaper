@@ -75,7 +75,7 @@ function record(scene) local(b,k,f) (
   );
   0;
 );
-function wrap_scene(scene) local(start,frame,pp,amp,on1,on2,off1,off2,finish,i,valid) (
+function wrap_scene(scene) local(start,frame,pp,amp,on1,on2,off1,off2,finish,i,valid,r) (
   setup(scene==2||scene==4||scene==9 ? 127 : 0);
   // Before-anchor delivery and next-anchor delivery are different host cases.
   on1=scene>=3 ? 3840 : 4096;
@@ -118,6 +118,14 @@ function wrap_scene(scene) local(start,frame,pp,amp,on1,on2,off1,off2,finish,i,v
     );
   );
   check(loop_splits==(scene==2||scene==4 ? 1 : 0));
+  scene==2||scene==4 ? (
+    // Verified Repeat must still pair both received notes on the new pass.
+    check(midi_n==2);
+    r=MEM_MIDI_RECORD;check(mem[r+2]==62&&mem[r+5]==1&&mem[r+7]==1);
+    check(abs((mem[r+1]-mem[r])-(off1-on1)/test_srate)<0.00000001);
+    r+=MIDI_RECORD_STRIDE;check(mem[r+2]==65&&mem[r+5]==1&&mem[r+7]==1);
+    check(abs((mem[r+1]-mem[r])-(off2-on2)/test_srate)<0.00000001);
+  );
   0;
 );
 function seek_scene(scene) local(block,start,pp,on,frame,amp,i,exclusion) (

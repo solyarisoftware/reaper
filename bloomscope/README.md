@@ -88,9 +88,18 @@ playrate 1. Only audio channels 1/2 and received MIDI bus-0 note references are
 analyzed. Some instruments consume MIDI: an empty MIDI strip does not mean zero
 latency. Check the instrument's MIDI pass-through/output settings.
 
-For measurements across Repeat, select exactly one track containing one BloomScope
-and explicitly run **`bloomscope_loop_companion.lua`** from the Main Action List.
-Restart the helper after FX recompilation; it cannot repair earlier history.
+A detected transport jump starts a new capture segment without clearing history,
+engaging Freeze, or changing the transport. Standalone detection compares successive
+callback start positions with a tolerance of half the preceding block plus 0.5 ms;
+it cannot locate a jump at an exact sample inside that block. If the preceding
+callback supplied an unverified association or confirmation, the affected metrics
+become unavailable and leave the batch. Earlier confirmed results are kept. A new
+isolated response after the jump needs a fresh verified quiet lead-in.
+
+For supported continuity across Repeat, select exactly one track containing one
+BloomScope and explicitly run **`bloomscope_loop_companion.lua`** from the Main
+Action List. The helper is optional for safe standalone capture. Restart it after
+FX recompilation; it cannot repair earlier history.
 
 ## Start with the Gesture
 

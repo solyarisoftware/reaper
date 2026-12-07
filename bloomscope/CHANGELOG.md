@@ -1,5 +1,10 @@
 # BloomScope changelog
 
+## 0.1.14 — 2026-12-07
+
+- Keep confirmed timing results and withdraw ambiguous measurements after an unverified transport jump. (https://github.com/solyarisoftware/reaper/issues/46)
+- End held MIDI gates at the segment boundary without inventing a Note Off or pairing it across the jump.
+
 ## 0.1.13 — 2026-12-07
 
 - Show the loaded version at the bottom right and an About tooltip with the GitHub project link and author credit. (https://github.com/solyarisoftware/reaper/issues/39)

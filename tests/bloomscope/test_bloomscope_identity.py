@@ -46,8 +46,9 @@ class IdentityTests(unittest.TestCase):
         for phrase in ('combined audio output', 'Chords, ensembles, overlapping notes and release tails',
                        'not a separate envelope for each MIDI note', 'not a sum of per-note envelopes',
                        'MIDI input is optional', 'not while stopped, paused or recording',
-                       'Use project playrate 1', 'A loop wrap is not a stop',
-                       'cannot be placed'):
+                       'Use project playrate 1', 'A detected transport jump starts a new capture segment',
+                       'confirmed earlier results stay', 'not exact in-block positions',
+                       'optional Repeat sync helper'):
             self.assertIn(phrase, main)
 
     def test_readme_explains_polyphony_and_capture_limits(self):

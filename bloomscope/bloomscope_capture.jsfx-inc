@@ -74,6 +74,7 @@ MEM_CAPTURE_END = 0;
 cap_lifecycle_epoch = 0; // changes on reset/rate/gap; guards joint audio/MIDI frames
 cap_history_generation = 0; // explicit history/rate reset, not ordinary loop/seek/Stop
 cap_boundary = 1; // block-local discontinuity notification for MIDI pairing
+cap_position_jump = 0; // detected host-position gap, distinct from Freeze/Stop
 cap_revision = 0;  // even when metadata is published, odd during a write
 cap_written = 0;   // monotonic ticket, never reset with history
 cap_capacity = 0;   // slots per series, from the sample rate
@@ -270,6 +271,7 @@ function capture_init() local(stride) (
  */
 function capture_block() local(expected, tol) (
   cap_boundary = 0;
+  cap_position_jump = 0;
   srate != cap_rate ? capture_init();
   cap_play_t = play_position;
   cap_freeze = slider1;
@@ -282,7 +284,10 @@ function capture_block() local(expected, tol) (
       // Half a block of tolerance catches a missing block without flagging the
       // sample quantization of play_position (the model test pins both sides).
       tol = 0.5 * cap_last_block / srate + 0.0005;
-      abs(play_position - expected) > tol ? capture_drop_hop();
+      abs(play_position - expected) > tol ? (
+        cap_position_jump = 1;
+        capture_drop_hop();
+      );
     ) : (
       // Transport started: a stale stop order, a locate, a fresh play.
       slider7 && !cap_freeze ? ( capture_reset(); );

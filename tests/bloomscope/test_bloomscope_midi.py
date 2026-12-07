@@ -104,11 +104,9 @@ class BloomScopeMidiModel:
                 for k in range(self.n)]
 
     def end_segment(self, keep_open=False):
-        """Close the segment; keep_open models a discontinuity that is not a stop.
+        """Stop and observed host-position jumps truncate pending gates.
 
-        A loop wrap or a locate ends the segment but not the notes: they keep their
-        measured onset and are re-homed by the next begin_segment, so their note-off
-        still pairs. Only a stop closes them at the segment end and drops the table.
+        Non-position changes such as leaving Freeze retain their old lifecycle.
         """
         if self.running:
             end = self.segments[-1][2]
@@ -131,11 +129,12 @@ class BloomScopeMidiModel:
             self.previous_state = -1
             self.previous_freeze = freeze
         boundary = state != 1
+        position_jump = False
         if state == 1:
             if self.previous_state == 1:
                 expected = self.previous_position + self.previous_length / self.rate
                 tol = .5 * self.previous_length / self.rate + .0005
-                boundary = abs(t - expected) > tol
+                position_jump = boundary = abs(t - expected) > tol
             else:
                 if reset and not freeze:
                     self.reset_data()
@@ -153,15 +152,14 @@ class BloomScopeMidiModel:
         if writing:
             self.revision += 1
             if (boundary or state != 1 or not ready) and self.running:
-                self.end_segment(boundary and state == 1 and ready)
+                self.end_segment(boundary and not position_jump and state == 1 and ready)
                 changed = True
             if ready and state == 1:
                 if not self.running:
                     self.segment_id += 1
                     self.segments.append([self.segment_id, t, t, 0])
                     self.segments[:] = self.segments[-self.segment_capacity:]
-                    # Measured at or after this segment's start: the host published the
-                    # jump late (a loop wrap). It now belongs to this audio.
+                    # Only a non-position boundary can preserve an active note.
                     for r in self.held():
                         if r.kind == 0 and r.on >= t - 1 / self.rate:
                             r.segment = self.segment_id
@@ -216,18 +214,19 @@ class BloomScopeMidiModel:
 
     def visible(self, now, window):
         # MIDI-only tests exercise pairing. Joint tests additionally gate on audio.
-        return visible_notes(self.held(), self.segments, now, window)
+        return visible_notes(self.held(), self.segments, now, window, rate=self.rate)
 
 
-def visible_notes(records, segments, now, window, audio_segment=None, audio_written=None):
+def visible_notes(records, segments, now, window, audio_segment=None, audio_written=None, rate=48000):
     if audio_segment is not None:
         segments = [s for s in segments if s[0] <= audio_segment and 0 < s[3] <= audio_written]
     out = []
     for r in records:
         end = now if r.kind == 0 else min(r.end, now)
+        overlap_end = end - 0.5 / rate if r.kind == 2 else end
         found = any(s[0] == r.segment for s in segments)
         hidden = any(s[0] > r.segment and s[1] <= now and
-                     s[1] <= end and s[2] >= r.on for s in segments)
+                     s[1] <= overlap_end and s[2] >= r.on for s in segments)
         if found and not hidden and r.on <= now and end >= now - window:
             out.append(r)
     return out
@@ -321,7 +320,7 @@ class BloomScopeJointModel(BloomScopeMidiModel):
             return None
         records, segments = midi
         return audio, visible_notes(records, segments, audio.now, window,
-                                    audio.segment, audio.written)
+                                    audio.segment, audio.written, rate=self.rate)
 
 
 @dataclass(frozen=True)
@@ -536,19 +535,31 @@ class BloomScopeMidiTests(unittest.TestCase):
         self.assertEqual(m.held()[0].kind, 1)
         self.assertAlmostEqual(m.held()[0].end, 512 / 48000)
 
-    def test_stop_terminates_a_note_but_a_jump_with_the_transport_running_does_not(self):
-        # A discontinuity while the transport runs — a seek, a dropped block, a loop
-        # wrap — is not a stop: the note keeps sounding, so its note-off still pairs
-        # instead of becoming an unmatched off (issue #34).
+    def test_detected_jump_truncates_old_gate_and_keeps_new_off_unmatched(self):
         for next_time in (10, -2, 3 * 512 / 48000):
-            m = BloomScopeMidiModel()
-            m.block(0, 512, [on()], reset=False)
-            m.block(next_time, 512, [off()], reset=False)
-            self.assertEqual(m.n, 1)
-            self.assertEqual(m.held()[0].kind, 1)
-            self.assertAlmostEqual(m.held()[0].end, m.stream_t)
-        # A stop, or leaving play, still closes every sounding note at the segment
-        # end, and an off arriving then has nothing to pair with.
+            with self.subTest(next_time=next_time):
+                m = BloomScopeMidiModel()
+                before = [on(0, 67), off(16, 67), on(64, 64)]
+                after = [off(21, 64), on(96, 64), off(256, 64)]
+                m.block(0, 512, before, reset=False)
+                m.block(next_time, 512, after, reset=False)
+                prior, truncated, orphan, new = m.held()
+                self.assertEqual((prior.pitch, prior.kind, prior.segment), (67, 1, 1))
+                self.assertEqual((truncated.kind, truncated.has_on, truncated.segment), (2, True, 1))
+                self.assertAlmostEqual(truncated.end, 512 / 48000)
+                self.assertEqual((orphan.kind, orphan.has_on, orphan.segment), (1, False, 2))
+                self.assertAlmostEqual(orphan.end, (512 + 21) / 48000)
+                self.assertEqual((new.kind, new.has_on, new.segment), (1, True, 2))
+                self.assertAlmostEqual(new.end, (512 + 256) / 48000)
+                self.assertEqual(m.output, before + after)
+
+    def test_truncated_gate_does_not_disappear_when_new_segment_touches_it(self):
+        cut = Note(1, 2, 64, 0, 90, 2, 1, True)
+        for seam in (2, math.nextafter(2, 0)):
+            self.assertEqual(visible_notes([cut], [[1, 0, 2, 1], [2, seam, 3, 2]], 3, 4), [cut])
+        self.assertEqual(visible_notes([cut], [[1, 0, 2, 1], [2, 1.99, 3, 2]], 3, 4), [])
+
+    def test_stop_truncates_pending_gate_without_capturing_after_stop_off(self):
         for state in (0, 5):
             m = BloomScopeMidiModel()
             m.block(0, 512, [on()], reset=False)

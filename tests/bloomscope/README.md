@@ -1,5 +1,169 @@
 # BloomScope tests
 
+## Standalone transport boundaries ([#46](https://github.com/solyarisoftware/reaper/issues/46))
+
+Generate `build_transport_boundary_host_probe.py <external-output.jsfx>` and open
+its FX UI in a disposable, muted, unrouted track. The probe runs the actual
+capture, MIDI and calibration modules and the actual batch statistics function
+inside REAPER. Read `BloomScope_Transport_Boundary_Probe_v1` via `gmem`; completion
+magic is 460113, assertion/failure counters are at 1/2, failed indices from 32,
+and the 18 rows start at `100 + scene * 32`. Column names are in `SCENE_FIELDS`.
+
+Baseline observations on REAPER 7.86 x64 / Windows with injected clocks at
+**44.1 kHz / 256** and **48 kHz / 384**:
+
+| Injected delivery | Detected boundary | New trial | New batch onset | Batch onset count |
+|---|---:|---|---:|---:|
+| Linear control | No | Complete, eligible | ~1 ms | 2 |
+| New-pass note before wrapped anchor | Yes | Interrupted, still eligible for onset | ~1 ms | 2 |
+| New-pass note after wrapped anchor | Yes | Complete, context missing | unavailable | 1 |
+
+Before the anchor, the batch contained only the previous trial. In all six
+scenes it retained that trial's 20 ms onset and 30 ms release. In the before-anchor
+case, the disputed note was already in the old segment and the next block ended
+its trial without final off or Quiet. The anchor preserved captured points and
+advanced the acquisition clock, but the disputed onset was admitted to the batch.
+The note was injected at offset 128 or 192 respectively, and its audio started
+about 1 ms later. This reproduces a classification gap, not actual host delivery
+order or sub-block wrap detection.
+
+The first expanded fixture failed **24 of 100 assertions** before the calibration
+fix. A short response had even contributed both onset and Release before the
+anchor. An older response with a valid onset but Quiet confirmed only in the
+suspect callback also retained an unsupported Release. A jump very early in
+capture incorrectly reused the startup baseline exception in the inspector.
+
+The patched fixture passed **132 assertions across 18 scenes** at the same two
+rate/block pairs. Before-anchor trials qualify as Interrupted with unavailable
+audio metrics, and the statistics cache drops already-admitted ambiguous results.
+For the older response, its 1 ms onset and received off remain, but the disputed
+Quiet, Span and Release do not. Moving Quiet confirmation one callback earlier
+preserves the complete response. After-anchor delivery needs fresh evidence even
+with little retained history. A pre-anchor note joined to an older Gesture keeps
+both MIDI identities without admitting the aggregate measurement. Small host
+position jitter within the tolerance leaves linear results unchanged. The separate
+Repeat/helper, calibration and UI probes passed **64**, **269** and **163**
+assertions respectively, including the Interrupted tooltip and unavailable MIDI
+Duration for an unverified association.
+
+### Native playback callback order
+
+`build_native_repeat_trace.py <external-output.jsfx>` records the actual host's
+`play_position`, `samplesblock`, rate and Note On offsets in
+`BloomScope_Native_Repeat_Trace_v1`. Set slot 0 to zero at Stop before a pass;
+slot 0 then counts rows, which begin at `16 + index * 8` in `FIELDS` order.
+
+On REAPER 7.86 x64 / Windows, 44.1 kHz, nominal 256 samples, playrate 1, use a
+MIDI-only track with no main send, helper or instrument. Place pitch 60 at the
+Repeat start (1.000 s) and pitch 64 at 1.075 s. The trace saw **24 wraps**:
+
+| Loop end / track configuration | Wraps | Before-anchor start notes | Wrapped-anchor start notes |
+|---|---:|---:|---:|
+| 1.373 s, default FX processing | 9 | 0 | 9 |
+| 1.000 s + 16384/44100 s, default FX processing | 8 | 0 | 8 |
+| 1.373 s, track anticipative FX disabled | 7 | 0 | 7 |
+
+Every wrapped-anchor start note arrived at offset zero. Off-grid wraps split a
+nominal 256-frame block into two callbacks (for example 65 + 191 frames); the
+aligned wraps used 256 + 256 frames in the adjacent callbacks. The injected
+before-anchor failure therefore did **not** reproduce in this playback setup.
+This trace covers normal playback in one host configuration, not every FX chain,
+monitoring mode, sample rate or manual seek. It does not justify a blanket rollback
+of measurements around each detected wrap.
+
+### Native forward and backward seeks during a release tail
+
+`build_native_seek_probe.py <external-output.jsfx>` runs the actual acquisition
+modules and batch-statistics function on real REAPER callbacks, including the
+production `ext_noinit` policy. It injects a deterministic project-time amplitude
+signal and reads real MIDI from the timeline. On REAPER 7.86 x64 / Windows,
+44.1 kHz / 256 samples, playrate 1, use one unrouted track with anticipative FX
+and Repeat disabled, no helper, and a fresh probe per direction. The builder
+lists MIDI note times. Begin at 1.0 s and seek during playback around 2.0 s.
+
+| Seek target | Old / new acquisition segment | Interrupted trial | Previous completed trial | First trial after seek |
+|---|---|---|---|---|
+| Forward to 3.0 s | 1 → 2 | 20 ms confirmed onset; Quiet, Span and Release unavailable | 20 ms onset, 50 ms release retained | 20 ms onset, 70 ms release |
+| Backward to 1.0 s | 1 → 2 | 20 ms confirmed onset; Quiet, Span and Release unavailable | 20 ms onset, 50 ms release retained | 20 ms onset, 50 ms release |
+
+Both runs kept the received 1.800 s off on the interrupted trial; its observed
+end was the last sample of the old segment, not a fabricated Quiet. The capture
+clock advanced by one callback (~5.805 ms) at the boundary, even on the backward
+seek; captured points were retained and the acquisition epoch stayed unchanged.
+Freeze stayed off. The onset batch count was 3 (prior, interrupted with valid
+onset, new); the Release count was 2 (prior and new only). This verifies a
+post-off tail with a verified lead-in and a quiet re-entry; it does not cover
+jump ambiguity during attack or a held gate.
+
+### Native seeks bracketing Quiet confirmation
+
+The second trial receives off at 1.800 s; the injected audio falls below threshold
+at 2.500 s. Confirmation requires 50 ms, or 2205 consecutive samples at 44.1 kHz.
+Using the same native seek probe and setup, seek forward to 3.000 s and compare
+the audio frontier at the last old callback, not the UI cursor or requested time.
+
+| Old audio frontier | Quiet samples at jump | Second trial after seek | Batch Release results |
+|---|---:|---|---|
+| 2.538322 s | 1690 / 2205 | Interrupted; no confirmed Quiet, Span or Release | 2: 50 and 70 ms (prior and later trials only) |
+| 2.573152 s | 2205 / 2205 | Complete; confirmed Quiet at 2.500 s, Span 830 ms, Release 700 ms | 3: 50, 700 and 70 ms |
+
+Prior and post-seek trials agreed in both passes. The early pass retained the
+second trial's confirmed 20 ms onset but did not complete its Release across the
+boundary, even though the new segment began with 320 ms of silence. The late pass
+preserved the already valid Release; confirmation did not move its endpoint to
+the jump or to the end of the confirmation interval. These are native playback
+cases with real timeline MIDI and a controlled amplitude, not an exhaustive
+sweep of callback alignment or a reproduction of pre-anchor Repeat delivery.
+
+After the calibration fix, the same native bracket reproduced the intended
+outcome even with **2202 / 2205** quiet samples before the early jump: retain the
+20 ms onset and received off, but no confirmed Quiet, Span or Release. When Quiet
+had already been confirmed in an earlier callback, the second trial retained
+its 830 ms Span and 700 ms Release at the original 2.500 s Quiet endpoint.
+
+### Native seek with a held note: cross-segment MIDI pairing reproduced
+
+On the same host and isolated track, keep pitch 64 held from 1.650 s and seek to
+3.000 s around 2.000 s. Play the same pitch again at 3.300–3.450 s. With a native
+MIDI item and a scheduled old off at 2.450 s, REAPER supplied a cleanup Note Off
+at the new anchor (offset zero). The MIDI recorder used it to close the old
+record; the calibration trial was interrupted with no off, Quiet or Release.
+
+For a controlled unmatched off, remove the old pitch-64 timeline note and put
+`--gate-source` ahead of the probe. It sends pitch 64 on at 1.650 s with no old off,
+then a deliberately unmatched off at project time 3.125 s, velocity 43. Put
+`--midi-witness` after the probe. This run observed the new off in segment 2 at
+acquisition time 2.140884 s, **125 ms after the boundary**. The production MIDI
+recorder used it to close the earlier record in segment 1 (`end_kind == 1`)
+instead of retaining an unmatched off in segment 2. The following same-pitch gate
+paired within segment 2 normally. Calibration did not use the unmatched off: the
+old trial remained Interrupted with no off, Quiet or Release, and both legitimate
+Release results stayed at 50 and 70 ms. The downstream witness matched all six
+input note events in order, callback position, sample offset and message bytes.
+This isolates the reproduced defect to recorded MIDI pairing, not passthrough
+or calibration metrics in this scene.
+
+With the local pairing fix, the same native test retained the old gate as
+truncated at the segment boundary (`end_kind == 2`), kept the separate unmatched
+off in the new segment, and paired the following same-pitch gate only within that
+segment. All four recorded rows were visible, including the truncated gate at the
+shared segment edge. The witness again matched all six events and calibration
+Release results were still 50 and 70 ms. The separate actual-source Repeat probe
+passed **64 assertions**, including ten new checks that verify both note pairs and
+their durations for the supported helper split. The native timeline case also
+passed with REAPER's own offset-zero cleanup off: the old truncated gate and the
+new unmatched off share a timestamp but not a segment, all four rows remained
+visible, and the witness matched all six events in order and offsets. The MIDI
+pairing fix is independent of the calibration eligibility fix above.
+
+Read `BloomScope_Native_Seek_Probe_v1` with the FX UI open; magic 460214 at slot 0,
+boundary count at 1, trial count at 2, most recent playing callback's audio
+frontier at 16; boundary rows at `32 + index * 16`, trial rows at
+`320 + index * 16`, incoming event rows (count at 17) at `768 + index * 8`,
+MIDI snapshot rows (count at 18) at `576 + index * 8` and stopped-frame visibility
+flags at `704 + index`. Use the builder's field order. The downstream witness uses `BloomScope_Native_Seek_MIDI_Witness_v1`,
+count at 0, rows at `16 + index * 8` as host position, offset and three MIDI bytes.
+
 ## 0.1.12 compact monochrome display
 
 The actual-source native UI probe checks 12 px lane geometry, private GUI memory,

@@ -73,18 +73,12 @@ function midi_unlink(idx) local(r, key, next, prev) (
   0;
 );
 
-/** A discontinuity terminates bars, but never fabricates a received note-off. */
 /**
- * Close the current segment.
- *
- * keep_open is for a discontinuity that is not a stop — a loop wrap or a locate
- * while the transport runs. The segment and its audio end there; the notes still
- * sounding do not, because the transport did not stop them. They keep the instant
- * they were measured at and midi_begin_segment re-homes them onto the new segment,
- * so their note-off still finds them and the bar keeps its real length.
- *
- * Only a stop closes every sounding note at the segment end and drops the pairing
- * table: after it, nothing is pending any more.
+ * Close the current segment without fabricating a received note-off.
+ * Stop and unverified host-position jumps truncate pending gates and drop the
+ * pairing table. keep_open preserves the existing lifecycle of non-position
+ * boundaries, such as leaving Freeze. Verified Repeat splits have their own
+ * event queue and close gates at the known sample boundary.
  */
 function midi_end_segment(keep_open) local(k, r, seg, t) (
   midi_running ? (
@@ -116,11 +110,8 @@ function midi_begin_segment(t) local(r, k, idx) (
   midi_seg_head = (midi_seg_head + 1) % MIDI_SEGMENTS;
   midi_seg_n = min(midi_seg_n + 1, MIDI_SEGMENTS);
   midi_running = 1;
-  // A note already sounding when the segment was cut keeps the segment it started
-  // in — that is where its audio was. A note measured at or after this start was
-  // timestamped before the host published the jump (the loop-wrap case): it keeps
-  // its onset, its pending note-off and gets this segment, which is the audio that
-  // plays from that instant on. Nothing is moved, nothing is invented.
+  // The pending list is empty after an unverified position jump. For a boundary
+  // that preserved pending notes, only onsets at the new start take its segment.
   k = 0;
   loop(midi_n,
     idx = (midi_head - midi_n + k + MIDI_CAPACITY) % MIDI_CAPACITY;
@@ -193,9 +184,9 @@ function midi_block() local(seg, changed) (
   // Freeze never rewrites note history, even through stop/start or incoming offs.
   !cap_freeze ? (
     (cap_boundary || play_state != 1 || !cap_ready) && midi_running ? (
-      // A wrap or a locate while the transport runs is not a stop: the segment ends,
-      // the sounding notes stay open for their own note-off.
-      midi_end_segment(cap_boundary && play_state == 1 && cap_ready); changed = 1;
+      // An unexplained position jump cannot prove continuity of a held note.
+      midi_end_segment(cap_boundary && !cap_position_jump && play_state == 1 && cap_ready);
+      changed = 1;
     );
     midi_ready && cap_ready && play_state == 1 ? (
       !midi_running ? ( midi_begin_segment(cap_stream_t); changed = 1; );
@@ -250,21 +241,24 @@ function note_segment_published(k) (
 
 /** Conservative ownership: omit a whole older bar if newer audio overlaps it.
  * Segment retention is bounded; notes whose segment was evicted are omitted. */
-function prepare_notes() local(k, s, on, end, id, found, hidden, visible, p) (
+function prepare_notes() local(k, s, on, end, kind, overlap_end, id, found, hidden, visible, p) (
   g_midi_visible = 0; g_midi_pitches = 0;
   k = 0;
   midi_ready ? loop(128, mem[MEM_MIDI_PITCH + k] = 0; k += 1; );
   k = 0;
   loop(snap_midi_n,
-    on = note_field(k, 0);
-    end = note_field(k, 5) == 0 ? snap_now_t : min(note_field(k, 1), snap_now_t);
+    on = note_field(k, 0); kind = note_field(k, 5);
+    end = kind == 0 ? snap_now_t : min(note_field(k, 1), snap_now_t);
+    // A truncated end and a new start can share the same sample boundary.
+    // That contact is not overlap and must not hide the retained old gate.
+    overlap_end = kind == 2 ? end - 0.5 / max(srate, 1) : end;
     id = note_field(k, 6);
     found = 0; hidden = 0; s = 0;
     loop(snap_midi_seg_n,
       note_segment_published(s) ? (
         note_segment(s, 0) == id ? found = 1;
         note_segment(s, 0) > id && note_segment(s, 1) <= snap_now_t &&
-          note_segment(s, 1) <= end && note_segment(s, 2) >= on ? hidden = 1;
+          note_segment(s, 1) <= overlap_end && note_segment(s, 2) >= on ? hidden = 1;
       );
       s += 1;
     );

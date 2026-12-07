@@ -207,6 +207,10 @@ function ui_bar_test() local(view,width,window,k,x1,x2,w,h,labels,old_midi,old_l
   cal_put(2,13,5);snapshot_calibration();ui_mouse(1);
   ui_assert(match("*Context missing*",#cal_footer_selection));
   timing_hover_content(2,-1);ui_assert(match("*bloomscope_loop_companion.lua*",#help_body));
+  cal_exclude_boundary(2);cal_close_at_jump(2,cal_field(2,29));snapshot_calibration();ui_mouse(1);
+  ui_assert(match("Gesture 3*Interrupted*excluded from the batch*",#cal_footer_selection));
+  timing_hover_content(2,-1);ui_assert(match("*association could not be verified*",#help_body));
+  timing_midi_interval(2);ui_assert(!g_timing_gate_closed&&g_timing_gate_duration<0);
   // Segment visibility owns clipping: old intervals cannot paint newer history.
   ui_fixture();snap_midi_seg_n=2;snap_audio_segment=3;snap_written=1202;
   mem[MEM_MIDI_SEG_SNAP+4]=3;mem[MEM_MIDI_SEG_SNAP+5]=8;mem[MEM_MIDI_SEG_SNAP+6]=12;mem[MEM_MIDI_SEG_SNAP+7]=1202;

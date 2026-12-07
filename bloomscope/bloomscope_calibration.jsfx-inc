@@ -54,7 +54,7 @@ cal_last_t = -1;
 // 32..35: maximum saved at the candidate quiet start (time,amp,L,R).
 // CAL_PEAK_DONE now means the whole-response raw maximum is final, not a window maximum.
 // Exclusion: 1 no quiet baseline, 2 held gates, 3 MIDI integrity, 4 new overlap,
-// 5 unknown lead-in after a time discontinuity (never eligible by inference).
+// 5 unknown lead-in after a time discontinuity, 6 unverified boundary association.
 function cal_field(k, f) ( mem[MEM_CAL_TRIAL + k * CAL_FIELDS + f]; );
 function cal_put(k, f, v) (
   (f == 10 || f == 11 || f == 12) && cal_field(k, f) != v ? cal_summary_rev += 1;
@@ -106,9 +106,56 @@ function cal_interrupt(reason) (
   0;
 );
 
+function cal_exclude_boundary(k) (
+  // Retain received Note On identity and membership, but no paired/final audio
+  // endpoint from an association the host anchor could not verify.
+  cal_put(k, 10, CAL_BAD | CAL_INTERRUPTED);
+  cal_put(k, 13, 6);
+  cal_put(k, 4, -1); cal_put(k, 5, -1); cal_put(k, 6, -1); cal_put(k, 7, -1);
+  cal_put(k, 24, -1);
+  0;
+);
+
+function cal_close_at_jump(k, end) (
+  cal_put(k, 10, cal_field(k, 10) | CAL_INTERRUPTED);
+  cal_put(k, 11, 2); cal_put(k, 12, 3); cal_put(k, 29, end);
+  0;
+);
+
+function cal_qualify_position_jump() local(k, end, notes, last_on) (
+  // The host revealed the jump at this anchor, not its sample position inside
+  // the preceding callback. Only that callback's changes are uncertain. A
+  // checkpoint preserves confirmed evidence, even when confirmation and the
+  // timestamp of an endpoint (such as Quiet) lie in different callbacks.
+  k = cal_block_active;
+  k >= 0 ? (
+    end = cal_field(k, 11) == 0 ? cal_last_t : cal_field(k, 29);
+    notes = cal_field(k, 20); last_on = cal_field(k, 21);
+    memcpy(MEM_CAL_TRIAL + k * CAL_FIELDS, MEM_CAL_CHECKPOINT, CAL_FIELDS);
+    cal_summary_rev += 1;
+    notes > cal_field(k, 20) ? (
+      cal_put(k, 20, notes); cal_put(k, 21, last_on);
+      cal_exclude_boundary(k);
+    );
+    cal_close_at_jump(k, end);
+  );
+  k = cal_block_count;
+  loop(cal_count - k,
+    end = cal_field(k, 11) == 0 ? cal_last_t : cal_field(k, 29);
+    cal_exclude_boundary(k);
+    cal_close_at_jump(k, end);
+    k += 1;
+  );
+  cal_active = -1;
+  cal_last_off_clock = -1;
+  0;
+);
+
 function cal_reset_data() (
   cal_epoch += 1; cal_summary_rev += 1;
   cal_count = 0;
+  cal_block_active = -1; cal_block_count = 0;
+  cal_allow_initial_baseline = 1;
   cal_skipped = 0; cal_queue_lost = 0;
   cal_active = -1;
   cal_clock = 0;
@@ -157,7 +204,8 @@ function cal_init(base) (
   // coordinates never overwrite measured RMS/raw amplitudes or timestamps.
   MEM_CAL_MARK_Y=MEM_CAL_NOTE_TRIAL+MIDI_CAPACITY;
   MEM_CAL_MARK_TIME=MEM_CAL_MARK_Y+CAL_CAPACITY*4;
-  MEM_CAL_END=MEM_CAL_MARK_TIME+CAL_CAPACITY*4;
+  MEM_CAL_CHECKPOINT=MEM_CAL_MARK_TIME+CAL_CAPACITY*4;
+  MEM_CAL_END=MEM_CAL_CHECKPOINT+CAL_FIELDS;
   cal_reset_data();
   0;
 );
@@ -176,8 +224,18 @@ function cal_block() local(changed) (
       slider17 = 0; sliderchange(slider17);
     );
     cal_running = cal_enabled && play_state == 1 && !cap_freeze && cap_ready && srate > 0;
+    cal_running && cap_position_jump ? (
+      cal_allow_initial_baseline = 0;
+      cal_prev_running ? cal_qualify_position_jump();
+    );
     cal_running != cal_prev_running || (cal_running && cap_boundary) ? cal_interrupt(3);
     cal_prev_running = cal_running;
+    cal_running ? (
+      // Fixed, audio-thread-only copy of the one trial that can change across
+      // callbacks. New records can be qualified by their append range.
+      cal_block_active = cal_active; cal_block_count = cal_count;
+      cal_active >= 0 ? memcpy(MEM_CAL_CHECKPOINT, MEM_CAL_TRIAL + cal_active * CAL_FIELDS, CAL_FIELDS);
+    );
   );
   0;
 );
@@ -224,11 +282,11 @@ function cal_event(msg1, pitch, velocity, t, amp) local(type, ch, key, flags, k,
   type == 144 && velocity > 0 ? (
     // At the very start of a capture there is no history in which the required
     // quiet lead-in could have been observed: missing evidence is not evidence of
-    // sound, so a note arriving in the first hops of a capture is accepted as
-    // isolated. Past those hops the configured quiet must really be there.
+    // sound, so a note in the first hops without a position jump is
+    // inspectable, but ineligible for batch statistics without observed quiet.
     verified = cal_prequiet >= cal_baseline_samples;
     isolated = !cal_queue_lost && cal_notes_down == 0 &&
-               (verified || cap_n * CAP_HOP < cal_baseline_samples);
+               (verified || (cal_allow_initial_baseline && cap_n * CAP_HOP < cal_baseline_samples));
     cal_active >= 0 ? (
       flags = cal_field(cal_active, 10);
       (flags & CAL_OFF) && (flags & CAL_QUIET) && !cal_waiting_latest ? cal_complete();

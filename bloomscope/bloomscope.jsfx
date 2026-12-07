@@ -1,7 +1,7 @@
 desc:BloomScope
 // @description BloomScope
 // @author Giorgio Robino
-// @version 0.1.13
+// @version 0.1.14
 // @about
 //   See how your instrument's sound unfolds in relation to MIDI notes.
 //
@@ -48,19 +48,17 @@ desc:BloomScope
 //   bus-0 MIDI note references are analyzed; downstream MIDI delivery depends
 //   on the instrument's MIDI-output settings.
 //
-//   A loop wrap is not a stop: a note still sounding keeps its measured onset and
-//   its pending note-off across the boundary, so the first note of a new pass is one
-//   note and not a note plus an unmatched off. What standalone capture cannot know
-//   is where the loop is: a note delivered before the wrap block, or never delivered,
-//   cannot be placed. Reliable measurements across Repeat require loop context:
-//   run the Repeat sync helper Main action explicitly on one selected track
-//   containing one BloomScope. Restart it
-//   after recompilation. It supports top-level normal-track FX only, unit playrate
-//   and loops longer than one audio block. It does not repair earlier history.
-//   Without valid context, a time jump can discard the pre-on lead-in. Context
-//   missing is unknown evidence, not proof of non-isolated audio; its metrics stay
-//   unavailable and excluded from the batch. Capture again with the helper active.
-//   No automatic startup; audio-device configuration is never changed by it.
+//   A detected transport jump starts a new capture segment without clearing or
+//   freezing history. Open MIDI gates end without a fabricated Note Off. If the
+//   preceding block supplied unverified timing evidence, the affected metrics
+//   leave the batch; confirmed earlier results stay. Standalone capture detects
+//   jumps from block anchors, not exact in-block positions. A fresh quiet lead-in
+//   is needed for new isolated measurements after a jump.
+//   For supported continuity across Repeat, run the optional Repeat sync helper
+//   Main action explicitly on one selected track containing one BloomScope.
+//   Restart it after recompilation. It supports top-level normal-track FX only,
+//   unit playrate and loops longer than one audio block. It does not repair
+//   earlier history, start automatically or change audio-device configuration.
 //
 //   Draws the amplitude envelope of the audio at its point in the FX chain:
 //   capture time across, dBFS up a single axis whose top edge is 0 dB, so the
@@ -151,7 +149,8 @@ desc:BloomScope
 //   [script main=main] bloomscope_loop_companion.lua
 //   [script main=main] bloomscope_track_context.lua
 // @changelog
-//   Show the loaded version at the bottom right and an About tooltip with the GitHub project link and author credit.
+//   Keep confirmed timing results and withdraw ambiguous measurements after an unverified transport jump.
+//   End held MIDI gates at the segment boundary without inventing a Note Off or pairing it across the jump.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 

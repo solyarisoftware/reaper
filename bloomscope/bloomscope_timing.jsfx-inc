@@ -189,6 +189,7 @@ function timing_metric_reference(k, metric) local(flags, value, pending) (
     #timing_reference = "Onset → captured now; final Quiet/end is pending";
   );
   value < 0 && !pending ? (
+    cal_snap_field(k, 13) == 6 ? #timing_reference = "Transport jump: MIDI and audio association could not be verified" :
     metric == 1 ? #timing_reference = "No qualifying First peak in the bounded search" :
     metric == 0 ? #timing_reference = "No usable Onset observed" :
     !(flags & CAL_AUDIO_EXCURSION) && (flags & CAL_SEEN) ?
@@ -206,9 +207,10 @@ function timing_state(k) local(flags, reason, exclusion) (
   #timing_hint = "";
   flags & CAL_BAD ? (
     exclusion = cal_snap_field(k, 13);
-    #timing_state = exclusion == 5 ? "Context missing" :
+    #timing_state = exclusion == 6 ? "Interrupted" : exclusion == 5 ? "Context missing" :
       exclusion == 1 || exclusion == 2 || exclusion == 4 ? "Non-isolated" : "Excluded";
-    #timing_hint = exclusion == 3 ? "MIDI analysis lost events: release keys and reset the batch" :
+    #timing_hint = exclusion == 6 ? "Transport jump: this group's association could not be verified; excluded from the batch" :
+      exclusion == 3 ? "MIDI analysis lost events: release keys and reset the batch" :
       exclusion == 2 || exclusion == 4 ? "Overlapping MIDI gates: use Gesture mode or isolate the notes" :
       "Multiple audio episodes: use Gesture mode for the aggregate";
     exclusion == 1 ? (
@@ -259,6 +261,7 @@ function timing_footer(ready, frame_ready) local(k, flags, n, m) (
       flags = cal_snap_field(k, 10);
       flags & CAL_BASELINE_UNVERIFIED ? strcat(#cal_footer_context, " · Baseline unverified") :
       flags & CAL_BAD ? strcat(#cal_footer_context,
+        cal_snap_field(k, 13) == 6 ? " · Unverified transport boundary" :
         cal_snap_field(k, 13) == 5 ? " · Timing context missing" : " · Response excluded") :
       cal_snap_field(k, 11) == 2 ? strcat(#cal_footer_context, " · Partial response") :
       !(flags & CAL_SEEN) ? strcat(#cal_footer_context, cal_snap_field(k, 11) == 0 ? " · Waiting for Onset" : " · Onset unavailable") :

@@ -137,7 +137,10 @@ at full precision. Odd `n`: `v[floor(n/2)]`; even `n`:
 count. No eligible values means unavailable. Provisional, baseline-unverified,
 non-isolated, context-missing and integrity-failed values do not enter medians.
 A clean interruption can retain finalized onset/rise, not a growing span or
-unconfirmed release. Changing measurement settings/unit starts a new batch.
+unconfirmed release. At an unverified transport jump, a confirmation in the
+preceding callback can become unavailable even if its endpoint has an earlier
+timestamp. The batch loses only results that depended on the unverified evidence.
+Changing measurement settings/unit starts a new batch.
 
 Onset/latest-note waits are bounded to 5 s; post-off observation to 30 s. Storage
 holds 512 trials and bounded event history. Further skipped/lost events are

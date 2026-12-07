@@ -28,18 +28,20 @@ class CalibrationTests(unittest.TestCase):
         self.assertIn("MEM_CAL_VISIBLE = MEM_CAL_RMS + CAL_RMS_CAPACITY * 2", engine)
         self.assertIn("MEM_CAL_MARK_Y=MEM_CAL_NOTE_TRIAL+MIDI_CAPACITY",engine)
         self.assertIn("MEM_CAL_MARK_TIME=MEM_CAL_MARK_Y+CAL_CAPACITY*4",engine)
-        self.assertIn("MEM_CAL_END=MEM_CAL_MARK_TIME+CAL_CAPACITY*4",engine)
+        self.assertIn("MEM_CAL_CHECKPOINT=MEM_CAL_MARK_TIME+CAL_CAPACITY*4", engine)
+        self.assertIn("MEM_CAL_END=MEM_CAL_CHECKPOINT+CAL_FIELDS", engine)
         self.assertIn("landmark_init(MEM_CAL_END)", self.main)
         self.assertIn("MEM_CAPTURE_BASE = MEM_GUI_END", self.main)
-        # Derive disjoint spans from the actual declarations, not old literals.
+        # The audio-thread checkpoint is a single record, disjoint from all
+        # GUI marker scratch and the following landmark/audio allocation.
         spans = []
         end = 0
         for size in (512 * 40, 512 * 40, 4096 * 4, 2048, 512 * 4,
-                     16, 32768 * 2, 512, 4096):
+                     16, 32768 * 2, 512, 4096, 512 * 4, 512 * 4, 40):
             spans.append((end, end + size))
             end += size
         self.assertTrue(all(a[1] == b[0] for a, b in zip(spans, spans[1:])))
-        self.assertEqual(end, 131600)
+        self.assertEqual(end, 135736)
 
     def test_sample_rate_dependent_rms_has_fixed_capacity(self):
         self.assertIn("min(CAL_RMS_CAPACITY, max(1, ceil(CAL_CREST_RMS_MS * srate / 1000)))", self.engine)

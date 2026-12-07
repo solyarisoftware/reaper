@@ -6,9 +6,10 @@ open design and implementation work belongs in repository Issues and Discussions
 ## Scope
 
 The Main action supplies loop context to one BloomScope instance. It is optional
-for linear playback, but required for reliable measurement continuity across Repeat.
-Without it, an intra-block wrapped note-on can be assigned to the previous capture
-segment, a trial can be interrupted, or a quiet lead-in can be discarded.
+for safe standalone acquisition and enables continuity across supported Repeat wraps.
+Without verified context, a jump detected at a host block anchor breaks the segment.
+BloomScope keeps confirmed earlier results and withdraws metrics that depend on
+unverified evidence from the preceding callback; it does not guess the wrap sample.
 The action does not supply a tempo map, implement Bars windows, repair history or
 transport MIDI between paired analyzers. Normal audio/MIDI passthrough is independent
 of companion state. See the package README for installation and operation.
@@ -51,7 +52,8 @@ avoid a second discontinuity. A split exactly at block end occurs before the nex
 Calibration consumes the same monotonic capture clock and MIDI references. Anchor
 reconciliation prevents a correct Repeat from becoming a second time discontinuity
 that interrupts a trial or zeroes its quiet lead-in. No negative-jump heuristic is
-used to identify Repeat; a manual seek still interrupts the response.
+used to identify Repeat; a detected manual seek still interrupts the response and
+cannot pair a new-segment Note Off with an old open gate.
 
 If a running discontinuity loses the baseline before a new on, exclusion code 5
 means **Context missing**, not a proven noisy baseline (code 1). Audio metrics and
@@ -89,7 +91,7 @@ python3 tests/bloomscope/build_calibration_wrap_host_probe.py <external-output.j
 It embeds actual MIDI/capture/calibration/loop functions with explicit host-variable
 substitutions. Its own `BloomScope_Calibration_Wrap_Probe_v1` namespace isolates its
 context slot from working helpers. On a muted, master-disconnected disposable track,
-completion magic **983251** and cells 1/2 report 54 checks/failures. Ten scenes cover
+completion magic **983251** and cells 1/2 report 64 checks/failures. Ten scenes cover
 linear playback, both wrapped-on delivery orders, valid/stale context, forward and
 backward seeks, real post-gap noise and a freshly recovered baseline. The separate
 UI fixture checks full/compact Context missing labels, footer and recovery guidance.
