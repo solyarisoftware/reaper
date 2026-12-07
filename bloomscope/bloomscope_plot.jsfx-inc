@@ -1036,18 +1036,22 @@ function status_field(id, text, x, right, accent) local(w, h) (
   x;
 );
 
-function draw_status() local(x,right,w,h,held,before,median_w) (
+function draw_status() local(x,right,w,h,held,before,median_w,version_w,version_x) (
   g_status_hover = 0;
   gfx_setfont(1, "Arial", STATUS_FONT, 0);
-  x = 12; right = gfx_w - 12;
+  gfx_measurestr(BLOOMSCOPE_VERSION, version_w, h);
+  version_x = max(0, gfx_w - 12 - version_w);
+  gfx_r = 0.64; gfx_g = 0.64; gfx_b = 0.64; gfx_a = 1;
+  gfx_x = version_x; gfx_y = g_status_y; gfx_drawstr(BLOOMSCOPE_VERSION);
+  status_hover_span(10, BLOOMSCOPE_VERSION, version_x);
+  x = 12; right = version_x - 14;
   strcpy(#ev_state, #cal_footer_context);
   cap_ready == 0 ? #ev_state = "Capture unavailable";
   gfx_measurestr(#ev_state,w,h);
   gfx_measurestr(#cal_footer_medians_compact,median_w,h);
   w>right-x || (strlen(#cal_footer_medians_compact) && w+median_w+14>right-x) ?
     strcpy(#ev_state,#cal_footer_compact);
-  // The supported 360 px width fits every diagnostic whole at 16 px.
-  // Below that, keep an explicit resize hint rather than clip a diagnosis.
+  // Keep the resize hint if the diagnostic does not fit beside the version.
   gfx_measurestr(#ev_state, w, h);
   w > right - x ? #ev_state = "Enlarge for capture context";
   x = status_field(5, #ev_state, x, right, 0);

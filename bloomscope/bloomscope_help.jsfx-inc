@@ -134,7 +134,15 @@ function help_note_content(k) (
 
 function help_status_content(hit) (
   strcpy(#help_current, #status_hover_current);
-  hit == 9 && g_cal_selected>=0 ? (
+  hit == 10 ? (
+    // About has static lines, not a reading limited by the live-text reserve.
+    sprintf(#help_title, "BloomScope\n%s | ALPHA", BLOOMSCOPE_VERSION);
+    #help_current = "";
+    #help_samples = "";
+    #help_compact = "https://github.com/solyarisoftware/reaper/tree/master/bloomscope\nby Giorgio Robino";
+    #help_body = "See how your instrument's sound unfolds in relation to MIDI notes.\n";
+    strcat(#help_body, #help_compact);
+  ) : hit == 9 && g_cal_selected>=0 ? (
     timing_hover_content(g_cal_selected,-1);
   ) : hit == 1 ? (
     #help_title = "Peak now (dBFS)";
@@ -199,10 +207,14 @@ function draw_context_help(ready) local(hit, now, ax, ay, ab, k) (
   #help_identity = "";
   #help_compact = "";
   #help_samples = "MIDI channel 16 | unmatched note-off\nMIDI channel 16 | velocity 127\nAcquiring while transport plays";
-  ready && !g_cal_details && !g_cal_modal_block && cbm_open() == 0 && (mouse_cap & 3) == 0 &&
+  (ready || g_status_hover == 10) && !g_cal_details && !g_cal_modal_block && cbm_open() == 0 && (mouse_cap & 3) == 0 &&
   mouse_x >= 0 && mouse_x < gfx_w && mouse_y >= 0 && mouse_y < gfx_h ? (
     hit = cbm_hit_test(mouse_x, mouse_y);
-    hit > 0 ? (
+    g_status_hover == 10 ? (
+      #help_identity = "status:10";
+      help_status_content(10);
+      ax = mouse_x; ay = g_status_y; ab = g_status_hover_bottom;
+    ) : hit > 0 ? (
       sprintf(#help_identity, "control:%d", hit);
       help_control_content(hit);
       ax = mouse_x; ay = CTRL_BAR_TOP; ab = CTRL_BAR_TOP + CTRL_BAR_HEIGHT;

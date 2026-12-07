@@ -1,7 +1,7 @@
 desc:BloomScope
 // @description BloomScope
 // @author Giorgio Robino
-// @version 0.1.12
+// @version 0.1.13
 // @about
 //   See how your instrument's sound unfolds in relation to MIDI notes.
 //
@@ -151,9 +151,7 @@ desc:BloomScope
 //   [script main=main] bloomscope_loop_companion.lua
 //   [script main=main] bloomscope_track_context.lua
 // @changelog
-//   Use white corner-linked landmark badges and compact pitch/velocity labels.
-//   Align 12 px timing bars and guides; show white Body and gray Release.
-//   Refresh the product page with six real-project examples.
+//   Show the loaded version at the bottom right and an About tooltip with the GitHub project link and author credit.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 

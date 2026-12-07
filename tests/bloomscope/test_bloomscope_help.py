@@ -42,7 +42,14 @@ class HelpTests(unittest.TestCase):
         self.assertIn("No start time, velocity or note duration is invented", self.help)
 
     def test_dwell_suppression_and_snapshot_only_note_data(self):
-        self.assertIn("ready && !g_cal_details && !g_cal_modal_block && cbm_open() == 0 && (mouse_cap & 3) == 0", self.help)
+        self.assertIn("(ready || g_status_hover == 10) && !g_cal_details && !g_cal_modal_block && cbm_open() == 0 && (mouse_cap & 3) == 0", self.help)
+        self.assertIn("status_hover_span(10, BLOOMSCOPE_VERSION, version_x)", self.plot)
+        about = self.help.split("hit == 10 ? (", 1)[1].split(") : hit == 9", 1)[0]
+        self.assertIn(r'sprintf(#help_title, "BloomScope\n%s | ALPHA", BLOOMSCOPE_VERSION)', about)
+        self.assertIn(r'#help_compact = "https://github.com/solyarisoftware/reaper/tree/master/bloomscope\nby Giorgio Robino";', about)
+        self.assertIn('strcat(#help_body, #help_compact);', about)
+        self.assertIn('#help_current = "";', about)
+        self.assertIn('#help_samples = "";', about)
         self.assertIn("now - help_since >= 0.45", self.help)
         self.assertIn("abs(mouse_x - help_last_x) > 4", self.help)
         self.assertIn("strcmp(#help_previous, #help_identity)", self.help)

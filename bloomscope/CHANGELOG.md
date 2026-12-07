@@ -1,5 +1,9 @@
 # BloomScope changelog
 
+## 0.1.13 — 2026-12-07
+
+- Show the loaded version at the bottom right and an About tooltip with the GitHub project link and author credit. (https://github.com/solyarisoftware/reaper/issues/39)
+
 ## 0.1.12 — 2026-12-02
 
 - Use white corner-linked landmark badges and compact pitch/velocity labels.
