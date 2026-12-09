@@ -325,18 +325,17 @@ Closing the settings popup preserves selection.
 
 The current acquisition controls behave as follows:
 
-| Action in 0.1.12 | Result |
+| Action | Result |
 |---|---|
 | **Freeze ON** | Holds history and stops acquisition; audio/MIDI passthrough continues. An active measurement is interrupted. |
-| **Freeze OFF** | Resumes during Play without an automatic Clear; the unobserved interval is a segment boundary. |
-| **Clear** | Clears audio/MIDI graph history and selection, including while frozen; does not change Freeze or reset the calibration batch. Use Reset calibration for a new batch. |
-| **Stop** | Stops acquisition and retains the graph. It does not toggle manual Freeze. |
-| **Play after Stop** | Resets or retains graph history according to the host Param setting Reset on play start, ON by default. Acquisition still requires Freeze OFF. |
+| **Freeze OFF** | Discards the held acquisition and batch. Starts fresh immediately during Play, or waits with an empty panel while stopped. |
+| **Clear** | Discards audio/MIDI history, gestures, selection and batch statistics without changing settings, Freeze or transport. |
+| **Stop** | Retains the graph and completed batch results. Interrupts active observations without inferring a note-off or Quiet. Does not toggle manual Freeze. |
+| **Play after Stop** | With Freeze off, appends a new segment on the same acquisition timeline. The graph breaks at the boundary; no samples or measurements bridge the gap. |
 
-[#41] requests a different, coherent lifecycle: Freeze OFF starts fresh, Clear resets
-the complete acquisition/batch, and Stop → Play preserves history. [#44]'s review
-navigation builds on that future contract. Neither change is implemented by this
-README revision.
+Older projects and presets retain the hidden `Reset on play start` parameter in its
+original slot. Both saved values now use the same Stop → Play preservation policy;
+the legacy value no longer controls capture.
 
 Plots, batches and selection are **transient**, not a persistent measurement archive.
 Freeze saves a setting, not graph history in the project. Recompilation discards
@@ -473,11 +472,11 @@ The optional `bloomscope_track_context.lua` supplies only a track name, not patc
 articulation metadata. Neither action changes audio-device settings. Helper scope:
 [docs/loop-companion.md](docs/loop-companion.md).
 
-This README describes **0.1.12**, not the target state of every open CR. In addition
-to the separately noted layout/lifecycle requests, CC overlays ([#43]), retained-history
-navigation ([#44]), Bars windows ([#45]) and an always-visible loaded-version indicator
-([#39]) are requests, not released features. The issue tracker holds their scope and
-acceptance criteria; this page is not a second roadmap.
+This README describes the current source, not the target state of every open CR.
+The lifecycle changes ([#41]) are in 0.1.15 (unreleased). CC overlays ([#43]),
+retained-history navigation ([#44]) and Bars windows ([#45]) are requests, not
+released features. The issue tracker holds their scope and acceptance criteria;
+this page is not a second roadmap.
 
 Windows 11 / REAPER 7.86 is the tested host; complete rate/buffer, dense/long-history,
 multi-instance, SysEx/nonzero-bus and CPU acceptance remain incomplete. See the

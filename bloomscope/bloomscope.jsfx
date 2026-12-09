@@ -1,7 +1,7 @@
 desc:BloomScope
 // @description BloomScope
 // @author Giorgio Robino
-// @version 0.1.14
+// @version 0.1.15
 // @about
 //   See how your instrument's sound unfolds in relation to MIDI notes.
 //
@@ -66,9 +66,10 @@ desc:BloomScope
 //   are extracted per hop of 32 samples, independent of the audio buffer, so
 //   detector arithmetic does not depend on block partitioning. Peak is the filled
 //   area, RMS the line on top; the trace breaks where the transport jumped,
-//   because a locate is not a level. Freeze holds the instant while the audio
-//   keeps passing; the status line says what is being shown and that the
-//   reading is taken before the track fader.
+//   because a locate is not a level. Stop preserves history and completed batch
+//   results; Play appends a segment without connecting across the gap. Freeze
+//   holds history while audio and MIDI keep passing. Turning Freeze off or using
+//   Clear discards the acquisition and batch without changing transport or settings.
 //
 //   Optional bus-0 MIDI notes appear below all three audio views, with shared
 //   note-on/off guides, compact pitch labels such as E4, and channel/velocity tooltips.
@@ -149,8 +150,8 @@ desc:BloomScope
 //   [script main=main] bloomscope_loop_companion.lua
 //   [script main=main] bloomscope_track_context.lua
 // @changelog
-//   Keep confirmed timing results and withdraw ambiguous measurements after an unverified transport jump.
-//   End held MIDI gates at the segment boundary without inventing a Note Off or pairing it across the jump.
+//   Start a fresh acquisition after Freeze and clear batch statistics with Clear.
+//   Preserve history across Stop and Play, with a new segment on resume.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 
@@ -170,6 +171,7 @@ slider4:2<0,2,1{Peak,RMS,Peak + RMS}>-Detector
 slider5:1<0,3,1{hop,30 ms,100 ms,300 ms}>-RMS smoothing
 slider6:0<0,2,1{Stereo,Stereo Overlay,Stereo Split}>-View
 slider7:1<0,1,1>-Reset on play start
+// Legacy project/preset slot: retained as-is, but never consulted by capture.
 slider8:0<0,1,1>-Clear history
 // Appended parameter: older presets retain the original Full grid by default.
 slider9:0<0,2,1{Full,Levels,Off}>-Audio grid
@@ -493,15 +495,30 @@ function ctl_draw_menu_items() local(r, i, y) (
 );
 
 @block
-// Capture state has one writer: consume Clear on the audio thread, not @gfx.
-slider8 == 1 ? (
-  slider8 = 0;
-  sliderchange(slider8);
+// An acquisition reset spans three publishers. The GUI rejects any frame
+// copied during or across this transaction, including calibration-only UI.
+function acquisition_clear() (
+  atomic_add(acquisition_reset_revision, 1);
   capture_reset();
+  cap_prev_state = -1; // No old host position to compare against after Clear.
+  atomic_add(cal_revision, 1);
+  cal_reset_data();
+  cal_prev_running = 0;
+  atomic_add(cal_revision, 1);
   loop_overflows = 0;
+  atomic_add(acquisition_reset_revision, 1);
+  0;
+);
+
+// Use one Freeze reading for both the transition and this block's capture.
+block_freeze = slider1;
+block_clear = slider8 == 1;
+block_clear || (cap_prev_freeze && !block_freeze) ? (
+  block_clear ? (slider8 = 0; sliderchange(slider8););
+  acquisition_clear();
 );
 // One call per block: the time anchor, the gap test and the transport rules.
-capture_block();
+capture_block(block_freeze);
 cal_block();
 loop_block();
 // The receive loop must run to exhaustion even when stopped, frozen or full.
@@ -558,6 +575,7 @@ ctl_push_texts();
 // ========== FRAME ==========
 // Snapshot publication boundary. Selection is reader-only: EVERY frame copies
 // fresh audio/MIDI/calibration. Manual Freeze controls acquisition, not selection.
+frame_reset = atomic_get(acquisition_reset_revision);
 frame_epoch = atomic_get(cap_lifecycle_epoch);
 frame_generation = atomic_get(cap_history_generation);
 frame_rate = cap_rate;
@@ -567,6 +585,9 @@ frame_ok ? frame_ok = snapshot_midi();
 cal_frame_ok = snapshot_calibration();
 atomic_get(cap_lifecycle_epoch) != frame_epoch || frame_rate != srate ? frame_ok = 0;
 cal_rate != srate ? cal_frame_ok = 0;
+(frame_reset % 2) != 0 || frame_reset != atomic_get(acquisition_reset_revision) ? (
+  frame_ok = 0; cal_frame_ok = 0;
+);
 g_snapshot_valid = frame_ok && cal_frame_ok;
 g_snapshot_generation = frame_generation; g_snapshot_rate = frame_rate;
 selection_guard();

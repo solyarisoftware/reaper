@@ -105,11 +105,11 @@ function help_control_content(hit) (
     slider9 == 0 ? #help_current = "Full" : slider9 == 1 ? #help_current = "Levels" : #help_current = "Off";
   ) : hit == 7 ? (
     #help_title = "Freeze";
-    #help_body = "Hold the captured audio and MIDI history while audio and MIDI keep passing. Clear still clears a frozen history.";
+    #help_body = "Hold history for inspection while audio and MIDI keep passing. Turning Freeze off discards the held history and batch, then starts fresh during Play or waits while stopped.";
     slider1 ? #help_current = "Frozen" : #help_current = "Acquiring while transport plays";
   ) : (
     #help_title = "Clear history";
-    #help_body = "Discard the captured audio and MIDI history without changing the display parameters. This also clears a frozen window.";
+    #help_body = "Discard audio/MIDI history, gestures, selection and batch statistics. Settings, Freeze and transport are unchanged.";
     #help_current = "Capture reset";
   );
   0;

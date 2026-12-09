@@ -526,15 +526,17 @@ class CaptureLifecycleModel:
         self.partial.clear()
         self.break_next = True
 
-    def block(self, position, length, state=1, freeze=False, reset=True, rate=None, sample=1):
-        if rate is not None and rate != self.rate:
-            self.rate = rate
+    def block(self, position, length, state=1, freeze=False, clear=False, rate=None, sample=1):
+        rate_change = rate is not None and rate != self.rate
+        if clear or (self.previous_freeze and not freeze) or rate_change:
+            if rate_change:
+                self.rate = rate
+                self.previous_freeze = freeze
             self.points.clear()
             self.drop()
             self.stream_base = None
             self.stream_n = 0
             self.previous_state = -1
-            self.previous_freeze = freeze
         if state == 1 and self.rate > 0:
             if self.previous_state == 1:
                 expected = self.previous_position + self.previous_length / self.rate
@@ -542,10 +544,6 @@ class CaptureLifecycleModel:
                 if abs(position - expected) > tolerance:
                     self.drop()
             else:
-                if reset and not freeze:
-                    self.points.clear()
-                    self.stream_base = None
-                    self.stream_n = 0
                 self.drop()
         else:
             self.drop()
@@ -592,7 +590,7 @@ def test_capture_clock_is_monotonic_across_a_repeat_wrap():
     for _ in range(3):
         position = 0.0
         while position < loop_len - 1e-9:
-            c.block(position, 32, reset=False)
+            c.block(position, 32)
             position += 32 / c.rate
     times = [point[0] for point in c.points]
     assert times == sorted(times), "capture stamps must never go backwards"
@@ -602,20 +600,37 @@ def test_capture_clock_is_monotonic_across_a_repeat_wrap():
 
 def test_lifecycle_freeze_stop_restart_and_reset_policy():
     c = CaptureLifecycleModel()
-    c.block(0, 40, reset=False)
-    c.block(40 / c.rate, 32, freeze=True, reset=False)
+    c.block(0, 40)
+    c.block(40 / c.rate, 32, freeze=True)
     frozen = list(c.points)
     c.block(0, 32, state=0, freeze=True)
-    c.block(5, 32, freeze=True, reset=True)
+    c.block(5, 32, freeze=True)
     assert c.points == frozen
-    c.block(5 + 32 / c.rate, 32, freeze=False, reset=False, sample=2)
-    assert c.points[-1][1] == (2,) * HOP and c.points[-1][2]
+    c.block(5 + 32 / c.rate, 32, sample=2)
+    assert len(c.points) == 1 and c.points[0][1:] == ((2,) * HOP, True)
+    c.block(5 + 64 / c.rate, 32, sample=2)
+    retained = c.points.copy()
     c.block(0, 32, state=0)
-    c.block(7, 32, reset=False)
-    assert len(c.points) == len(frozen) + 2 and c.points[-1][2]
+    c.block(7, 32)
+    assert c.points[:-1] == retained and c.points[-1][2]
+    assert c.points[-1][0] > retained[-1][0]
+
+
+def test_lifecycle_clear_and_thaw_while_not_acquiring():
+    c = CaptureLifecycleModel()
+    c.block(0, 40)
+    c.block(0, 32, state=0, freeze=True)
+    assert c.points
     c.block(0, 32, state=0)
-    c.block(9, 32, reset=True)
+    assert not c.points and not c.partial
+    c.block(9, 32)
     assert len(c.points) == 1 and c.points[0][2]
+    c.block(9, 32, clear=True)
+    assert len(c.points) == 1 and c.points[0][2]
+    c.block(9, 32, freeze=True, clear=True)
+    assert not c.points
+    c.block(9, 32, clear=True, state=0)
+    assert not c.points
 
 
 def test_capture_memory_map_rebuild_keeps_ui_fixed_and_checks_capacity():
@@ -649,7 +664,17 @@ def test_capture_source_uses_host_lifecycle_and_fixed_ui_map():
     assert "cap_capacity > stride ? cap_capacity = stride;" in capture
     assert "CAP_MIN_HOLD * srate / CAP_HOP" in capture
     assert "cap_ready && play_state == 1" in capture
-    assert "slider7 && !cap_freeze" in capture
+    assert "slider7" not in capture
+    assert 'slider7:1<0,1,1>-Reset on play start' in main
+    clear = main.split('function acquisition_clear()', 1)[1].split('@sample', 1)[0]
+    assert clear.count('acquisition_clear();') == 1
+    assert 'block_clear || (cap_prev_freeze && !block_freeze)' in clear
+    assert 'block_freeze = slider1;' in clear and 'capture_block(block_freeze);' in clear
+    assert 'cap_freeze = freeze;' in capture
+    first, last = (i for i in range(len(clear))
+                   if clear.startswith('atomic_add(acquisition_reset_revision, 1)', i))
+    assert first < clear.index('capture_reset();') < clear.index('cal_reset_data();') < last
+    assert 'frame_reset != atomic_get(acquisition_reset_revision)' in main
 
 
 def test_one_monotonic_capture_clock_stamps_audio_midi_and_calibration():

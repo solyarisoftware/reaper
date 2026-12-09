@@ -1,5 +1,30 @@
 # BloomScope tests
 
+## Acquisition lifecycle ([#41](https://github.com/solyarisoftware/reaper/issues/41))
+
+The 0.1.15 lifecycle checks use a disposable project copy and an instrumented
+copy of the plugin. Trace the audio/MIDI/trial counts, acquisition and calibration
+reset epochs, segment ID, break flags and accepted GUI snapshot. Use a project with
+MIDI and audio, unit playrate, Repeat off and no companion. Run Play → Stop → Play
+with both legacy `Reset on play start` values, then toggle Freeze during Play and
+through a stopped interval. Issue Clear separately during Play, Stop and Freeze.
+
+Observed on REAPER 7.86 x64 / Windows 11, WASAPI, 48 kHz / 256 samples:
+
+- Both legacy values preserved the acquisition and calibration epochs. On resume,
+  history grew on the same clock, the segment ID advanced and the first new hop
+  carried a break. Stop interrupted an active trial without confirming Quiet.
+- Stop/Play through manual Freeze retained the held snapshot without appending.
+  Thaw during Play reset the acquisition once and subsequent blocks appended;
+  thaw while stopped left an empty snapshot until playback.
+- Clear reset both epochs once in each transport/Freeze state. Accepted GUI
+  snapshots showed the reset MIDI/gesture history and empty batch counts. Clear
+  while frozen left Freeze on.
+
+This run does not bracket pending Quiet at the Stop callback, exercise hover/click
+in the host, or verify passthrough with a signal comparison. Existing source/model
+checks still cover selection, Repeat/seek, passthrough and detector contracts.
+
 ## Standalone transport boundaries ([#46](https://github.com/solyarisoftware/reaper/issues/46))
 
 Generate `build_transport_boundary_host_probe.py <external-output.jsfx>` and open

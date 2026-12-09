@@ -1,5 +1,10 @@
 # BloomScope changelog
 
+## 0.1.15 — Unreleased
+
+- Start a fresh acquisition after Freeze and clear batch statistics with Clear. (https://github.com/solyarisoftware/reaper/issues/41)
+- Preserve history across Stop and Play, with a new segment on resume. (https://github.com/solyarisoftware/reaper/issues/41)
+
 ## 0.1.14 — 2026-12-07
 
 - Keep confirmed timing results and withdraw ambiguous measurements after an unverified transport jump. (https://github.com/solyarisoftware/reaper/issues/46)

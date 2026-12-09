@@ -50,7 +50,7 @@ function context(stale) local(b) (
 );
 function begin(pp,stale) (
   test_play_position=pp;test_beat_position=pp*1.2;
-  context(stale);capture_block();cal_block();loop_block();
+  context(stale);capture_block(slider1);cal_block();loop_block();
   atomic_add(midi_revision,1);midi_block();loop_limit_segment();
   0;
 );

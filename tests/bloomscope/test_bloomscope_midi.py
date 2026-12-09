@@ -1149,7 +1149,7 @@ class BloomScopeJointTests(unittest.TestCase):
         self.assertIn("midi_writing ? loop_receive(", block)
         self.assertIn("midi_publish_audio_hop(cap_written);", capture)
         self.assertIn("cap_now_segment = midi_segment_id;", capture)
-        self.assertNotIn("cap_now_segment =", capture.split("function capture_block()", 1)[1])
+        self.assertNotIn("cap_now_segment =", capture.split("function capture_block(freeze)", 1)[1])
         self.assertIn("segment = cap_now_segment;", plot)
         self.assertIn("snap_audio_segment = segment;", plot)
         self.assertIn("snap_written = written;", plot)

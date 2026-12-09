@@ -113,7 +113,7 @@ class IdentityTests(unittest.TestCase):
         normalized = ' '.join(readme.split())
         for phrase in ('### 1. Control panel', '| **DETECT** |',
                        'Independent strip visibility is not yet a released option',
-                       'without an automatic Clear', 'does not change Freeze or reset the calibration batch',
+                       'Discards the held acquisition and batch', 'same Stop → Play preservation policy',
                        'not the target state of every open CR', 'not released features'):
             self.assertIn(phrase, normalized)
         for number in (38, 40, 41, 42, 43, 44, 45):

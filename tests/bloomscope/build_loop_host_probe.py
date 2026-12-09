@@ -49,7 +49,7 @@ function setup(rate, start, end, token) (
 function begin(t, n) (
   test_play_position = t; test_beat_position = t * 1.2; test_samplesblock = n;
   context(1);
-  capture_block(); loop_block();
+  capture_block(slider1); loop_block();
   atomic_add(midi_revision, 1); midi_block(); loop_limit_segment();
 );
 function samples(n) (
@@ -149,7 +149,7 @@ begin(0.98, 384); samples(384);
 context(1); b = (slider11 % LOOP_SLOTS) * LOOP_STRIDE;
 gmem[b + 2] = loop_nonce + 1;
 test_play_position = 0.988; test_samplesblock = 768;
-capture_block(); loop_block();
+capture_block(slider1); loop_block();
 check(loop_status == 2 && loop_split == -1);
 context(1); gmem[b] = 3;
 loop_block(); check(loop_status == 2 && loop_split == -1);

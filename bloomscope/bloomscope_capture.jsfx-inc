@@ -8,8 +8,7 @@
 // the plot, and every acquisition variable. capture_init() assigns the ranges
 // in one place; nothing outside this file may hard-code a slot.
 //
-// READS: play_position, play_state, samplesblock, srate, slider1 (freeze),
-// slider7 (reset on play start).
+// READS: play_position, play_state, samplesblock, srate, slider1 (freeze).
 // WRITES: its own mem[] ranges and the cap_* globals; the audio is untouched.
 //
 // FOUR SERIES, NOT TWO: L and R are always measured
@@ -269,12 +268,12 @@ function capture_init() local(stride) (
  * the next point starts a new segment, and the plot breaks the line there.
  * Nothing is acquired unless the transport is playing (play_state == 1).
  */
-function capture_block() local(expected, tol) (
+function capture_block(freeze) local(expected, tol) (
   cap_boundary = 0;
   cap_position_jump = 0;
   srate != cap_rate ? capture_init();
   cap_play_t = play_position;
-  cap_freeze = slider1;
+  cap_freeze = freeze;
   cap_beat_t = play_position;
   cap_beat_b = beat_position;
 
@@ -289,8 +288,7 @@ function capture_block() local(expected, tol) (
         capture_drop_hop();
       );
     ) : (
-      // Transport started: a stale stop order, a locate, a fresh play.
-      slider7 && !cap_freeze ? ( capture_reset(); );
+      // Start a new observed segment without discarding captured history.
       capture_drop_hop();
     );
   ) : (
