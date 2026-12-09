@@ -195,8 +195,9 @@ function probe_boundary_segment(stage) local(start, i, sample, amp, end) (
   end = stage == 0 ? 14400 : 21600;
   start = 0;
   while (start < end) (
-    cap_stream_t = start / probe_rate; cap_play_t = cap_stream_t;
-    cap_boundary = start == 0; cap_n = floor(start / CAP_HOP);
+    cap_play_t = start / probe_rate;
+    cap_stream_t = (start + (stage ? 14400 : 0)) / probe_rate;
+    cap_boundary = start == 0; cap_n = floor(cap_stream_t * probe_rate / CAP_HOP);
     cal_block();
     stage == 0 ? probe_event(0.1, start, 144, 60) : (
       probe_event(0, start, 144, 62); probe_event(0.25, start, 128, 62);

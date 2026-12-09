@@ -161,9 +161,17 @@ Velocity gate mode uses horizontal 0..127 plateaus instead of those boundary hea
 When velocity is shown, 0 and 127 have labels without outward ticks; intermediate
 values retain their ticks.
 
-AUDIO/MIDI bars share a compact 12 px height. Pitch labels, velocity values and
-in-bar durations use Arial 12. Narrow bars omit labels rather than stretching time
-or shrinking the text. These are display dimensions, not timing resolution.
+Gesture timing uses a single 12 px lane with distinct MIDI on/off ticks. Pitch
+labels, velocity values and phase durations use Arial 12. A narrow Latency label
+may move into Body if both labels fit; otherwise narrow phases omit text rather
+than stretch time or shrink the font. MIDI Duration and Audio Span remain in
+tooltips. These are display dimensions, not timing resolution.
+
+Observed post-off time is distinct from eligible Release. When Quiet is confirmed
+in mixed audio, the received off and confirmed Quiet bound a combined-audio
+observation. With no Quiet, the live frontier or recorded interruption boundary
+bounds a provisional or interrupted observation. Neither substitute is a Quiet
+endpoint, and these observations do not change batch eligibility.
 
 Audio points have **O** (Onset), **F** (First peak), **P** (Max peak) and **Q** (Quiet)
 black badges with white letters/borders. A thin white leader joins the actual point

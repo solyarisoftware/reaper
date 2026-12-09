@@ -32,7 +32,7 @@ function velocity_stem(t, value, off, target) local(x, p, y, bottom) (
   0;
 );
 
-// Preview duplicates the strip's note glyph at velocity height, not at pitch.
+// Both velocity views reuse the strip's exact note glyph at velocity height.
 // Keep the plateau exact; inset only heads at panel boundaries.
 function velocity_strip_note(k,panel) local(on,end,off,value,x1,x2,y,top,bottom,head,base) (
   on = note_field(k, 0);
@@ -118,19 +118,17 @@ function draw_velocity_gates() local(pass, k, p, v, on, end, off, value, x1, x2,
       );
       pass += 1;
     );
-    // Heads draw above all stems; text remains solely in the lower strip.
-    slider12 == 2 ? (
-      p = 0;
-      loop(g_panels,
-        k = 0;
-        loop(snap_midi_n,
-          mem[MEM_MIDI_VISIBLE + k] && note_field(k, 7) ? velocity_strip_note(k, p);
-          k += 1;
-        );
-        p += 1;
+    // Paint heads after both stem passes, at the same size as the pitch strip.
+    p = 0;
+    loop(g_panels,
+      k = 0;
+      loop(snap_midi_n,
+        mem[MEM_MIDI_VISIBLE + k] && note_field(k, 7) ? velocity_strip_note(k, p);
+        k += 1;
       );
-      gfx_setfont(1, "Arial", FONT_SIZE);
+      p += 1;
     );
+    gfx_setfont(1, "Arial", FONT_SIZE);
   );
   0;
 );

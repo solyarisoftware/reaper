@@ -107,11 +107,12 @@ class SelectionTests(unittest.TestCase):
         self.assertIn("loop(g_cal_count", row)
         self.assertIn("mem[MEM_CAL_VISIBLE+k] ? (timing_group(k,paint)", row)
         self.assertNotIn("k=g_cal_selected", row)
-        self.assertIn('timing_text("AUDIO"', row)
-        self.assertIn('timing_text("MIDI"', row)
-        self.assertIn("TIMING_STRIP_HEIGHT = 36", self.layout)
+        self.assertIn('timing_text("Gesture"', row)
+        self.assertIn('timing_text("Timing"', row)
+        self.assertIn("TIMING_STRIP_HEIGHT = 30", self.layout)
+        self.assertIn("TIMING_HEADING_FONT = 13", self.layout)
         self.assertIn("TIMING_BAR_HEIGHT = 12", self.layout)
-        self.assertIn("TIMING_LANE_GAP = 5", self.layout)
+        self.assertNotIn("TIMING_LANE_GAP", self.layout)
 
     def test_black_strip_and_aggregate_endpoint_guides(self):
         draw = body(self.timing, "draw_timing_row")
@@ -135,9 +136,11 @@ class SelectionTests(unittest.TestCase):
         lane = body(self.timing, "timing_segment")
         self.assertIn("ev_x_of_time(start", lane)
         self.assertIn("ev_x_of_time(finish", lane)
-        self.assertIn("gfx_rect(x1,y,max(0,x2-x1),TIMING_BAR_HEIGHT)", lane)
+        self.assertIn("paint && x2>x1", lane)
+        self.assertIn("gfx_rect(x1,y,x2-x1,TIMING_BAR_HEIGHT)", lane)
         self.assertNotIn("max(1", lane)
-        self.assertIn("!closed || b>right", lane)
+        tick = body(self.timing, "timing_midi_tick")
+        self.assertIn("visible=cal_response_time_visible(k,t)", tick)
 
     def test_numeric_labels_fit_whole_inside_correct_phase(self):
         label = body(self.timing, "timing_label")
@@ -148,37 +151,41 @@ class SelectionTests(unittest.TestCase):
         self.assertNotIn("timing_text(", label)
         self.assertNotIn("…", label)
         group = body(self.timing, "timing_group")
-        self.assertIn("fitl&&fits&&fitr", group)
-        self.assertIn("timing_label(#timing_audio_caption,s1,s2,ay,1)", group)
-        self.assertIn("timing_label(#timing_gate_caption,m1,m2,my,1)", group)
-        self.assertNotIn("timing_caption_layout", self.timing)
+        labels = body(self.timing, "timing_body_labels")
+        self.assertIn("!fit_l", labels)
+        self.assertIn("timing_label(#timing_l_label,b1,split,y,2)", labels)
+        self.assertIn("timing_label(#timing_b_label,body_left,b2,y,paint && g_timing_body_state==TIMING_STATE_INTERRUPTED ? 2 : paint)", labels)
+        self.assertIn('sprintf(#timing_b_label,"B%s"', group)
+        self.assertIn("timing_midi_tick(k,on,y,0,paint)", group)
+        self.assertIn("g_timing_gate_closed ? timing_midi_tick(k,off,y,1,paint)", group)
+        for name in ("g_timing_span", "g_timing_gate_caption", "#timing_audio_caption"):
+            self.assertNotIn(name, group)
 
     def test_integer_ms_rounding_is_display_only(self):
         fmt = body(self.timing, "timing_phase_value")
         self.assertIn("floor(value+0.5)", fmt)
         self.assertIn('value<0 ? #timing_value="—"', fmt)
-        self.assertIn('running ? "*"', fmt)
+        self.assertIn('TIMING_STATE_PROVISIONAL ? "*"', fmt)
+        self.assertIn('TIMING_STATE_INTERRUPTED ? "!"', fmt)
         self.assertIn("floor(value + 0.5)", body(self.timing, "timing_format_value"))
         engine = (SRC / "bloomscope_calibration.jsfx-inc").read_text()
         self.assertNotIn("floor(", body(engine, "cal_metric"))
         self.assertEqual(math.floor(24.499 + .5), 24)
         self.assertEqual(math.floor(24.5 + .5), 25)
 
-    def test_span_is_total_audio_not_green_or_midi_duration(self):
+    def test_span_and_midi_duration_are_independent_tooltip_values(self):
         interval = body(self.timing, "timing_audio_intervals")
-        self.assertIn("cal_metric(k,2)", interval)
-        self.assertIn("g_timing_span_running", interval)
-        caption = body(self.timing, "timing_audio_caption")
-        self.assertIn('"L%s S%s R%s ms"', caption)
-        self.assertIn('"Latency %s · Audio span %s · Release %s"', caption)
-        self.assertNotIn("g_timing_body,", caption)
+        self.assertIn("g_timing_span=1000*(quiet-onset)", interval)
+        self.assertIn("g_timing_body=1000*(g_timing_body_end-onset)", interval)
+        hover = body(self.timing, "timing_hover_content")
+        self.assertIn("MIDI Duration %s · Audio Span %s", hover)
         self.assertIn("1000*(g_timing_gate_off-g_timing_gate_on)", body(self.timing, "timing_midi_interval"))
 
     def test_body_and_release_missing_endpoints_are_not_finalized(self):
         intervals = body(self.timing, "timing_audio_intervals")
-        for token in ("observed=min(observed,quiet)", "min(observed,off)", "(flags&CAL_OFF_SOUND)",
-                      "!(flags&CAL_LATE)", "g_timing_body_closed||g_timing_body_running",
-                      "g_timing_release_closed||g_timing_release_running"):
+        for token in ("has_quiet ? quiet : observed", "has_off ? off : observed",
+                      "g_timing_release_state=has_quiet ? TIMING_STATE_COMPLETE : open_state",
+                      "observed>off", "g_timing_latency<0||onset<=off", "cal_metric(k,3)<0"):
             self.assertIn(token, intervals)
         for write in ("cal_put(", "sliderchange(", "mem["):
             self.assertNotIn(write, intervals)
@@ -202,7 +209,7 @@ class SelectionTests(unittest.TestCase):
         self.assertIn("g_response_subject=k", fill)
         self.assertIn("g_hover_subject=k", fill)
         self.assertIn("cal_metric(k,0)>=0 ? cal_snap_field(k,5) : cal_snap_field(k,3)", body(self.timing, "timing_fill_bounds"))
-        self.assertIn("flags&CAL_BAD", body(self.timing, "timing_selection_footer"))
+        self.assertIn('"Observed post-off"', body(self.timing, "timing_audio_caption"))
 
     def test_stable_and_hover_fill_preserve_lr_contours_and_landmark_palette(self):
         fill = body(self.plot, "fill_audio_column")
@@ -218,10 +225,16 @@ class SelectionTests(unittest.TestCase):
         details = body(self.timing, "timing_selection_footer")
         self.assertIn("k=g_cal_selected", details)
         self.assertNotIn("k=g_cal_hover", details)
-        self.assertIn('" · MIDI "', details)
+        self.assertIn("timing_audio_caption()", details)
+        self.assertNotIn("g_timing_gate_caption", details)
         status = body(self.plot, "draw_status")
         self.assertIn("#cal_footer_context", status)
-        self.assertIn("status_field(9,#cal_footer_selection", status)
+        self.assertIn("status_field(9,#cal_footer_selection_compact", status)
+        self.assertIn('status_timing_field("Latency ",#timing_latency_text', status)
+        self.assertIn('status_timing_field("Body ",#timing_body_text', status)
+        colors = body(self.plot, "status_timing_field")
+        self.assertIn("TIMING_STATE_INTERRUPTED ? palette_unpack(0xFF7B72", colors)
+        self.assertIn("TIMING_STATE_PROVISIONAL ? palette_unpack(0xE3B341", colors)
         self.assertIn("snap_n > 0 && !strlen(#cal_footer_selection)", status)
         self.assertIn("#cal_footer_medians", status)
 

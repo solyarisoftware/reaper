@@ -140,9 +140,12 @@ class VelocityTests(unittest.TestCase):
         self.assertIn("slider12 = choice - 1; sliderchange(slider12)", self.help)
         self.assertIn("choice == 11 ? palette_load()", self.help)
         self.assertIn("choice == 8 || choice == 9", self.help)
-        self.assertIn("slider12 == 2 ? (", self.module)
+        self.assertNotIn("slider12 == 2 ? (", self.module)
         self.assertIn("velocity_strip_note(k, p)", self.module)
         preview=self.module.split("function velocity_strip_note(",1)[1].split("function velocity_gate_label(",1)[0]
+        self.assertIn("head = g_note_marker_h", preview)
+        self.assertIn("draw_note_arrow(x1, base, head, 0)", preview)
+        self.assertIn("draw_note_arrow(x2, base, head, 1)", preview)
         for forbidden in ("note_pitch_name(","note_event_label(","gfx_drawstr(","gfx_measurestr(","MEM_MIDI_PITCH"):
             self.assertNotIn(forbidden,preview)
         self.assertNotIn("MEM_MIDI_PITCH",self.module)

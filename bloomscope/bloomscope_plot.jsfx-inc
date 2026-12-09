@@ -1036,6 +1036,22 @@ function status_field(id, text, x, right, accent) local(w, h) (
   x;
 );
 
+function status_timing_field(label,text,x,right,phase,state) local(w,tw,h) (
+  gfx_measurestr(label,w,h);gfx_measurestr(text,tw,h);
+  strlen(text)&&x+w+tw<=right ? (
+    gfx_r=0.8;gfx_g=0.81;gfx_b=0.84;gfx_a=1;
+    gfx_x=x;gfx_y=g_status_y;gfx_drawstr(label);
+    strcmp(text,"—")!=0 ? (
+      state==TIMING_STATE_INTERRUPTED ? palette_unpack(0xFF7B72,1) :
+      state==TIMING_STATE_PROVISIONAL ? palette_unpack(0xE3B341,1) : palette_timing(phase,1);
+    );
+    gfx_x=x+w;gfx_y=g_status_y;gfx_drawstr(text);
+    sprintf(#status_timing_hover,"%s%s",label,text);status_hover_span(9,#status_timing_hover,x);
+    x+=w+tw+14;
+  );
+  x;
+);
+
 function draw_status() local(x,right,w,h,held,before,median_w,version_w,version_x) (
   g_status_hover = 0;
   gfx_setfont(1, "Arial", STATUS_FONT, 0);
@@ -1056,8 +1072,13 @@ function draw_status() local(x,right,w,h,held,before,median_w,version_w,version_
   w > right - x ? #ev_state = "Enlarge for capture context";
   x = status_field(5, #ev_state, x, right, 0);
   strlen(#cal_footer_selection) ? (
-    before=x;x=status_field(9,#cal_footer_selection,x,right,0);
-    x==before ? x=status_field(9,#cal_footer_selection_compact,x,right,0);
+    before=x;x=status_field(9,#cal_footer_selection_compact,x,right,0);
+    x!=before ? (
+      x=status_timing_field("Latency ",#timing_latency_text,x,right,0,TIMING_STATE_COMPLETE);
+      x=status_timing_field("Body ",#timing_body_text,x,right,1,g_timing_body_state);
+      x=status_timing_field(g_timing_release_observation ? "Observed post-off " : "Release ",
+        #timing_release_text,x,right,2,g_timing_release_state);
+    );
   ) : (
     before = x;
     x = status_field(8, #cal_footer_medians, x, right, 1);

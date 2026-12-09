@@ -121,7 +121,7 @@ class GridTests(unittest.TestCase):
 
     def test_timing_strip_follows_axis_then_pitch_strip_then_single_footer(self):
         layout = (SRC / "bloomscope_layout.jsfx-inc").read_text()
-        self.assertIn("TIMING_STRIP_HEIGHT = 36", layout)
+        self.assertIn("TIMING_STRIP_HEIGHT = 30", layout)
         self.assertIn("g_cal_row_y = g_time_y + TIME_AXIS_HEIGHT", layout)
         self.assertIn("g_midi_y = g_cal_row_y + (slider13 ? TIMING_STRIP_HEIGHT : 0)", layout)
         self.assertIn("g_status_y = gfx_h - STATUS_TEXT_MARGIN + 4", layout)

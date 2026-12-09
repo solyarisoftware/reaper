@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Actual-source 0.1.12 timeline/selection UI probe; explicit synthetic host state.
+"""Actual-source Gesture timing/selection UI probe; explicit synthetic host state.
 
 Namespace BloomScope_Timing_Probe_v1; magic 9819, checks/failures 1/2,
 failed indices from 32. No real transport/DSP callback changes. Generate externally.
@@ -47,8 +47,11 @@ function ui_assert(condition) (
   gmem[1]+=1;!condition ? (gmem[32+gmem[2]]=gmem[1];gmem[2]+=1;);
   0;
 );
-function ui_drawstr(text) local(w,h) (
-  ui_observe&&gfx_r==0&&gfx_g==0&&gfx_b==0 ? (
+function ui_drawstr(text) local(w,h,dark_red) (
+  dark_red=abs(gfx_r-139/255)<0.001&&abs(gfx_g-30/255)<0.001&&abs(gfx_b-30/255)<0.001;
+  ui_observe&&(dark_red||(gfx_r==0&&gfx_g==0&&gfx_b==0)) ? (
+    ui_red_labels+=dark_red;
+    dark_red ? ui_assert(match("L* ms",text)||match("B* ms",text)||match("R* ms",text));
     ui_labels+=1;gfx_measurestr(text,w,h);
     ui_assert(gfx_x>=g_plot_x&&gfx_x+w<=g_plot_x+g_plot_w);
     ui_assert(gfx_y>=g_cal_row_y&&gfx_y+h<=g_midi_y);
@@ -127,7 +130,7 @@ function ui_selection_test() local(x,y,k,old_window) (
   ui_assert(g_cal_hover==1&&g_cal_selected==-1&&g_response_fill&&g_response_subject==1);
   probe_mouse_cap=1;ui_mouse(1);
   ui_assert(g_cal_selected==1&&g_cal_focus==1&&slider1==0);
-  ui_assert(match("Gesture 2*",#cal_footer_selection)&&match("*Audio span*",#cal_footer_selection));
+  ui_assert(match("Gesture 2*",#cal_footer_selection)&&match("*Body*",#cal_footer_selection));
   probe_mouse_cap=0;probe_mouse_x=ev_x_of_time(8.5,snap_now_t,g_plot_w/slider2);ui_mouse(1);
   ui_assert(g_cal_hover==2&&g_cal_selected==1&&g_hover_fill&&g_response_subject==1&&g_hover_subject==2);
   ui_assert(match("Gesture 2*",#cal_footer_selection));
@@ -166,21 +169,39 @@ function ui_publication_test() local(capacity,k,old_written,old_time) (
 );
 function ui_bar_test() local(view,width,window,k,x1,x2,w,h,labels,old_midi,old_landmarks) (
   ui_fixture();ui_mouse(1);width=probe_gfx_w;window=slider2;
-  timing_audio_intervals(2);timing_audio_caption(1);
+  timing_audio_intervals(2);timing_audio_caption();
   ui_assert(abs(g_timing_span-1980)<0.001&&abs(g_timing_body-1480)<0.001&&abs(g_timing_release-500)<0.001);
-  ui_assert(strcmp(#timing_audio_caption,"L20 S1980 R500 ms")==0);
+  ui_assert(strcmp(#timing_audio_caption,"Latency 20 ms · Body 1480 ms · Release 500 ms")==0);
   timing_midi_interval(2);ui_assert(strcmp(#timing_gate_caption,"1500 ms")==0);
-  timing_phase_value(24.499,0,0);ui_assert(strcmp(#timing_value,"24 ms")==0);
-  timing_phase_value(24.5,0,0);ui_assert(strcmp(#timing_value,"25 ms")==0);
-  timing_phase_value(0,0,0);ui_assert(strcmp(#timing_value,"0 ms")==0);
-  timing_phase_value(-1,0,0);ui_assert(strcmp(#timing_value,"—")==0);
+  cal_put(2,10,cal_field(2,10)|CAL_BASELINE_UNVERIFIED);snapshot_calibration();
+  timing_audio_intervals(2);timing_hover_content(2,-1);
+  ui_assert(g_timing_latency>=0&&g_timing_body>0&&g_timing_release_observation&&cal_batch_metric(2,0)<0);
+  ui_assert(match("*Observed Latency*Lead-in not observed*",#help_body));
+  cal_put(2,10,cal_field(2,10)&(65535-CAL_BASELINE_UNVERIFIED));snapshot_calibration();
+  timing_phase_value(24.499,TIMING_STATE_COMPLETE);ui_assert(strcmp(#timing_value,"24 ms")==0);
+  timing_phase_value(24.5,TIMING_STATE_PROVISIONAL);ui_assert(strcmp(#timing_value,"25* ms")==0);
+  timing_phase_value(0,TIMING_STATE_INTERRUPTED);ui_assert(strcmp(#timing_value,"0! ms")==0);
+  timing_phase_value(-1,TIMING_STATE_COMPLETE);ui_assert(strcmp(#timing_value,"—")==0);
   ui_assert(timing_segment(8,8.024,g_cal_row_y+2,0,1,0));
   ui_assert(abs(g_timing_x2-g_timing_x1-0.024*g_plot_w/slider2)<=1);
   ui_assert(!timing_segment(9.5,8,g_cal_row_y+2,0,1,0));
-  gfx_setfont(1,"Arial",12,0);gfx_measurestr("L25 S557 R98 ms",w,h);
-  ui_assert(timing_label("L25 S557 R98 ms",g_plot_x,g_plot_x+w+6,g_cal_row_y+2,0));
-  ui_assert(!timing_label("L25 S557 R98 ms",g_plot_x,g_plot_x+w+5.9,g_cal_row_y+2,0));
-  ui_assert(!timing_label("L25 S557 R98 ms",g_plot_x+g_plot_w-10,g_plot_x+g_plot_w,g_cal_row_y+2,0));
+  gfx_setfont(1,"Arial",12,0);gfx_measurestr("L25 ms",w,h);
+  ui_assert(timing_label("L25 ms",g_plot_x,g_plot_x+w+6,g_cal_row_y+2,0));
+  ui_assert(!timing_label("L25 ms",g_plot_x,g_plot_x+w+5.9,g_cal_row_y+2,0));
+  ui_assert(!timing_label("L25 ms",g_plot_x+g_plot_w-10,g_plot_x+g_plot_w,g_cal_row_y+2,0));
+  #timing_l_label="L25 ms";#timing_b_label="B557 ms";g_timing_latency=25;x1=g_plot_x;
+  ui_observe=1;ui_red_labels=0;ui_labels=0;
+  ui_assert(timing_body_labels(g_cal_row_y+2,x1,x1+70,x1+70,x1+170,1)==1&&ui_red_labels==0&&ui_labels==2);
+  ui_labels=0;
+  ui_assert(timing_body_labels(g_cal_row_y+2,x1,x1+10,x1+10,x1+130,1)==2&&ui_red_labels==1&&ui_labels==2);
+  g_timing_body_state=TIMING_STATE_INTERRUPTED;#timing_b_label="B557! ms";
+  ui_red_labels=0;ui_labels=0;
+  timing_body_labels(g_cal_row_y+2,x1,x1+70,x1+70,x1+190,1);
+  ui_assert(ui_red_labels==1&&ui_labels==2);
+  g_timing_body_state=TIMING_STATE_COMPLETE;#timing_b_label="B557 ms";
+  ui_assert(timing_body_labels(g_cal_row_y+2,x1,x1+10,-1,-1,0)==0);
+  ui_assert(timing_body_labels(g_cal_row_y+2,x1,x1+10,x1+10,x1+60,0)==0);
+  ui_assert(!timing_midi_tick(2,-1,g_cal_row_y+2,0,0));
   ui_observe=1;ui_labels=0;ui_mouse(1);draw_timing_row(1);labels=ui_labels;
   ui_assert(g_timing_groups_drawn==3&&labels>0);
   // Every view/size retains all groups, suppressing text rather than stretching bars.
@@ -195,20 +216,27 @@ function ui_bar_test() local(view,width,window,k,x1,x2,w,h,labels,old_midi,old_l
   old_midi=palette_midi_rgb;old_landmarks=palette_landmarks_rgb;
   palette_midi_rgb=0x80C8FF;palette_landmarks_rgb=0xFF7B72;
   palette_timing(0,1);ui_assert(gfx_r==1&&abs(gfx_g-123/255)<0.001);
-  palette_timing(1,1);ui_assert(gfx_r==1&&gfx_g==1&&gfx_b==1);
+  palette_timing(1,1);ui_assert(abs(gfx_r-128/255)<0.001&&abs(gfx_g-200/255)<0.001&&gfx_b==1);
   palette_timing(2,1);ui_assert(abs(gfx_r-184/255)<0.001&&abs(gfx_g-184/255)<0.001&&abs(gfx_b-184/255)<0.001);
+  ui_assert(status_timing_field("Observed post-off ","839! ms",12,300,2,TIMING_STATE_INTERRUPTED)>12);
+  ui_assert(gfx_r==1&&abs(gfx_g-123/255)<0.001&&abs(gfx_b-114/255)<0.001);
+  ui_assert(status_timing_field("Body ","476* ms",12,300,1,TIMING_STATE_PROVISIONAL)>12);
+  ui_assert(abs(gfx_r-227/255)<0.001&&abs(gfx_g-179/255)<0.001&&abs(gfx_b-65/255)<0.001);
+  ui_assert(status_timing_field("Body ","476 ms",12,300,1,TIMING_STATE_COMPLETE)>12);
+  ui_assert(abs(gfx_r-128/255)<0.001&&abs(gfx_g-200/255)<0.001&&gfx_b==1);
   palette_midi_rgb=old_midi;palette_landmarks_rgb=old_landmarks;
   // Unknown/excluded groups retain MIDI and selection feedback without fake audio.
   cal_put(2,10,cal_field(2,10)|CAL_BAD);cal_put(2,13,1);snapshot_calibration();ui_mouse(1);selection_open(2);ui_mouse(1);
   ui_assert(g_timing_groups_drawn==3&&g_response_fill);
   ui_assert(match("Gesture 3*Non-isolated*",#cal_footer_selection));
   timing_audio_intervals(2);ui_assert(g_timing_latency<0&&g_timing_span<0&&g_timing_body_end<0);
-  timing_hover_content(2,-1);ui_assert(match("*50 ms quiet lead-in*",#help_body));
+  ui_assert(g_timing_release==500&&g_timing_release_observation&&g_timing_release_state==TIMING_STATE_COMPLETE&&cal_batch_metric(2,3)<0);
+  timing_hover_content(2,-1);ui_assert(match("*combined audio*50 ms quiet lead-in*",#help_body));
   cal_put(2,13,5);snapshot_calibration();ui_mouse(1);
   ui_assert(match("*Context missing*",#cal_footer_selection));
   timing_hover_content(2,-1);ui_assert(match("*bloomscope_loop_companion.lua*",#help_body));
   cal_exclude_boundary(2);cal_close_at_jump(2,cal_field(2,29));snapshot_calibration();ui_mouse(1);
-  ui_assert(match("Gesture 3*Interrupted*excluded from the batch*",#cal_footer_selection));
+  ui_assert(match("Gesture 3*Interrupted*",#cal_footer_selection));
   timing_hover_content(2,-1);ui_assert(match("*association could not be verified*",#help_body));
   timing_midi_interval(2);ui_assert(!g_timing_gate_closed&&g_timing_gate_duration<0);
   // Segment visibility owns clipping: old intervals cannot paint newer history.
@@ -226,7 +254,7 @@ function ui_density_guides_test() local(k,view,start,width,elapsed) (
   // A response with wide phases exercises individually fitted black captions.
   probe_gfx_w=2100;calculate_layout();ui_trial(0,1,3.3,3.7,60,1,1);cal_put(0,5,1.3);
   snapshot_calibration();ui_mouse(1);ui_observe=1;ui_labels=0;timing_group(0,1);
-  ui_assert(ui_labels==4&&!g_timing_summary_drawn);ui_observe=0;
+  ui_assert(ui_labels==3);ui_observe=0;
   // All 128 independently visible groups remain present at a 60 s Window.
   ui_fixture();cal_count=128;k=0;
   loop(128,ui_trial(k,0.05+k*0.08,0.1+k*0.08,0.12+k*0.08,60,1,0.05+k*0.08);k+=1;);
@@ -246,15 +274,20 @@ function ui_density_guides_test() local(k,view,start,width,elapsed) (
 function ui_partial_test() (
   ui_fixture();cal_active=2;cal_last_t=9;cal_put(2,11,0);cal_put(2,4,-1);cal_put(2,7,-1);
   cal_put(2,10,CAL_SEEN|CAL_AUDIO_EXCURSION|CAL_FIRST_DONE);snapshot_calibration();
-  timing_audio_intervals(2);timing_audio_caption(1);timing_midi_interval(2);
-  ui_assert(g_timing_span_running&&g_timing_span==980&&match("*S980**",#timing_audio_caption));
-  ui_assert(g_timing_gate_duration<0&&!g_timing_gate_closed&&g_timing_gate_end==snap_now_t);
+  timing_audio_intervals(2);timing_audio_caption();timing_midi_interval(2);
+  ui_assert(g_timing_span<0&&abs(g_timing_body-980)<0.001&&g_timing_body_state==TIMING_STATE_PROVISIONAL);
+  ui_assert(g_timing_gate_duration<0&&!g_timing_gate_closed);
   cal_put(2,4,9.5);cal_last_t=10;cal_put(2,10,cal_field(2,10)|CAL_OFF|CAL_OFF_SOUND);snapshot_calibration();
-  timing_audio_intervals(2);ui_assert(g_timing_release_running&&!g_timing_release_closed&&g_timing_release==500);
+  timing_audio_intervals(2);ui_assert(g_timing_release_state==TIMING_STATE_PROVISIONAL&&g_timing_body_state==TIMING_STATE_COMPLETE&&g_timing_release==500);
   cal_put(2,11,2);cal_put(2,29,9.75);cal_active=-1;snapshot_calibration();timing_audio_intervals(2);
-  ui_assert(g_timing_release<0&&g_timing_span<0&&!g_timing_release_running);
+  ui_assert(g_timing_release==250&&g_timing_span<0&&g_timing_release_state==TIMING_STATE_INTERRUPTED&&cal_batch_metric(2,3)<0);
+  cal_put(2,10,CAL_OFF);cal_put(2,5,-1);snapshot_calibration();timing_audio_intervals(2);timing_midi_interval(2);
+  ui_assert(g_timing_latency<0&&g_timing_body<0&&g_timing_release<0&&g_timing_gate_duration==1500);
   ui_trial(2,8,9.5,9,62,1,8);snapshot_calibration();timing_audio_intervals(2);
-  ui_assert(g_timing_body_end==9&&g_timing_release_end<0&&g_timing_span==980);
+  timing_midi_interval(2);
+  ui_assert(g_timing_body_end==9&&g_timing_release_end<0&&abs(g_timing_span-980)<0.001&&g_timing_gate_duration==1500);
+  ui_assert(timing_midi_tick(2,g_timing_gate_off,g_cal_row_y+2,1,1));
+  ui_assert(timing_midi_tick(2,8,g_cal_row_y+2,0,1)&&timing_midi_tick(2,8,g_cal_row_y+2,1,1));
   ui_trial(2,8,9.5,10,62,1,8);cal_put(2,5,9.6);cal_put(2,10,cal_field(2,10)|CAL_LATE);snapshot_calibration();timing_audio_intervals(2);
   ui_assert(g_timing_body_end<0&&g_timing_release_end<0);
   ui_fixture();ui_mouse(1);
@@ -280,7 +313,9 @@ function ui_settings_legend_test() local(width,kind) (
   0;
 );
 function ui_badge_test() local(k,p,kind,x,y,old_font) (
-  ui_fixture();ui_mouse(1);ui_assert(TIMING_BAR_HEIGHT==12&&TIMING_LANE_HEIGHT==12&&TIMING_LANE_GAP==5);
+  ui_fixture();ui_mouse(1);ui_assert(TIMING_BAR_HEIGHT==12&&TIMING_STRIP_HEIGHT==30);
+  gfx_setfont(1,"Arial",TIMING_HEADING_FONT,0);gfx_measurestr("Gesture",heading_w,heading_h);
+  ui_assert(heading_w<=g_plot_x-8&&heading_h<=TIMING_HEADING_FONT+2);
   ui_assert(MEM_GUI_PACK-MEM_GUI_BADGES==CAL_CAPACITY*8*16);
   ui_assert(MEM_GUI_END<=MEM_CAPTURE_BASE&&MEM_GUI_VELOCITY>MEM_GUI_PACK);
   ui_assert(g_badge_count>0);k=0;

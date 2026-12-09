@@ -1,7 +1,7 @@
 desc:BloomScope
 // @description BloomScope
 // @author Giorgio Robino
-// @version 0.1.15
+// @version 0.1.16
 // @about
 //   See how your instrument's sound unfolds in relation to MIDI notes.
 //
@@ -67,7 +67,8 @@ desc:BloomScope
 //   detector arithmetic does not depend on block partitioning. Peak is the filled
 //   area, RMS the line on top; the trace breaks where the transport jumped,
 //   because a locate is not a level. Stop preserves history and completed batch
-//   results; Play appends a segment without connecting across the gap. Freeze
+//   results; Play appends a segment unless playback restarts from project zero.
+//   A Play from project zero after Stop starts fresh. Freeze
 //   holds history while audio and MIDI keep passing. Turning Freeze off or using
 //   Clear discards the acquisition and batch without changing transport or settings.
 //
@@ -96,16 +97,13 @@ desc:BloomScope
 //   display Floor, View and graphical RMS smoothing; it is not a perceptual model.
 //   Peak landmark anchors follow the visible Peak contour at the measured time; their
 //   graphical height does not replace measured RMS/raw amplitude. RMS-only hides them.
-//   A black timing timeline shows every visible group's linked AUDIO blocks for
-//   red Latency, white pre-release Body and opaque gray Release above a blue MIDI gate.
-//   Temporal grid and aggregate first-on/final-off guides continue behind the bars.
-//   Durations use integer milliseconds, with black labels inside their phases or
-//   a compact L25 S557 R98 ms summary inside Body. Narrow bars retain tooltip data
-//   without stretched geometry. S is total Audio Span (Onset to Quiet), including
-//   Release but excluding Latency; it is not the Body block's duration or ADSR.
-//   Missing endpoints stay unavailable; * marks provisional running values.
-//   Non-isolated/context-missing groups remain selectable with unavailable audio
-//   metrics and an explanation. Selection does not imply measurement eligibility.
+//   One black Gesture timing lane shows red Latency, light-blue Body and gray
+//   Release or observed post-off audio, with blue ticks at received MIDI endpoints.
+//   Each label gives its own phase duration; narrow phases retain full tooltip values.
+//   * and amber mark ongoing observations; ! and coral mark interrupted intervals.
+//   A mixed response may have an observed off-to-Quiet interval without isolated
+//   attribution. Missing endpoints stay unavailable. MIDI Duration and Audio Span
+//   are independent tooltip values. Selection does not imply measurement eligibility.
 //   Click selects persistently for status details, never holds publication;
 //   background click or Esc clears. Hover is temporary, with optional tooltips.
 //   Freeze alone stops acquisition; batch medians remain available in tooltips
@@ -150,8 +148,9 @@ desc:BloomScope
 //   [script main=main] bloomscope_loop_companion.lua
 //   [script main=main] bloomscope_track_context.lua
 // @changelog
-//   Start a fresh acquisition after Freeze and clear batch statistics with Clear.
-//   Preserve history across Stop and Play, with a new segment on resume.
+//   Unify Gesture timing with MIDI endpoint ticks and per-phase duration labels.
+//   Show mixed, provisional and interrupted observations without changing batch eligibility.
+//   Start fresh when playback restarts from project zero after Stop.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 
@@ -512,8 +511,13 @@ function acquisition_clear() (
 
 // Use one Freeze reading for both the transition and this block's capture.
 block_freeze = slider1;
+// A stopped replay from zero starts fresh even if Stop already returned the
+// edit cursor there. REAPER can start the playing callback one block early.
+// Playing seeks and Repeat wraps do not pass through the stopped state.
+block_starts_near_zero = abs(play_position) <= (samplesblock+1)/max(srate,1);
+block_restart = play_state == 1 && cap_prev_state == 0 && block_starts_near_zero && !block_freeze && cap_stream_n>0;
 block_clear = slider8 == 1;
-block_clear || (cap_prev_freeze && !block_freeze) ? (
+block_clear || block_restart || (cap_prev_freeze && !block_freeze) ? (
   block_clear ? (slider8 = 0; sliderchange(slider8););
   acquisition_clear();
 );

@@ -222,7 +222,8 @@ function timing_state(k) local(flags, reason, exclusion) (
       strcat(#timing_hint," For Repeat, select this track and run bloomscope_loop_companion.lua (Main Action List). Restart it after FX recompilation.");
     );
   ) : flags & CAL_BASELINE_UNVERIFIED ? (
-    #timing_state = "Baseline unverified"; #timing_hint = "Inspectable response; excluded from batch statistics";
+    #timing_state = "Lead-in not observed";
+    #timing_hint = "Playback began too close to the first Note On to verify a full quiet lead-in. Observed timings are excluded from batch statistics.";
   ) : cal_snap_field(k, 11) == 2 ? (
     #timing_state = "Interrupted"; #timing_hint = "Finalized eligible intervals remain usable; Max peak is observed/incomplete";
   ) : cal_snap_field(k, 11) == 0 ? (
@@ -323,7 +324,8 @@ function cal_response_time_visible(k, t) local(s, id, found, hidden) (
 
 function cal_response_visible(k) local(a, b, s, id, found, cover, searching) (
   a = max(cal_snap_field(k, 3), snap_now_t - max(slider2, 1));
-  b = min(cal_response_end(k), snap_now_t); id = cal_snap_field(k, 19);
+  b = max(cal_response_end(k), (cal_snap_field(k,10)&CAL_OFF) ? cal_snap_field(k,4) : -1);
+  b = min(b, snap_now_t); id = cal_snap_field(k, 19);
   found = 0; s = 0;
   loop(snap_midi_seg_n,
     note_segment_published(s) && note_segment(s, 0) == id ? (
@@ -373,21 +375,20 @@ function timing_identity(k) (
 );
 
 // True-scale blocks. No minimum width: a short interval must stay short.
-// Open/clipped ends use chevrons, never a fabricated off/Quiet tick.
-function timing_segment(start, finish, y, phase, closed, paint) local(a,b,x1,x2,left,right,shown,half) (
-  left=g_plot_x;right=g_plot_x+g_plot_w;shown=0;half=TIMING_BAR_HEIGHT/2;
+// Clipping never creates an off or Quiet tick.
+function timing_segment(start, finish, y, phase, state, paint) local(a,b,x1,x2,left,right,shown) (
+  left=g_plot_x;right=g_plot_x+g_plot_w;shown=0;
   finish>=start && start<=snap_now_t && finish>=snap_now_t-max(slider2,1) ? (
     a=ev_x_of_time(start,snap_now_t,g_plot_w/max(slider2,1));
     b=ev_x_of_time(finish,snap_now_t,g_plot_w/max(slider2,1));
     x1=max(left,min(right,floor(a+0.5)));x2=max(left,min(right,floor(b+0.5)));
-    paint ? (
+    paint && x2>x1 ? (
       palette_timing(phase,1);
-      gfx_rect(x1,y,max(0,x2-x1),TIMING_BAR_HEIGHT);
-      a<left ? (
-        gfx_line(x1+half,y-1,x1,y+half);gfx_line(x1,y+half,x1+half,y+TIMING_BAR_HEIGHT);
-      );
-      !closed || b>right ? (
-        gfx_line(x2-half,y-1,x2,y+half);gfx_line(x2,y+half,x2-half,y+TIMING_BAR_HEIGHT);
+      gfx_rect(x1,y,x2-x1,TIMING_BAR_HEIGHT);
+      state!=TIMING_STATE_COMPLETE ? (
+        state==TIMING_STATE_PROVISIONAL ? (gfx_r=227/255;gfx_g=179/255;gfx_b=65/255;) :
+          (gfx_r=1;gfx_g=123/255;gfx_b=114/255;);
+        gfx_rect(x1,y,x2-x1,TIMING_BAR_HEIGHT,0);
       );
     );
     g_timing_x1=x1;g_timing_x2=x2;shown=1;
@@ -395,65 +396,73 @@ function timing_segment(start, finish, y, phase, closed, paint) local(a,b,x1,x2,
   shown;
 );
 
-// Derive display intervals from accepted linked measurements only. No detector
-// writes, new metric slots or batch changes. Body is not a detected ADSR phase.
-function timing_audio_intervals(k) local(flags,on,onset,off,quiet,observed,final_quiet,has_off) (
+TIMING_STATE_COMPLETE=0;
+TIMING_STATE_PROVISIONAL=1;
+TIMING_STATE_INTERRUPTED=2;
+
+// Observation geometry is not measurement eligibility. In particular a
+// mixed response can have a real off/Quiet pair without attributable Onset.
+function timing_audio_intervals(k) local(flags,on,onset,off,quiet,status,observed,has_off,has_quiet,verified,open_state) (
   flags=cal_snap_field(k,10);on=cal_snap_field(k,3);onset=cal_snap_field(k,5);
-  off=cal_snap_field(k,4);quiet=cal_snap_field(k,7);
-  observed=min(snap_now_t,cal_snap_field(k,11)==0 ? g_cal_last_t : cal_snap_field(k,29));
-  final_quiet=(flags&CAL_QUIET)&&cal_metric(k,2)>=0&&
-    (cal_snap_field(k,22)==0||cal_snap_field(k,11)==1);
-  final_quiet ? observed=min(observed,quiet);
-  has_off=(flags&CAL_OFF)&&off>=onset;
-  g_timing_latency=cal_metric(k,0);
-  g_timing_body=-1;g_timing_release=-1;
+  off=cal_snap_field(k,4);quiet=cal_snap_field(k,7);status=cal_snap_field(k,11);
+  observed=status==0 ? min(g_cal_last_t,snap_now_t) : cal_snap_field(k,29);
+  verified=cal_snap_field(k,13)!=6 && cal_snap_field(k,13)!=3;
+  has_off=verified&&(flags&CAL_OFF)&&off>=on;
+  has_quiet=verified&&(flags&CAL_QUIET)&&quiet>=on&&quiet<=observed&&
+    (cal_snap_field(k,22)==0||status==1);
+  open_state=status==0 ? TIMING_STATE_PROVISIONAL : TIMING_STATE_INTERRUPTED;
+  g_timing_latency=verified ? cal_metric(k,0) : -1;
+  g_timing_body=-1;g_timing_release=-1;g_timing_span=-1;
   g_timing_body_end=-1;g_timing_release_end=-1;
-  g_timing_body_closed=0;g_timing_release_closed=0;
-  g_timing_body_running=0;g_timing_release_running=0;
-  g_timing_span=g_timing_latency>=0 ? cal_metric(k,2) : -1;
-  g_timing_span_running=g_timing_span>=0&&!final_quiet&&cal_snap_field(k,11)==0;
-  g_timing_latency>=0 && observed>=onset && (!(flags&CAL_OFF)||has_off) ? (
-    g_timing_body_end=has_off ? min(observed,off) : observed;
-    g_timing_body_closed=(has_off&&off<=observed)||final_quiet;
-    g_timing_body_running=!g_timing_body_closed&&cal_snap_field(k,11)==0;
-    g_timing_body_closed||g_timing_body_running ? g_timing_body=1000*(g_timing_body_end-onset);
-    has_off && (flags&CAL_OFF_SOUND) && !(flags&CAL_LATE) && observed>=off ? (
-      g_timing_release_closed=cal_metric(k,3)>=0;
-      g_timing_release_end=g_timing_release_closed ? quiet : observed;
-      g_timing_release_running=!g_timing_release_closed&&cal_snap_field(k,11)==0;
-      g_timing_release_closed||g_timing_release_running ? g_timing_release=1000*(g_timing_release_end-off);
+  g_timing_body_state=TIMING_STATE_COMPLETE;g_timing_release_state=TIMING_STATE_COMPLETE;
+  g_timing_body_quiet=0;
+  g_timing_latency>=0 && has_quiet && quiet>=onset ? g_timing_span=1000*(quiet-onset);
+  g_timing_latency>=0 && observed>=onset && (!has_off||off>=onset) ? (
+    g_timing_body_end=min(observed,min(has_off ? off : observed,has_quiet ? quiet : observed));
+    g_timing_body_end>=onset ? (
+      g_timing_body_quiet=has_quiet&&g_timing_body_end==quiet;
+      g_timing_body_state=g_timing_body_quiet||(has_off&&g_timing_body_end==off) ? TIMING_STATE_COMPLETE : open_state;
+      g_timing_body=1000*(g_timing_body_end-onset);
     );
   );
+  has_off && (g_timing_latency<0||onset<=off) &&
+    (has_quiet ? quiet>=off : (flags&CAL_SEEN)&&observed>off) ? (
+    g_timing_release_end=has_quiet ? quiet : observed;
+    g_timing_release_state=has_quiet ? TIMING_STATE_COMPLETE : open_state;
+    g_timing_release=1000*(g_timing_release_end-off);
+  );
+  g_timing_start_unverified=(flags&CAL_BASELINE_UNVERIFIED)!=0;
+  g_timing_release_observation=g_timing_release>=0 && (g_timing_start_unverified||cal_metric(k,3)<0);
+  g_timing_nonisolated=(flags&CAL_BAD)!=0;
   0;
 );
 
-function timing_phase_value(value, running, compact) (
-  value<0 ? #timing_value="—" : sprintf(#timing_value,"%d%s%s",floor(value+0.5),compact ? "" : " ms",running ? "*" : "");
+function timing_phase_value(value,state) (
+  value<0 ? #timing_value="—" : sprintf(#timing_value,"%d%s ms",floor(value+0.5),
+    state==TIMING_STATE_PROVISIONAL ? "*" : state==TIMING_STATE_INTERRUPTED ? "!" : "");
   0;
 );
 
-function timing_audio_caption(compact) (
-  timing_phase_value(g_timing_latency,0,compact);strcpy(#timing_latency_text,#timing_value);
-  timing_phase_value(g_timing_span,g_timing_span_running,compact);strcpy(#timing_span_text,#timing_value);
-  timing_phase_value(g_timing_release,g_timing_release_running,compact);
-  compact ? sprintf(#timing_audio_caption,"L%s S%s R%s ms",#timing_latency_text,#timing_span_text,#timing_value) :
-    sprintf(#timing_audio_caption,"Latency %s · Audio span %s · Release %s",#timing_latency_text,#timing_span_text,#timing_value);
+function timing_audio_caption() (
+  timing_phase_value(g_timing_latency,TIMING_STATE_COMPLETE);strcpy(#timing_latency_text,#timing_value);
+  timing_phase_value(g_timing_body,g_timing_body_state);strcpy(#timing_body_text,#timing_value);
+  timing_phase_value(g_timing_release,g_timing_release_state);strcpy(#timing_release_text,#timing_value);
+  sprintf(#timing_audio_caption,"Latency %s · Body %s · %s %s",#timing_latency_text,#timing_body_text,
+    g_timing_release_observation ? "Observed post-off" : "Release",#timing_value);
   0;
 );
 
 function timing_midi_interval(k) local(flags) (
   flags=cal_snap_field(k,10);g_timing_gate_on=cal_snap_field(k,3);g_timing_gate_off=cal_snap_field(k,4);
   g_timing_gate_closed=(flags&CAL_OFF)&&g_timing_gate_off>=g_timing_gate_on;
-  g_timing_gate_end=g_timing_gate_closed ? g_timing_gate_off :
-    cal_snap_field(k,11)==0 ? snap_now_t : cal_snap_field(k,29);
   g_timing_gate_duration=g_timing_gate_closed ? 1000*(g_timing_gate_off-g_timing_gate_on) : -1;
-  timing_phase_value(g_timing_gate_duration,0,0);strcpy(#timing_gate_caption,#timing_value);
+  timing_phase_value(g_timing_gate_duration,TIMING_STATE_COMPLETE);strcpy(#timing_gate_caption,#timing_value);
   0;
 );
 
 // Clip to accepted segment ownership; never paint an older pass over newer audio.
 // The widest contiguous piece owns the label, so text cannot bridge an unseen gap.
-function timing_owned_segment(k,start,finish,y,phase,closed,paint) local(s,id,a,b,cursor,next,cover,j,shown,width) (
+function timing_owned_segment(k,start,finish,y,phase,state,paint) local(s,id,a,b,cursor,next,cover,j,shown,width) (
   shown=0;width=-1;g_timing_owned_x1=-1;g_timing_owned_x2=-1;id=cal_snap_field(k,19);s=0;
   a=max(start,snap_now_t-max(slider2,1));b=min(finish,snap_now_t);
   loop(snap_midi_seg_n,
@@ -471,7 +480,7 @@ function timing_owned_segment(k,start,finish,y,phase,closed,paint) local(s,id,a,
         );j+=1;
       );
       cover>=cursor ? cursor=cover+1/max(srate,1) : (
-        timing_segment(cursor,next,y,phase,closed&&next==finish,paint) ? (
+        timing_segment(cursor,next,y,phase,state,paint) ? (
           g_timing_x2-g_timing_x1>width ? (width=g_timing_x2-g_timing_x1;g_timing_owned_x1=g_timing_x1;g_timing_owned_x2=g_timing_x2;);
         );
         cursor=next+1/max(srate,1);
@@ -486,7 +495,8 @@ function timing_label(text,left,right,y,paint) local(w,h) (
   gfx_setfont(5,"Arial",TIMING_LABEL_FONT,0);gfx_measurestr(text,w,h);
   g_timing_label_fits=left>=g_plot_x&&right<=g_plot_x+g_plot_w&&w+6<=right-left&&h<=TIMING_BAR_HEIGHT;
   g_timing_label_fits&&paint ? (
-    gfx_r=0;gfx_g=0;gfx_b=0;gfx_a=1;gfx_x=left+(right-left-w)/2;gfx_y=y+(TIMING_BAR_HEIGHT-h)/2;gfx_drawstr(text);
+    paint==2 ? (gfx_r=139/255;gfx_g=30/255;gfx_b=30/255;) : (gfx_r=0;gfx_g=0;gfx_b=0;);
+    gfx_a=1;gfx_x=left+(right-left-w)/2;gfx_y=y+(TIMING_BAR_HEIGHT-h)/2;gfx_drawstr(text);
   );
   g_timing_label_fits;
 );
@@ -496,56 +506,73 @@ function timing_bar_hit(k,left,right,y) (
   0;
 );
 
-// One group per accepted observed interval. In overlapping Note-mode intervals,
-// the later group owns the overlap; no bar or timestamp is displaced to make room.
-function timing_group(k,paint) local(on,off,onset,ay,my,l1,l2,s1,s2,r1,r2,m1,m2,fitl,fits,fitr) (
-  on=cal_snap_field(k,3);off=cal_snap_field(k,4);onset=cal_snap_field(k,5);
-  ay=g_cal_row_y+2;my=ay+TIMING_LANE_HEIGHT+TIMING_LANE_GAP;
-  timing_audio_intervals(k);timing_audio_caption(1);timing_midi_interval(k);
-  l1=-1;l2=-1;s1=-1;s2=-1;r1=-1;r2=-1;
-  g_timing_latency>=0&&timing_owned_segment(k,on,onset,ay,0,1,paint) ? (l1=g_timing_owned_x1;l2=g_timing_owned_x2;);
-  g_timing_body_end>=0&&timing_owned_segment(k,onset,g_timing_body_end,ay,1,g_timing_body_closed,paint) ?
-    (s1=g_timing_owned_x1;s2=g_timing_owned_x2;);
-  g_timing_release_end>=0&&timing_owned_segment(k,off,g_timing_release_end,ay,2,g_timing_release_closed,paint) ?
-    (r1=g_timing_owned_x1;r2=g_timing_owned_x2;);
-  timing_bar_hit(k,l1,l2,ay);timing_bar_hit(k,s1,s2,ay);timing_bar_hit(k,r1,r2,ay);
-  timing_phase_value(g_timing_latency,0,0);sprintf(#timing_l_label,"L%s",#timing_value);
-  timing_phase_value(g_timing_span,g_timing_span_running,0);sprintf(#timing_s_label,"S%s",#timing_value);
-  timing_phase_value(g_timing_release,g_timing_release_running,0);sprintf(#timing_r_label,"R%s",#timing_value);
-  fitl=l1<0||timing_label(#timing_l_label,l1,l2,ay,0);
-  fits=s1<0||timing_label(#timing_s_label,s1,s2,ay,0);
-  fitr=r1<0||timing_label(#timing_r_label,r1,r2,ay,0);
-  g_timing_summary_drawn=0;
-  paint ? (
-    fitl&&fits&&fitr ? (
-      timing_label(#timing_l_label,l1,l2,ay,1);timing_label(#timing_s_label,s1,s2,ay,1);timing_label(#timing_r_label,r1,r2,ay,1);
-    ) : g_timing_summary_drawn=timing_label(#timing_audio_caption,s1,s2,ay,1);
-  );
-  timing_owned_segment(k,g_timing_gate_on,g_timing_gate_end,my,-1,g_timing_gate_closed,paint) ? (
-    m1=g_timing_owned_x1;m2=g_timing_owned_x2;timing_bar_hit(k,m1,m2,my);
-    paint ? timing_label(#timing_gate_caption,m1,m2,my,1);
-    // Outline is selection feedback, never a metric eligibility indicator.
-    paint&&(k==g_cal_selected||k==g_cal_hover) ? (
-      palette_midi(k==g_cal_selected ? 1 : 0.5);gfx_r+=(1-gfx_r)*0.55;gfx_g+=(1-gfx_g)*0.55;gfx_b+=(1-gfx_b)*0.55;gfx_rect(m1,my,max(0,m2-m1),TIMING_BAR_HEIGHT,0);
+// Above the audio phases: up = Note On, down = Note Off, as in the pitch strip.
+// Separate vertical positions preserve both symbols at coincident timestamps.
+function timing_midi_tick(k,t,y,is_off,paint) local(x,tip,base,a,b,visible) (
+  visible=cal_response_time_visible(k,t);
+  visible ? (
+    x=floor(ev_x_of_time(t,snap_now_t,g_plot_w/max(slider2,1))+0.5);
+    a=max(g_plot_x,x-4);b=min(g_plot_x+g_plot_w,x+4);
+    base=is_off ? y-7 : y-9;
+    tip=is_off ? y-2 : y-14;
+    mouse_x>=a&&mouse_x<=b&&mouse_y>=min(base,tip)&&mouse_y<=max(base,tip) ? g_cal_strip_subject=k;
+    paint ? (
+      palette_midi(1);
+      gfx_triangle(a,base,b,base,x,tip);
     );
+  );
+  visible;
+);
+
+function timing_body_labels(y,l1,l2,b1,b2,paint) local(split,w,h,body_left,fit_l) (
+  fit_l=l1>=0&&timing_label(#timing_l_label,l1,l2,y,paint);
+  body_left=b1;
+  g_timing_latency>=0 && !fit_l && b1>=0 ? (
+    gfx_setfont(5,"Arial",TIMING_LABEL_FONT,0);
+    gfx_measurestr(#timing_l_label,w,h);split=b1+ceil(w)+6;
+    timing_label(#timing_l_label,b1,split,y,0)&&timing_label(#timing_b_label,split,b2,y,0) ? (
+      paint ? timing_label(#timing_l_label,b1,split,y,2);
+      body_left=split;fit_l=2;
+    );
+  );
+  b1>=0 ? timing_label(#timing_b_label,body_left,b2,y,paint && g_timing_body_state==TIMING_STATE_INTERRUPTED ? 2 : paint);
+  fit_l;
+);
+
+// One true-scale lane. Every phase owns its geometry and its own duration.
+function timing_group(k,paint) local(on,off,onset,y,l1,l2,b1,b2,r1,r2) (
+  on=cal_snap_field(k,3);off=cal_snap_field(k,4);onset=cal_snap_field(k,5);
+  y=g_cal_row_y+TIMING_STRIP_HEIGHT-TIMING_BAR_HEIGHT-2;
+  timing_audio_intervals(k);timing_midi_interval(k);
+  l1=-1;l2=-1;b1=-1;b2=-1;r1=-1;r2=-1;
+  g_timing_latency>=0&&timing_owned_segment(k,on,onset,y,0,TIMING_STATE_COMPLETE,paint) ? (l1=g_timing_owned_x1;l2=g_timing_owned_x2;);
+  g_timing_body>=0&&timing_owned_segment(k,onset,g_timing_body_end,y,1,g_timing_body_state,paint) ? (b1=g_timing_owned_x1;b2=g_timing_owned_x2;);
+  g_timing_release>=0&&timing_owned_segment(k,off,g_timing_release_end,y,2,g_timing_release_state,paint) ? (r1=g_timing_owned_x1;r2=g_timing_owned_x2;);
+  timing_bar_hit(k,l1,l2,y);timing_bar_hit(k,b1,b2,y);timing_bar_hit(k,r1,r2,y);
+  paint ? (
+    timing_phase_value(g_timing_latency,TIMING_STATE_COMPLETE);sprintf(#timing_l_label,"L%s",#timing_value);
+    timing_phase_value(g_timing_body,g_timing_body_state);sprintf(#timing_b_label,"B%s",#timing_value);
+    timing_phase_value(g_timing_release,g_timing_release_state);sprintf(#timing_r_label,"R%s",#timing_value);
+    timing_body_labels(y,l1,l2,b1,b2,1);
+    r1>=0 ? timing_label(#timing_r_label,r1,r2,y,g_timing_release_state==TIMING_STATE_INTERRUPTED ? 2 : 1);
+  );
+  // Velocity views already show the received events on the plot plateaus.
+  !(g_velocity_active&&g_note_marker_h>0) ? (
+    timing_midi_tick(k,on,y,0,paint);
+    g_timing_gate_closed ? timing_midi_tick(k,off,y,1,paint);
   );
   0;
 );
 
 // Prepared separately from the general footer: hover never retargets this data.
-function timing_selection_footer(ready) local(k,flags) (
+function timing_selection_footer(ready) local(k) (
   #cal_footer_selection="";#cal_footer_selection_compact="";
   k=g_cal_selected;
   ready&&g_timing_frame_ready&&slider13&&!timing_settings_pending()&&k>=0&&k<g_cal_count ? (
     timing_identity(k);strcpy(#cal_footer_selection_compact,#cal_field_text);
-    strcpy(#cal_footer_selection,#cal_field_text);flags=cal_snap_field(k,10);
-    flags&CAL_BAD ? (
-      strcat(#cal_footer_selection," · ");strcat(#cal_footer_selection,#timing_hint);
-    ) : (
-      timing_audio_intervals(k);timing_audio_caption(0);timing_midi_interval(k);
-      strcat(#cal_footer_selection," · ");strcat(#cal_footer_selection,#timing_audio_caption);
-      strcat(#cal_footer_selection," · MIDI ");strcat(#cal_footer_selection,#timing_gate_caption);
-    );
+    strcpy(#cal_footer_selection,#cal_field_text);
+    timing_audio_intervals(k);timing_audio_caption();
+    strcat(#cal_footer_selection," · ");strcat(#cal_footer_selection,#timing_audio_caption);
   );
   0;
 );
@@ -558,8 +585,8 @@ function timing_row_layout(ready,paint) local(k) (
   #cal_row_message=!ready||!g_timing_frame_ready ? "Measurements updating" : timing_settings_pending() ? "New batch pending" : "";
   slider13&&g_panels_fit ? (
     paint ? (
-      timing_text("AUDIO",4,g_cal_row_y+2,12,0.75,g_plot_x-8);
-      timing_text("MIDI",4,g_cal_row_y+2+TIMING_LANE_HEIGHT+TIMING_LANE_GAP,12,0.75,g_plot_x-8);
+      timing_text("Gesture",4,g_cal_row_y+1,TIMING_HEADING_FONT,0.9,g_plot_x-8);
+      timing_text("Timing",4,g_cal_row_y+1+TIMING_HEADING_FONT,TIMING_HEADING_FONT,0.9,g_plot_x-8);
     );
     g_cal_row_data ? (
       k=0;loop(g_cal_count,
@@ -567,8 +594,8 @@ function timing_row_layout(ready,paint) local(k) (
         k+=1;
       );
     );
-    g_cal_strip_subject>=0 ? (
-      g_cal_row_hover=mouse_y<g_cal_row_y+TIMING_LANE_HEIGHT+2 ? 8 : 1;
+    g_cal_strip_subject>=0 || (mouse_x>=0&&mouse_x<g_plot_x&&mouse_y>=g_cal_row_y&&mouse_y<g_midi_y) ? (
+      g_cal_row_hover=8;
       g_cal_row_hover_x=mouse_x;g_cal_row_hover_right=mouse_x+1;
     );
     paint&&strlen(#cal_row_message) ? timing_text(#cal_row_message,g_plot_x,g_cal_row_y+2,12,0.85,g_plot_w);
@@ -1161,13 +1188,25 @@ function timing_hover_content(k, kind) local(m, flags) (
   sprintf(#help_current, "%s %d · %d notes", cal_snap_field(k, 22) ? "Gesture" : "Note", k + 1, cal_snap_field(k, 20));
   kind < 0 ? (
     strcpy(#help_title, #help_current);
-    #help_body="Linked stereo response. Click selects for status details without holding capture; background click or Esc clears selection. Freeze stops acquisition explicitly.";
-    timing_audio_intervals(k);timing_audio_caption(0);timing_midi_interval(k);
-    strcat(#help_body," ");strcat(#help_body,#timing_audio_caption);strcat(#help_body," · MIDI ");strcat(#help_body,#timing_gate_caption);
-    timing_phase_value(g_timing_body,g_timing_body_running,0);sprintf(#timing_line," · Body %s",#timing_value);strcat(#help_body,#timing_line);
-    timing_format_value(cal_metric(k,1),1);sprintf(#timing_line," · Rise %s.",#timing_value);strcat(#help_body,#timing_line);
-    strcat(#help_body," S is Onset to Quiet including Release, not the Body block alone; * means provisional, not confirmed.");
-    timing_format_value(mem[MEM_CAL_STATS+1],0);sprintf(#timing_line," Batch onset %s",#timing_value);strcat(#help_body,#timing_line);
+    timing_audio_intervals(k);timing_audio_caption();timing_midi_interval(k);
+    strcpy(#help_body,#timing_audio_caption);
+    timing_phase_value(g_timing_span,TIMING_STATE_COMPLETE);
+    sprintf(#timing_line,"\nMIDI Duration %s · Audio Span %s",#timing_gate_caption,#timing_value);strcat(#help_body,#timing_line);
+    sprintf(#timing_line,"\nCapture time: MIDI on %.3f s",g_timing_gate_on);strcat(#help_body,#timing_line);
+    g_timing_gate_closed ? sprintf(#timing_line," · MIDI off %.3f s",g_timing_gate_off) : #timing_line=" · MIDI off unavailable";
+    strcat(#help_body,#timing_line);
+    strcat(#help_body,g_timing_latency>=0 ? (g_timing_start_unverified ?
+      "\nObserved Latency: received on to detected Onset; isolation not verified." : "\nLatency complete: received on to attributable Onset.") :
+      "\nAttributable Onset unavailable; no Latency, Body or Audio Span inferred.");
+    g_timing_body>=0 ? strcat(#help_body,g_timing_body_state==TIMING_STATE_COMPLETE ?
+      (g_timing_body_quiet ? "\nBody complete: Onset to earlier confirmed Quiet." : "\nBody complete: Onset to final off.") :
+      g_timing_body_state==TIMING_STATE_PROVISIONAL ? "\nBody provisional: observation ongoing." : "\nBody interrupted: observation ended before off or Quiet.");
+    g_timing_release>=0 ? strcat(#help_body,g_timing_release_state==TIMING_STATE_COMPLETE ? "\nPost-off complete: confirmed Quiet." :
+      g_timing_release_state==TIMING_STATE_PROVISIONAL ? "\nPost-off provisional: observation ongoing, no confirmed Quiet." :
+      "\nPost-off interrupted: observation ended before confirmed Quiet.") : strcat(#help_body,"\nNo supported post-off interval.");
+    g_timing_nonisolated ? strcat(#help_body,"\nNon-isolated / unverified attribution: available audio times describe combined audio, not isolated instrument Release.");
+    strcpy(#help_compact,#help_body);
+    timing_format_value(mem[MEM_CAL_STATS+1],0);sprintf(#timing_line,"\nBatch onset %s",#timing_value);strcat(#help_body,#timing_line);
     timing_format_value(mem[MEM_CAL_STATS+13],3);sprintf(#timing_line," / release %s.",#timing_value);strcat(#help_body,#timing_line);
   ) : (
     #help_title = kind == 0 ? "Onset" : kind == 1 ? "First peak" : kind == 2 ? "Max peak" : "Quiet";
@@ -1190,13 +1229,7 @@ function timing_hover_content(k, kind) local(m, flags) (
     );
   );
   timing_state(k); sprintf(#timing_line, "\n%s · %s", #timing_state, #timing_hint); strcat(#help_body, #timing_line);
-  sprintf(#help_compact,"%s. %s",#timing_state,#timing_hint);
-  kind<0 ? (
-    timing_audio_caption(1);strcat(#help_compact," ");strcat(#help_compact,#timing_audio_caption);
-    strcat(#help_compact," · MIDI ");strcat(#help_compact,#timing_gate_caption);
-    strcat(#help_compact,". * provisional; S includes release. Click selects; Freeze stops capture.");
-  ) : strcat(#help_compact," ");
-  kind>=0 ? strcat(#help_compact,#help_body);
+  kind>=0 ? strcpy(#help_compact,#help_body);
   strcpy(#help_samples, #help_current);
   0;
 );
@@ -1211,9 +1244,10 @@ function timing_batch_help(metric) local(n) (
 function timing_status_content(field) local(k) (
   k=g_cal_strip_subject>=0 ? g_cal_strip_subject : g_cal_selected;
   k>=0&&k<g_cal_count ? timing_hover_content(k,-1) : (
-    #help_title="Timing timeline";#help_current="";
-    #help_body="All visible groups share the plot time scale. Red is latency, white is pre-release body, gray is release; S means total audio span including release.";
-    strcat(#help_body," Black labels stay inside bars; compact L/S/R values share ms. Narrow bars keep values in tooltips. Click selects, never holds capture.");
+    #help_title="Gesture timing";#help_current="";
+    #help_body="Red: Latency. Light blue: Body. Gray: Release or observed post-off interval. Blue triangles point up at MIDI on and down at MIDI off.";
+    strcat(#help_body," In velocity views they sit on the plot plateaus instead of above the bars.");
+    strcat(#help_body," * / amber: provisional. ! / coral: interrupted. Narrow phases keep values in tooltips. Click selects without holding capture.");
     strcpy(#help_compact,#help_body);strcpy(#help_samples,#help_current);
   );
   0;

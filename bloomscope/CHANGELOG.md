@@ -1,6 +1,12 @@
 # BloomScope changelog
 
-## 0.1.15 — Unreleased
+## 0.1.16 — Unreleased
+
+- Unify Gesture timing with MIDI endpoint ticks and per-phase duration labels. (https://github.com/solyarisoftware/reaper/issues/40)
+- Show mixed, provisional and interrupted observations without changing batch eligibility. (https://github.com/solyarisoftware/reaper/issues/40)
+- Start fresh when playback restarts from project zero after Stop.
+
+## 0.1.15 — 2026-12-09
 
 - Start a fresh acquisition after Freeze and clear batch statistics with Clear. (https://github.com/solyarisoftware/reaper/issues/41)
 - Preserve history across Stop and Play, with a new segment on resume. (https://github.com/solyarisoftware/reaper/issues/41)

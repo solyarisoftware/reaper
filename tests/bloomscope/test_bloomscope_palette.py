@@ -102,7 +102,7 @@ class PaletteTests(unittest.TestCase):
         self.assertEqual(changed["left"], 0x123456)
         self.assertIn('"landmarks=", 10', self.palette)
         self.assertIn("palette_unpack(0xFFFFFF, alpha)", self.palette)
-        self.assertIn("TIMING_BODY_RGB = 0xFFFFFF", self.palette)
+        self.assertIn("phase == 1 ? palette_midi_rgb", self.palette)
         self.assertIn("TIMING_RELEASE_RGB = 0xB8B8B8", self.palette)
         timing = (SRC / "bloomscope_timing.jsfx-inc").read_text()
         self.assertIn("palette_landmarks", timing)

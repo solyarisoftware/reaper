@@ -1,5 +1,26 @@
 # BloomScope tests
 
+## Gesture timing ([#40](https://github.com/solyarisoftware/reaper/issues/40))
+
+Generate `build_timing_host_probe.py <external-output.jsfx>` and open its FX UI
+in a disposable project. The probe flattens the production layout, snapshot,
+timing and drawing code. It feeds synthetic accepted trials and segment
+snapshots. Read `BloomScope_Timing_Probe_v1` via `gmem`: completion magic is
+9819 at slot 0, assertion and failure counts at slots 1/2, failed indices from 32.
+
+BloomScope 0.1.16 passed **214 assertions** on REAPER 7.86 x64 / Windows 11.
+Cases include isolated timing, a mixed response with confirmed off/Quiet and no
+batch Release, an open tail, an interrupted tail, missing Onset, Quiet before off,
+and Onset after off. The calibration probe also checks that the first Note On
+on replay is observable but remains excluded from the batch with retained history.
+Native font checks cover phase-label fit, a separate dark-red
+Latency label plus black Body label, and omission when the fallback cannot fit.
+Color checks cover dark-red interrupted bar text and phase/state colors in the footer.
+The probe also checks segment ownership, clipped/coincident MIDI endpoints and
+selection with synthetic pointer input. This runs the actual EEL2 display code and
+native GFX primitives, not a sampler session or a detector-threshold retest. The
+older paired-lane results below describe their respective historical versions.
+
 ## Acquisition lifecycle ([#41](https://github.com/solyarisoftware/reaper/issues/41))
 
 The 0.1.15 lifecycle checks use a disposable project copy and an instrumented
@@ -20,6 +41,10 @@ Observed on REAPER 7.86 x64 / Windows 11, WASAPI, 48 kHz / 256 samples:
 - Clear reset both epochs once in each transport/Freeze state. Accepted GUI
   snapshots showed the reset MIDI/gesture history and empty batch counts. Clear
   while frozen left Freeze on.
+- A follow-up native pass confirmed that playback from zero resets acquisition
+  and calibration once, whether the cursor moved there while stopped or was
+  already there. Replaying at 2 s preserves history. At 48 kHz / 256 the first
+  playing callback was one block before zero, which the restart check accommodates.
 
 This run does not bracket pending Quiet at the Stop callback, exercise hover/click
 in the host, or verify passthrough with a signal comparison. Existing source/model

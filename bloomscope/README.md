@@ -217,7 +217,7 @@ menu/control changes in open CRs are not yet the installed interface.
 Control panel
 Audio plot area: linked Stereo, Overlay, or Split
 Shared time axis
-Timing panel: AUDIO lane + MIDI lane, when timing is enabled
+Timing panel: Gesture timing lane, when timing is enabled
 MIDI strip: received pitches and gates, when available
 Status bar
 ```
@@ -269,25 +269,29 @@ off. The alternative **Velocity strip** is a preview display.
 
 ### 3. Timing panel
 
-The paired **AUDIO lane** and **MIDI lane** share the plot's temporal scale and show
-every supported visible group, not only the selected one:
+The **Gesture timing** lane shares the plot's time scale and shows every supported
+visible group, not only the selected one:
 
-- **Red Latency:** first on → Onset; waiting, not audio already present.
-- **White Body:** Onset → final off, capped at an earlier eligible Quiet.
-- **Gray Release:** eligible final off → Quiet.
-- **Blue MIDI duration:** first received on → final matched off.
+- **Red Latency (`L`):** first on → attributable Onset.
+- **Light-blue Body (`B`):** Onset → final off, capped at an earlier confirmed Quiet.
+- **Gray Release (`R`):** final off → Quiet, or a qualified observed post-off interval.
+- **Blue MIDI triangles:** ▲ received Note On, ▼ received Note Off. In velocity views they sit at the ends of the plot plateaus and use the same size as the MIDI strip. Otherwise, the gesture endpoints are shown above the timing bars.
 
-In the current release, a white Body can contain a compact summary such as
-**`L15 S2910 R560 ms`** when separate labels do not fit. `L` is Latency, `S` is total
-Audio Span, and `R` is Release; **S is not the duration of Body**. Narrow bars keep
-true width and omit text rather than stretching geometry or shrinking the font.
-Hover supplies complete values. Continuation chevrons indicate clipped/open bounds,
-not invented Note Off or Quiet events.
+An amber border and `*` mark a provisional interval; a coral border and `!` mark
+an interrupted interval. A post-off observation stops at the last observed boundary
+without inventing Quiet. A mixed response with confirmed off and Quiet can show
+their elapsed time without claiming isolated Release or entering the batch. If
+attributable Onset is missing, Latency, Body and Audio Span remain unavailable.
+If the first Note On comes too soon after Play to observe a full quiet lead-in,
+and the available lead-in samples are quiet, timings can still be displayed as
+observations. They are marked **Lead-in not observed** and excluded from the
+isolated batch, even when the previous playback remains visible.
 
-In 0.1.12, an audio exclusion can suppress the AUDIO intervals even though the
-Gesture and its MIDI duration remain identifiable. [#40] requests more informative
-observed intervals, per-section completion states and Body-only labels, with Span
-in tooltips. Do not mistake that requested behavior for the current rendering.
+Labels show their own durations in whole milliseconds. When Latency is too narrow,
+its separate dark-red `L` label can sit inside Body if both labels fit; otherwise
+it stays in the tooltip. Geometry never stretches to fit text. **MIDI Duration**
+(first on → final off) and **Audio Span** (Onset → confirmed Quiet) are tooltip
+values, not in-bar summaries.
 
 ### 4. MIDI strip
 
@@ -297,7 +301,7 @@ Off, Plot only or Linked to MIDI; continuous/dashed guides distinguish on/off.
 Velocity values are shown above their plot steps; the current lower strip labels
 pitch only. Dense labels may be omitted, with hover access retained.
 
-This strip is separate from the Timing panel's MIDI lane. **Independent strip
+This strip is separate from the Gesture timing lane's MIDI endpoint ticks. **Independent strip
 visibility is not yet a released option:** [#38] adds a Show MIDI strip switch,
 hidden by default for new instances, and gesture-scoped note callouts. Optional
 MIDI input in the current release must not be confused with that requested switch.
@@ -331,7 +335,10 @@ The current acquisition controls behave as follows:
 | **Freeze OFF** | Discards the held acquisition and batch. Starts fresh immediately during Play, or waits with an empty panel while stopped. |
 | **Clear** | Discards audio/MIDI history, gestures, selection and batch statistics without changing settings, Freeze or transport. |
 | **Stop** | Retains the graph and completed batch results. Interrupts active observations without inferring a note-off or Quiet. Does not toggle manual Freeze. |
-| **Play after Stop** | With Freeze off, appends a new segment on the same acquisition timeline. The graph breaks at the boundary; no samples or measurements bridge the gap. |
+| **Play after Stop, away from zero** | With Freeze off, appends a new segment without bridging the gap. |
+| **Play after Stop, from zero** | Keeps the history available while stopped, then performs a full Clear at Play if Freeze is off, even if Stop already returned the cursor to zero. |
+
+A seek or Repeat wrap while playing does not trigger Clear.
 
 Older projects and presets retain the hidden `Reset on play start` parameter in its
 original slot. Both saved values now use the same Stop → Play preservation policy;
@@ -355,7 +362,7 @@ or numeric label was repainted.
 
 The opening Overlay image shows three completed groups and a clipped, still-partial
 next response at the right edge. Green/amber separate Left and Right; blue horizontal
-steps show velocity. The paired AUDIO/MIDI bars remain visible for supported groups.
+steps show velocity. This 0.1.12 screenshot shows the former paired AUDIO/MIDI bars.
 Click one for details without stopping acquisition.
 
 ### 2. An isolated attack: one gate, one response
@@ -473,7 +480,8 @@ articulation metadata. Neither action changes audio-device settings. Helper scop
 [docs/loop-companion.md](docs/loop-companion.md).
 
 This README describes the current source, not the target state of every open CR.
-The lifecycle changes ([#41]) are in 0.1.15 (unreleased). CC overlays ([#43]),
+The lifecycle changes ([#41]) are in 0.1.15 and Gesture timing ([#40]) is in
+0.1.16 (unreleased). CC overlays ([#43]),
 retained-history navigation ([#44]) and Bars windows ([#45]) are requests, not
 released features. The issue tracker holds their scope and acceptance criteria;
 this page is not a second roadmap.

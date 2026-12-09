@@ -528,7 +528,9 @@ class CaptureLifecycleModel:
 
     def block(self, position, length, state=1, freeze=False, clear=False, rate=None, sample=1):
         rate_change = rate is not None and rate != self.rate
-        if clear or (self.previous_freeze and not freeze) or rate_change:
+        near_zero = abs(position) <= (length + 1) / self.rate
+        restart = state == 1 and self.previous_state == 0 and near_zero and not freeze and self.stream_n > 0
+        if clear or restart or (self.previous_freeze and not freeze) or rate_change:
             if rate_change:
                 self.rate = rate
                 self.previous_freeze = freeze
@@ -633,6 +635,46 @@ def test_lifecycle_clear_and_thaw_while_not_acquiring():
     assert not c.points
 
 
+def test_lifecycle_rewind_to_zero_only_clears_on_next_play():
+    c = CaptureLifecycleModel()
+    c.block(2, 32)
+    old = c.points.copy()
+    c.block(2, 32, state=0)
+    c.block(0, 32, state=0)
+    c.block(0, 32, state=0)
+    assert c.points == old
+    c.block(-32 / c.rate, 32, sample=2)  # REAPER can preroll by one callback.
+    assert len(c.points) == 1 and c.points[0][1:] == ((2,) * HOP, True)
+    c.block(0, 32, sample=3)
+    assert len(c.points) == 2
+
+
+def test_lifecycle_stop_returning_to_zero_clears_on_play_but_live_wrap_retains():
+    c = CaptureLifecycleModel()
+    c.block(0, 32)
+    c.block(2, 32)
+    c.block(0, 32)
+    assert len(c.points) == 3 and c.points[-1][2]
+    c.block(0, 32, state=0)
+    assert len(c.points) == 3
+    c.block(0, 32)
+    assert len(c.points) == 1 and c.points[-1][2]
+
+
+def test_lifecycle_moving_away_cancels_rewind_and_freeze_prevents_clear():
+    c = CaptureLifecycleModel()
+    c.block(2, 32)
+    c.block(2, 32, state=0)
+    c.block(0, 32, state=0)
+    c.block(3, 32, state=0)
+    c.block(3, 32)
+    assert len(c.points) == 2
+    c.block(3, 32, state=0, freeze=True)
+    c.block(0, 32, state=0, freeze=True)
+    c.block(0, 32, freeze=True)
+    assert len(c.points) == 2
+
+
 def test_capture_memory_map_rebuild_keeps_ui_fixed_and_checks_capacity():
     # Fixed UI, bounded C note storage, then the preserved B capture strides.
     midi_slots = 4096 * (10 + 8 + 1) + 2 * 2048 + 8 * 256 + 256
@@ -668,7 +710,9 @@ def test_capture_source_uses_host_lifecycle_and_fixed_ui_map():
     assert 'slider7:1<0,1,1>-Reset on play start' in main
     clear = main.split('function acquisition_clear()', 1)[1].split('@sample', 1)[0]
     assert clear.count('acquisition_clear();') == 1
-    assert 'block_clear || (cap_prev_freeze && !block_freeze)' in clear
+    assert 'block_clear || block_restart || (cap_prev_freeze && !block_freeze)' in clear
+    assert 'abs(play_position) <= (samplesblock+1)/max(srate,1)' in clear
+    assert 'play_state == 1 && cap_prev_state == 0 && block_starts_near_zero && !block_freeze && cap_stream_n>0' in clear
     assert 'block_freeze = slider1;' in clear and 'capture_block(block_freeze);' in clear
     assert 'cap_freeze = freeze;' in capture
     first, last = (i for i in range(len(clear))

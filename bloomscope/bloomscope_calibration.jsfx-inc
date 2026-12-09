@@ -101,6 +101,7 @@ function cal_interrupt(reason) (
   memset(MEM_CAL_KEYS, 0, 2048);
   cal_notes_down = 0;
   cal_prequiet = 0;
+  cal_allow_initial_baseline = 0;
   cal_last_t = -1;
   cal_reset_envelope();
   0;
@@ -156,6 +157,7 @@ function cal_reset_data() (
   cal_count = 0;
   cal_block_active = -1; cal_block_count = 0;
   cal_allow_initial_baseline = 1;
+  cal_segment_start_clock = 0;
   cal_skipped = 0; cal_queue_lost = 0;
   cal_active = -1;
   cal_clock = 0;
@@ -229,6 +231,10 @@ function cal_block() local(changed) (
       cal_prev_running ? cal_qualify_position_jump();
     );
     cal_running != cal_prev_running || (cal_running && cap_boundary) ? cal_interrupt(3);
+    cal_running && !cal_prev_running && !cap_position_jump ? (
+      cal_segment_start_clock = cal_clock;
+      cal_allow_initial_baseline = 1;
+    );
     cal_prev_running = cal_running;
     cal_running ? (
       // Fixed, audio-thread-only copy of the one trial that can change across
@@ -276,17 +282,18 @@ function cal_join_phrase(t, amp) local(k, flags) (
   0;
 );
 
-function cal_event(msg1, pitch, velocity, t, amp) local(type, ch, key, flags, k, i, isolated, matched, verified) (
+function cal_event(msg1, pitch, velocity, t, amp) local(type, ch, key, flags, k, i, isolated, matched, verified, segment_age, initial) (
   type = msg1 & 240; ch = msg1 & 15;
   key = MEM_CAL_KEYS + ch * 128 + pitch;
   type == 144 && velocity > 0 ? (
-    // At the very start of a capture there is no history in which the required
-    // quiet lead-in could have been observed: missing evidence is not evidence of
-    // sound, so a note in the first hops without a position jump is
-    // inspectable, but ineligible for batch statistics without observed quiet.
+    // The first on after Play may precede a full lead-in. Only grant the
+    // exception when every available pre-on sample in this segment was quiet.
+    // Retained points from earlier plays are not evidence for this segment.
     verified = cal_prequiet >= cal_baseline_samples;
-    isolated = !cal_queue_lost && cal_notes_down == 0 &&
-               (verified || (cal_allow_initial_baseline && cap_n * CAP_HOP < cal_baseline_samples));
+    segment_age = cal_clock - cal_segment_start_clock;
+    initial = cal_allow_initial_baseline && segment_age < cal_baseline_samples && cal_prequiet >= segment_age;
+    cal_allow_initial_baseline = 0;
+    isolated = !cal_queue_lost && cal_notes_down == 0 && (verified || initial);
     cal_active >= 0 ? (
       flags = cal_field(cal_active, 10);
       (flags & CAL_OFF) && (flags & CAL_QUIET) && !cal_waiting_latest ? cal_complete();
