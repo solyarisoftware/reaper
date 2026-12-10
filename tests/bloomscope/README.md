@@ -12,7 +12,8 @@ For MIDI gesture IDs, build `build_loop_host_probe.py <external-output-directory
 The isolated `BloomScope_Gesture_ID_Probe_v1` namespace reports completion,
 assertions and failures at slots 10000–10002. In REAPER 7.86, all 19 assertions
 passed (same-sample order, repeated notes, rest boundary, seeks, verified Repeat,
-ring eviction and unmatched offs). The timing UI probe passed 293 assertions,
+ring eviction and unmatched offs). The timing UI probe passed 293 assertions in
+the 0.1.18 release snapshot and 292 in 0.1.19 without the legacy lane heading,
 including the shared label, callout placement away from a trace, leader anchors,
 Shift-scroll selection over coincident steps, and the three Plot MIDI labels modes
 in Stereo, Overlay and Split. Compact labels preserve full strip/tooltip identity

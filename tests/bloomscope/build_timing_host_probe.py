@@ -318,8 +318,6 @@ function ui_settings_legend_test() local(width,kind) (
 );
 function ui_badge_test() local(k,p,kind,x,y,old_font) (
   ui_fixture();ui_mouse(1);ui_assert(TIMING_BAR_HEIGHT==12&&TIMING_STRIP_HEIGHT==30);
-  gfx_setfont(1,"Arial",TIMING_HEADING_FONT,0);gfx_measurestr("Gesture",heading_w,heading_h);
-  ui_assert(heading_w<=g_plot_x-8&&heading_h<=TIMING_HEADING_FONT+2);
   ui_assert(MEM_GUI_PACK-MEM_GUI_BADGES==CAL_CAPACITY*8*16);
   ui_assert(MEM_GUI_END<=MEM_CAPTURE_BASE&&MEM_GUI_VELOCITY>MEM_GUI_PACK);
   ui_assert(g_badge_count>0);k=0;

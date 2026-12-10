@@ -32,12 +32,11 @@ PLOT_LEGEND_FONT = 13;   // the Overlay legend: a key to be read, not a caption
 AXIS_LABEL_SPACING = 18;
 BAR_FONT = FONT_SIZE - 3;
 
-PLOT_LEFT = 56;          // gutter fits dB labels and the two-line timing heading
+PLOT_LEFT = 56;          // gutter fits dB labels
 PLOT_RIGHT = 12;
 VELOCITY_RIGHT = 54;     // independent right-axis ticks and label
 STATUS_TEXT_MARGIN = 24; // unchanged audio status row
-TIMING_STRIP_HEIGHT = 30; // one true-scale lane and a two-line gutter label
-TIMING_HEADING_FONT = 13;
+TIMING_STRIP_HEIGHT = 30; // one true-scale lane
 TIMING_BAR_HEIGHT = 12;
 RESPONSE_PANEL_HEIGHT = TIMING_STRIP_HEIGHT; // legacy geometry alias, no result panel
 TIMING_STATUS_HEIGHT = TIMING_STRIP_HEIGHT;

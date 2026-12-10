@@ -107,10 +107,9 @@ class SelectionTests(unittest.TestCase):
         self.assertIn("loop(g_cal_count", row)
         self.assertIn("mem[MEM_CAL_VISIBLE+k] ? (timing_group(k,paint)", row)
         self.assertNotIn("k=g_cal_selected", row)
-        self.assertIn('timing_text("Gesture"', row)
-        self.assertIn('timing_text("Timing"', row)
+        self.assertNotIn('timing_text("Gesture"', row)
+        self.assertNotIn('timing_text("Timing"', row)
         self.assertIn("TIMING_STRIP_HEIGHT = 30", self.layout)
-        self.assertIn("TIMING_HEADING_FONT = 13", self.layout)
         self.assertIn("TIMING_BAR_HEIGHT = 12", self.layout)
         self.assertNotIn("TIMING_LANE_GAP", self.layout)
 

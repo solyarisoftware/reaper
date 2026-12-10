@@ -154,6 +154,7 @@ desc:BloomScope
 //   [script main=main] bloomscope_track_context.lua
 // @changelog
 //   Default new instances to Gesture analysis and name the single-note mode Isolated notes.
+//   Remove the redundant Gesture Timing caption beside the timing lane.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 

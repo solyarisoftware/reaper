@@ -3,6 +3,7 @@
 ## 0.1.19 — 2026-12-10
 
 - Default new instances to Gesture analysis and name the single-note mode Isolated notes.
+- Remove the redundant Gesture Timing caption beside the timing lane.
 
 ## 0.1.18 — 2026-12-10
 

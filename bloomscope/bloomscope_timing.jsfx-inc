@@ -584,10 +584,6 @@ function timing_row_layout(ready,paint) local(k) (
   ready ? cal_statistics();timing_footer(ready,g_timing_frame_ready);
   #cal_row_message=!ready||!g_timing_frame_ready ? "Measurements updating" : timing_settings_pending() ? "New batch pending" : "";
   slider13&&g_panels_fit ? (
-    paint ? (
-      timing_text("Gesture",4,g_cal_row_y+1,TIMING_HEADING_FONT,0.9,g_plot_x-8);
-      timing_text("Timing",4,g_cal_row_y+1+TIMING_HEADING_FONT,TIMING_HEADING_FONT,0.9,g_plot_x-8);
-    );
     g_cal_row_data ? (
       k=0;loop(g_cal_count,
         mem[MEM_CAL_VISIBLE+k] ? (timing_group(k,paint);g_timing_groups_drawn+=1;);
