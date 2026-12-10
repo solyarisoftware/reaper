@@ -73,9 +73,10 @@ remains an audio-only envelope viewer.
 3. Prepare a short example: one isolated note, a chord or a connected phrase.
    Leave a quiet lead-in and enough space afterward to observe its full tail.
 4. From the plot's right-click menu, enable **Gesture timing → Show lane**
-   and choose **Calibration unit → Phrase / Gesture**. Use **Note** instead for
-   controlled, isolated single-note trials. Enable **Tooltips → On** for definitions
-   and complete values; tooltips are off by default.
+   and use **Calibration unit → Gesture**, the default for new instances. Choose
+   **Isolated notes** for controlled single-note trials. Existing saved choices
+   keep the same behavior. Enable **Tooltips → On** for definitions and complete
+   values; tooltips are off by default.
 5. Start playback with **Freeze off**. Wait for the response and its tail, then use
    **Freeze** to hold the acquired history for inspection. Click the group for
    details; selection itself does not stop acquisition.
@@ -129,8 +130,9 @@ Gesture membership and audio isolation are different questions. A recognized gro
 can be **Non-isolated** because an earlier tail was already sounding at its start.
 Neither an empty MIDI gap nor non-overlapping note bars prove a clean audio baseline.
 
-**Note mode** is the narrower alternative for isolated gates. Neither mode recovers
-separate voice envelopes from a chord, nor measures every internal legato transition.
+**Isolated notes** is the narrower alternative for isolated gates. Neither mode
+recovers separate voice envelopes from a chord or measures every internal legato
+transition.
 
 ## Measure how the sound unfolds
 

@@ -123,8 +123,8 @@ final off and Quiet are already confirmed can complete before another on arrives
 This MIDI rest is separate from baseline and final Quiet confirmation; a split
 invents no final Quiet or Max peak.
 
-**Note** instead requires isolated gates; overlapping gates or MIDI integrity loss
-make per-note attribution unsafe. Repeated notes are paired from the received MIDI
+**Isolated notes** instead requires isolated gates; overlapping gates or MIDI
+integrity loss make per-note attribution unsafe. Repeated notes are paired from the received MIDI
 stream; a missing matching event does not acquire an invented start/end. Sustain
 pedal can affect the instrument's audio, but it does not turn a received Note Off
 into a held MIDI gate in the grouping rule.

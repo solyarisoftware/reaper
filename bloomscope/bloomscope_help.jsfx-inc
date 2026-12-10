@@ -40,7 +40,7 @@ function help_guide_menu() local(right, choice) (
             "||>MIDI display|%sTiming (default)|%sVelocity gate|<%sVelocity strip (preview)|"
             ">Plot MIDI labels|%sVelocity|%sPitch + velocity (default)|<%sFull callout|"
             ">MIDI guides|%sOff|%sPlot only|<%sLinked to MIDI (default)|%sShow MIDI strip (default: Off)||"
-            ">Gesture timing|%sShow lane (default: Off)|>Calibration unit|%sNote (default)|<%sPhrase / Gesture|<Reset calibration|"
+            ">Gesture timing|%sShow lane (default: Off)|>Calibration unit|%sIsolated notes|<%sGesture (default)|<Reset calibration|"
             ">Quiet threshold|%s-72 dBFS|%s-60 dBFS (default)|%s-54 dBFS|%s-48 dBFS|%s-42 dBFS|%s-36 dBFS|<%s-30 dBFS|Measurement settings||"
             ">Tooltips|%sOff (default)|<%sOn|>Colors|<Reload colors",
             slider12 == 0 ? "!" : "", slider12 == 1 ? "!" : "", slider12 == 2 ? "!" : "",

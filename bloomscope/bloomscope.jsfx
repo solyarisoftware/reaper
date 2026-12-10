@@ -1,7 +1,7 @@
 desc:BloomScope
 // @description BloomScope
 // @author Giorgio Robino
-// @version 0.1.18
+// @version 0.1.19
 // @about
 //   See how your instrument's sound unfolds in relation to MIDI notes.
 //
@@ -153,9 +153,7 @@ desc:BloomScope
 //   [script main=main] bloomscope_loop_companion.lua
 //   [script main=main] bloomscope_track_context.lua
 // @changelog
-//   Make the MIDI strip optional, hidden by default, without hiding plot velocity steps.
-//   Give notes stable gesture-local IDs and full tooltips, including coincident steps via Shift-scroll.
-//   Choose Velocity, Pitch + velocity (default), or Full callout from the Plot MIDI labels menu.
+//   Default new instances to Gesture analysis and name the single-note mode Isolated notes.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 
@@ -191,7 +189,8 @@ slider15:500<10,5000,10>-First peak search window (ms)
 slider16:50<1,500,1>-Quiet confirmation (ms)
 slider17:0<0,1,1>-Reset calibration
 slider18:0<0,1073741823,1>-Track context token
-slider19:0<0,1,1{Note,Phrase / Gesture}>-Calibration unit
+// Keep saved values: 0 = isolated notes, 1 = gesture (fresh-instance default).
+slider19:1<0,1,1{Isolated notes,Gesture}>-Calibration unit
 slider20:0<0,1,1{Off,On}>-Hover tooltips
 // Appended: existing preset parameter slots are not reordered or repurposed.
 slider21:-60<-96,-6,1>-Onset threshold (dBFS)

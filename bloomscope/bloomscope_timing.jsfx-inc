@@ -290,7 +290,7 @@ function timing_footer(ready, frame_ready) local(k, flags, n, m) (
       strcat(#cal_footer_medians_compact, #timing_footer_part);
       m += 1;
     );
-    sprintf(#timing_footer_part, "Batch median (%s): %s", g_cal_mode ? "Gesture" : "Note", #cal_footer_medians);
+    sprintf(#timing_footer_part, "Batch median (%s): %s", g_cal_mode ? "Gesture" : "Isolated notes", #cal_footer_medians);
     strcpy(#cal_footer_medians, #timing_footer_part);
     // Clear short words, never single-letter codes; the timing strip names the
     // full intervals. Optional audio fields are dropped before this summary.
@@ -681,7 +681,7 @@ function timing_setting_value(setting) (
   setting == 1 ? sprintf(#timing_setting, "Quiet threshold: %.0f dBFS", slider14) :
   setting == 2 ? sprintf(#timing_setting, "First search: %.0f ms", slider15) :
   setting == 3 ? sprintf(#timing_setting, "Quiet confirm: %.0f ms", slider16) :
-  sprintf(#timing_setting, "Unit: %s", slider19 ? "Gesture" : "Note");
+  sprintf(#timing_setting, "Unit: %s", slider19 ? "Gesture" : "Isolated notes");
   0;
 );
 

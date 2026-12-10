@@ -1,5 +1,9 @@
 # BloomScope changelog
 
+## 0.1.19 — 2026-12-10
+
+- Default new instances to Gesture analysis and name the single-note mode Isolated notes.
+
 ## 0.1.18 — 2026-12-10
 
 - Make the MIDI strip optional, hidden by default, without hiding plot velocity steps. (https://github.com/solyarisoftware/reaper/issues/38)

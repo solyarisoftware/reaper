@@ -140,7 +140,7 @@ class HelpTests(unittest.TestCase):
 
     def test_menu_default_labels_follow_fresh_slider_values(self):
         defaults = [(3, -60, '-60 dBFS'), (5, 1, '30 ms'), (9, 2, 'Off'),
-                    (12, 0, 'Timing'), (23, 1, 'Pitch + velocity'), (10, 2, 'Linked to MIDI'), (19, 0, 'Note'),
+                    (12, 0, 'Timing'), (23, 1, 'Pitch + velocity'), (10, 2, 'Linked to MIDI'), (19, 1, 'Gesture'),
                     (14, -60, '-60 dBFS'), (20, 0, 'Off')]
         menu = self.help.split('sprintf(#help_guide_menu,', 1)[1].split('gfx_showmenu(#help_guide_menu)', 1)[0]
         expected = [text for _, _, text in defaults]
@@ -148,6 +148,14 @@ class HelpTests(unittest.TestCase):
         for slider, value, _ in defaults + [(13, 0, 'Off')]:
             self.assertRegex(self.main, rf'(?m)^slider{slider}:{value}<')
         self.assertIn('>Gesture timing|%sShow lane (default: Off)', menu)
+
+    def test_calibration_unit_labels_keep_saved_value_order(self):
+        self.assertIn('slider19:1<0,1,1{Isolated notes,Gesture}>-Calibration unit', self.main)
+        self.assertIn('>Calibration unit|%sIsolated notes|<%sGesture (default)', self.help)
+        self.assertIn('slider19 == 0 ? "!" : "", slider19 == 1 ? "!" : ""', self.help)
+        self.assertIn('slider19 = choice - 25; sliderchange(slider19);', self.help)
+        self.assertIn('g_cal_mode ? "Gesture" : "Isolated notes"', self.timing)
+        self.assertIn('slider19 ? "Gesture" : "Isolated notes"', self.timing)
 
     def test_the_context_menu_is_announced_in_the_bar(self):
         """Every cell packed left, then the sentence; no flash, no status field."""
