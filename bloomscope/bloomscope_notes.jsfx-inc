@@ -4,6 +4,7 @@
 
 #note_name = "";
 #note_label = "";
+#note_event_text = "";
 #note_heading = "";
 
 // Shared MIDI palette: channel remains event data, not a colour encoding.
@@ -52,13 +53,21 @@ function note_pitch_name(pitch) local(pc) (
   0;
 );
 
-// Pitch stays in the lower strip; known velocity is labeled above its plot gate.
-// Unmatched offs never acquire a fabricated velocity.
-function note_event_label(k) (
+// Modes: velocity, pitch + velocity, or complete acquisition identity.
+// Unmatched offs never acquire a fabricated ID or velocity.
+function note_format_label(k,mode) (
   note_pitch_name(note_field(k,2));
-  sprintf(#note_label,"%s%d",#note_name,floor(note_field(k,2)/12)-1);
+  note_field(k,7) ? (
+    mode==0 ? sprintf(#note_event_text, "v%d", note_field(k,4)) :
+    mode==2 && note_gesture_id(k)>0 ?
+      sprintf(#note_event_text, "g%d n%d · %s v%d", note_gesture_id(k), note_id(k), #note_label, note_field(k,4)) :
+      sprintf(#note_event_text, "%s v%d", #note_label, note_field(k,4));
+    strcpy(#note_label, #note_event_text);
+  );
   0;
 );
+
+function note_event_label(k) ( note_format_label(k,2); );
 
 /** Filled heads with identical area, dimensions and opacity for up/down and
  * plot/strip. Note-on heads include their baseline pixel to meet the note bar.

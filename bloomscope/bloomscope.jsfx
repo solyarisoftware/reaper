@@ -1,7 +1,7 @@
 desc:BloomScope
 // @description BloomScope
 // @author Giorgio Robino
-// @version 0.1.17
+// @version 0.1.18
 // @about
 //   See how your instrument's sound unfolds in relation to MIDI notes.
 //
@@ -116,7 +116,9 @@ desc:BloomScope
 //   audio points; their full names join the white landmark legend. MIDI on/off
 //   retain blue heads in the lower strip. Velocity gates show numbers above their
 //   horizontal 0..127 plateaus. The optional lower MIDI strip is hidden by default;
-//   enable it from the plot menu. Plot steps keep their velocity labels.
+//   enable it from the plot menu. Plot MIDI labels offers Velocity, Pitch + velocity
+//   (default), or Full callout with MIDI gesture and note IDs and a leader line.
+//   With tooltips on, hover a step or label and Shift-scroll stacked steps.
 //   Independent Onset and Quiet thresholds default to -60 dBFS; Quiet also offers
 //   -72 dBFS. Quiet confirmation timestamps the start of the interval, not its end.
 //   Only finalized valid per-metric measurements enter the batch; an unverified
@@ -151,8 +153,9 @@ desc:BloomScope
 //   [script main=main] bloomscope_loop_companion.lua
 //   [script main=main] bloomscope_track_context.lua
 // @changelog
-//   Simplify the control bar and move Floor, RMS smoothing and Audio grid to the plot menu.
-//   Mark defaults in the plot menu and start new instances with Audio grid off.
+//   Make the MIDI strip optional, hidden by default, without hiding plot velocity steps.
+//   Give notes stable gesture-local IDs and full tooltips, including coincident steps via Shift-scroll.
+//   Choose Velocity, Pitch + velocity (default), or Full callout from the Plot MIDI labels menu.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 
@@ -194,6 +197,7 @@ slider20:0<0,1,1{Off,On}>-Hover tooltips
 slider21:-60<-96,-6,1>-Onset threshold (dBFS)
 // Display only. Projects without an explicit saved choice use the default.
 slider22:0<0,1,1{Off,On}>-Show MIDI strip
+slider23:1<0,2,1{Velocity,Pitch + velocity,Full callout}>-Plot MIDI labels
 // ===================================================================
 // IMPORTS - dependency order: MIDI reset precedes capture lifecycle hooks;
 // layout defines axes, then plot/notes render the two completed snapshots.
@@ -580,6 +584,7 @@ frame_ok ? (
   gfx_drawstr("Capture updating");
 );
 draw_calibration_markers(cal_frame_ok && frame_ok);
+draw_velocity_callouts(frame_ok, cbm_open() == 0);
 cbm_draw();
 ctl_draw_menu_hint();
 draw_timing_row(cal_frame_ok);

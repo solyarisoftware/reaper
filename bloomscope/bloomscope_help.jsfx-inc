@@ -38,11 +38,13 @@ function help_guide_menu() local(right, choice) (
             slider9 == 0 ? "!" : "", slider9 == 1 ? "!" : "", slider9 == 2 ? "!" : "");
     sprintf(#help_other_menu,
             "||>MIDI display|%sTiming (default)|%sVelocity gate|<%sVelocity strip (preview)|"
+            ">Plot MIDI labels|%sVelocity|%sPitch + velocity (default)|<%sFull callout|"
             ">MIDI guides|%sOff|%sPlot only|<%sLinked to MIDI (default)|%sShow MIDI strip (default: Off)||"
             ">Gesture timing|%sShow lane (default: Off)|>Calibration unit|%sNote (default)|<%sPhrase / Gesture|<Reset calibration|"
             ">Quiet threshold|%s-72 dBFS|%s-60 dBFS (default)|%s-54 dBFS|%s-48 dBFS|%s-42 dBFS|%s-36 dBFS|<%s-30 dBFS|Measurement settings||"
             ">Tooltips|%sOff (default)|<%sOn|>Colors|<Reload colors",
             slider12 == 0 ? "!" : "", slider12 == 1 ? "!" : "", slider12 == 2 ? "!" : "",
+            slider23 == 0 ? "!" : "", slider23 == 1 ? "!" : "", slider23 == 2 ? "!" : "",
             slider10 == 0 ? "!" : "", slider10 == 1 ? "!" : "", slider10 == 2 ? "!" : "", slider22 ? "!" : "",
             slider13 ? "!" : "", slider19 == 0 ? "!" : "", slider19 == 1 ? "!" : "",
             slider14 == -72 ? "!" : "", slider14 == -60 ? "!" : "", slider14 == -54 ? "!" : "", slider14 == -48 ? "!" : "",
@@ -61,23 +63,25 @@ function help_guide_menu() local(right, choice) (
     ) : choice >= 14 && choice <= 16 ? (
       slider12 = choice - 14; sliderchange(slider12);
     ) : choice >= 17 && choice <= 19 ? (
-      slider10 = choice - 17; sliderchange(slider10);
-    ) : choice == 20 ? (
+      slider23 = choice - 17; sliderchange(slider23);
+    ) : choice >= 20 && choice <= 22 ? (
+      slider10 = choice - 20; sliderchange(slider10);
+    ) : choice == 23 ? (
       slider22 = 1 - slider22; sliderchange(slider22);
-    ) : choice == 21 ? (
-      slider13 = 1 - slider13; sliderchange(slider13);
-    ) : choice == 22 || choice == 23 ? (
-      slider19 = choice - 22; sliderchange(slider19);
     ) : choice == 24 ? (
+      slider13 = 1 - slider13; sliderchange(slider13);
+    ) : choice == 25 || choice == 26 ? (
+      slider19 = choice - 25; sliderchange(slider19);
+    ) : choice == 27 ? (
       slider17 = 1; sliderchange(slider17);
-    ) : choice >= 25 && choice <= 31 ? (
+    ) : choice >= 28 && choice <= 34 ? (
       // Changes start a new batch, as with host Param edits.
-      slider14 = choice == 25 ? -72 : -60 + (choice - 26) * 6;
+      slider14 = choice == 28 ? -72 : -60 + (choice - 29) * 6;
       sliderchange(slider14);
-    ) : choice == 32 ? timing_open_settings()
-    : choice == 33 || choice == 34 ? (
-      slider20 = choice - 33; sliderchange(slider20);
-    ) : choice == 35 ? palette_load();
+    ) : choice == 35 ? timing_open_settings()
+    : choice == 36 || choice == 37 ? (
+      slider20 = choice - 36; sliderchange(slider20);
+    ) : choice == 38 ? palette_load();
   );
   help_prev_right = right;
   0;
@@ -124,8 +128,12 @@ function help_note_content(k) (
   note_pitch_name(note_field(k, 2));
   strcpy(#help_title, #note_label);
   note_field(k, 7) ? (
-    sprintf(#help_current, "MIDI channel %d | velocity %d", note_field(k, 3) + 1, note_field(k, 4));
-    #help_body = "Received MIDI note. Heads use the MIDI colour: up for note-on, down for received note-off. Guides are continuous for on, dashed for off.";
+    note_gesture_id(k) > 0 ?
+      sprintf(#help_current, "Gesture %d · Note %d · %s (MIDI %d) · velocity %d",
+        note_gesture_id(k), note_id(k), #note_label, note_field(k, 2), note_field(k, 4)) :
+      sprintf(#help_current, "%s (MIDI %d) · velocity %d", #note_label, note_field(k, 2), note_field(k, 4));
+    sprintf(#help_body, "Received MIDI note on channel %d. Heads use the MIDI colour: up for note-on, down for received note-off.", note_field(k, 3) + 1);
+    strcat(#help_body, " Guides are continuous for on, dashed for off.");
     note_field(k, 5) == 2 ?
       strcat(#help_body, " This gate ends at a capture boundary; its note-off was not observed in the same segment.");
     strcat(#help_body, " Right-click plot/strip for guide modes: Off, Plot only, Linked to MIDI.");
@@ -232,15 +240,23 @@ function draw_context_help(ready) local(hit, now, ax, ay, ab, k) (
       sprintf(#help_identity, "timing-row:%d:%d:%d", g_cal_epoch, g_cal_strip_subject, g_cal_row_hover);
       timing_status_content(g_cal_row_hover);
       ax = g_cal_row_hover_x; ay = g_cal_row_y; ab = g_cal_row_y + RESPONSE_PANEL_HEIGHT;
+    ) : g_velocity_hover > 0 || g_note_hover > 0 ? (
+      k = (g_velocity_hover > 0 ? g_velocity_hover : g_note_hover) - 1;
+      note_gesture_id(k) > 0 ?
+        sprintf(#help_identity, "note:%d:%d:%d", g_snapshot_generation, note_gesture_id(k), note_id(k)) :
+        sprintf(#help_identity, "off:%.9f:%d:%d", note_field(k, 0), note_field(k, 2), note_field(k, 3));
+      help_note_content(k);
+      g_velocity_hover_count > 1 ? (
+        sprintf(#help_compact, "%d nearby steps. Shift + mouse wheel selects the next or previous note.", g_velocity_hover_count);
+        strcat(#help_body, "\n");strcat(#help_body, #help_compact);
+      );
+      ax = mouse_x;
+      ay = g_velocity_hover > 0 ? g_velocity_hover_top : g_note_hover_top;
+      ab = g_velocity_hover > 0 ? g_velocity_hover_bottom : g_note_hover_bottom;
     ) : g_cal_marker >= 0 ? (
       sprintf(#help_identity, "landmark:%d:%d:%d", g_cal_epoch, g_cal_marker, g_cal_marker_kind);
       timing_hover_content(g_cal_marker, g_cal_marker_kind);
       ax = g_cal_hover_x; ay = g_cal_hover_y - 6; ab = g_cal_hover_y + 6;
-    ) : g_note_hover > 0 ? (
-      k = g_note_hover - 1;
-      sprintf(#help_identity, "note:%d:%.9f:%d:%d", k, note_field(k, 0), note_field(k, 2), note_field(k, 3));
-      help_note_content(k);
-      ax = mouse_x; ay = g_note_hover_top; ab = g_note_hover_bottom;
     ) : g_panels_fit && mouse_x < g_plot_x &&
          mouse_y >= g_plot_y && mouse_y <= g_time_y + TIME_AXIS_HEIGHT ? (
       #help_identity = "audio-axis";

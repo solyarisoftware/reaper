@@ -266,7 +266,19 @@ In **Velocity gate** mode, each note's horizontal MIDI velocity step uses an
 independent right-hand **0–127** axis. Its height is received velocity, not dBFS or
 predicted loudness; chord velocities are not summed. The plateau extends to its
 received matched off, not to the end of audible sound. Open gates have no invented
-off. The alternative **Velocity strip** is a preview display.
+off. Choose **Plot MIDI labels** in the plot's right-click menu:
+
+| Format | Example | Presentation |
+|---|---|---|
+| **Velocity** | `v81` | Compact text beside the step, without a leader. |
+| **Pitch + velocity (default)** | `D4 v81` | Compact text beside the step, without a leader. |
+| **Full callout** | `g2 n5 · D4 v81` | Complete acquisition identity in a box connected to the step. |
+
+The choice affects only plot labels. MIDI-strip labels and tooltips keep the
+complete identity in every mode. It does not change the step height, audio/MIDI
+history or measurements. Old states without an explicit label-format value use
+Pitch + velocity in a fresh instance. The alternative **Velocity strip** is a
+preview display.
 
 ### 3. Timing panel
 
@@ -299,14 +311,28 @@ values, not in-bar summaries.
 The pitch-oriented strip below the Timing panel shows received note gates, pitch
 labels and up/down on/off heads. Pitch uses **MIDI 60 = C4**. Timing guides can be
 Off, Plot only or Linked to MIDI; continuous/dashed guides distinguish on/off.
-Velocity values are shown above their plot steps; the current lower strip labels
-pitch only. Dense labels may be omitted, with hover access retained.
+The MIDI strip and the plot's Full callout option label notes as
+`g2 n5 · D4 v81`: the fifth received Note On in the second MIDI gesture, with
+pitch and velocity. Simultaneous and repeated notes get
+separate IDs in reception order. A gap of at least 50 ms with all MIDI gates
+released, or a capture boundary that closes pending gates, starts a new MIDI
+gesture. IDs survive scrolling, note-off and ring eviction of earlier notes;
+clearing acquisition resets the numbering. Unmatched note-offs have pitch only.
+Dense labels may be omitted. With **Tooltips** enabled, hover a strip note,
+plot step or callout to see the full identity. **Shift-scroll over stacked steps**
+to inspect the notes individually, even if they share the exact same pixels.
 
 The strip is separate from the Gesture timing lane. Use **Show MIDI strip** in the
 plot's right-click menu to show it. It is hidden by default, including in older
 saved states that do not contain a visibility value. Hiding it leaves history,
 measurements and MIDI display mode unchanged; Velocity gate and Velocity strip
-preview still draw their steps and labels in the plot. **Gesture-scoped note IDs and callouts are not yet implemented** ([#38]).
+preview still draw their steps and labels in the plot. MIDI gesture IDs do not
+depend on the Gesture timing lane, its calibration unit, or audio Quiet, so
+calibration trial numbers can differ. Compact plot labels stay centered on the
+step, above it or below if needed, without a leader. Full callouts can move away
+from the step to prefer space clear of audio traces, MIDI steps, legends and other
+labels. All formats keep the same font size and omit labels rather than obscure
+the plot when space runs out ([#38]).
 
 ### 5. Status bar
 
@@ -483,7 +509,8 @@ articulation metadata. Neither action changes audio-device settings. Helper scop
 
 This README describes the current source, not the target state of every open CR.
 The lifecycle changes ([#41]) are in 0.1.15, Gesture timing ([#40]) is in 0.1.16,
-and the control bar and plot menu changes ([#42]) are in 0.1.17. CC overlays ([#43]),
+the control bar and plot menu changes ([#42]) are in 0.1.17, and the optional MIDI
+strip, note IDs and plot labels ([#38]) are in 0.1.18. CC overlays ([#43]),
 retained-history navigation ([#44]) and Bars windows ([#45]) are requests, not
 released features. The issue tracker holds their scope and acceptance criteria;
 this page is not a second roadmap.

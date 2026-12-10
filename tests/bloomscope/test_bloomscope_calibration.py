@@ -76,7 +76,7 @@ class CalibrationTests(unittest.TestCase):
 
     def test_parameter_slots_are_preserved(self):
         sliders = re.findall(r"(?m)^slider(\d+):", self.main)
-        self.assertEqual(sliders, [str(i) for i in range(1, 23)])
+        self.assertEqual(sliders, [str(i) for i in range(1, 24)])
         self.assertIn("slider14:-60<-96,-6,1>-Quiet threshold (dBFS)", self.main)
         self.assertIn("slider15:500<10,5000,10>-First peak search window (ms)", self.main)
         self.assertIn("slider21:-60<-96,-6,1>-Onset threshold (dBFS)", self.main)

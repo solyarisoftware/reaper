@@ -1,5 +1,11 @@
 # BloomScope changelog
 
+## 0.1.18 — 2026-12-10
+
+- Make the MIDI strip optional, hidden by default, without hiding plot velocity steps. (https://github.com/solyarisoftware/reaper/issues/38)
+- Give notes stable gesture-local IDs and full tooltips, including coincident steps via Shift-scroll. (https://github.com/solyarisoftware/reaper/issues/38)
+- Choose Velocity, Pitch + velocity (default), or Full callout from the Plot MIDI labels menu. (https://github.com/solyarisoftware/reaper/issues/38)
+
 ## 0.1.17 — 2026-12-10
 
 - Simplify the control bar and move Floor, RMS smoothing and Audio grid to the plot menu. (https://github.com/solyarisoftware/reaper/issues/42)

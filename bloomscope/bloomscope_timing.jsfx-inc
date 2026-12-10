@@ -719,7 +719,8 @@ function landmark_init(base) (
   MEM_GUI_BADGES=base;
   MEM_GUI_PACK=MEM_GUI_BADGES+CAL_CAPACITY*8*16;
   MEM_GUI_VELOCITY=MEM_GUI_PACK+CAL_CAPACITY*8*4;
-  MEM_GUI_END=MEM_GUI_VELOCITY+MIDI_CAPACITY*2*12;
+  MEM_GUI_CALLOUT_GRID=MEM_GUI_VELOCITY+MIDI_CAPACITY*2*12;
+  MEM_GUI_END=MEM_GUI_CALLOUT_GRID+CALL_TILE_COLS*CALL_TILE_ROWS;
   0;
 );
 
@@ -1099,6 +1100,8 @@ function timing_marker_shape(x,y,kind) local(old_font,old_r,old_g,old_b,old_a,ok
     gfx_r=1;gfx_g=1;gfx_b=1;gfx_a=1;
     !g_badge_legend ? (
       gfx_line(g_badge_cx,g_badge_cy,g_badge_corner_x,g_badge_corner_y);
+      plot_callout_line(g_badge_cx,g_badge_cy,g_badge_corner_x,g_badge_corner_y,CALL_FIXED);
+      plot_callout_rect(g_badge_x,g_badge_y,g_badge_w,g_badge_h,CALL_FIXED);
       timing_badge_dot(g_badge_panel);
     );
     gfx_r=0;gfx_g=0;gfx_b=0;gfx_rect(g_badge_x,g_badge_y,g_badge_w,g_badge_h);
@@ -1132,6 +1135,7 @@ function draw_landmark_legend(ready) local(k,i,p,kind,flags,coincident,x,y,tw,th
             g_landmark_key_count==0 ? (g_landmark_first_x=x;g_landmark_first_y=y;);
             g_badge_legend=1;g_badge_panel=p;timing_marker_shape(x+(kind==4 ? 15 : 9),y+th/2,kind);g_badge_panel=-1;g_badge_legend=0;
             gfx_r=1;gfx_g=1;gfx_b=1;gfx_a=1;gfx_x=x+(kind==4 ? 34 : 24);gfx_y=y;gfx_drawstr(#mark_letter);
+            plot_callout_rect(x,y,kw,th,CALL_FIXED);
             g_landmark_bottom=max(g_landmark_bottom,y+th);g_landmark_right=max(g_landmark_right,x+kw);
             g_landmark_key_count+=1;
           );

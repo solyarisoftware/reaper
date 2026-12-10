@@ -79,6 +79,7 @@ function ui_note(k,on,off,pitch) local(b) (
   b=MEM_MIDI_SNAP+k*MIDI_FIELDS;
   mem[b]=on;mem[b+1]=off;mem[b+2]=pitch;mem[b+3]=0;mem[b+4]=81;
   mem[b+5]=1;mem[b+6]=2;mem[b+7]=1;mem[MEM_MIDI_VISIBLE+k]=1;
+  mem[b+MIDI_FIELD_GESTURE]=max(1,k);mem[b+MIDI_FIELD_NOTE_ID]=k==1 ? 2 : 1;
   0;
 );
 function ui_visual_scene() local(i,t,k,on,off,quiet,dt,env) (
@@ -100,7 +101,7 @@ function ui_visual_scene() local(i,t,k,on,off,quiet,dt,env) (
 function ui_fixture() (
   g_cal_selected=-1;g_cal_focus=-1;g_cal_hover=-1;g_cal_details=0;
   slider1=0;slider13=1;slider19=1;slider14=-60;slider21=-60;
-  slider15=500;slider16=50;slider17=0;slider20=1;slider22=1;slider2=12;slider3=-60;slider6=0;slider12=0;slider10=2;
+  slider15=500;slider16=50;slider17=0;slider20=1;slider22=1;slider23=2;slider2=12;slider3=-60;slider6=0;slider12=0;slider10=2;
   cap_ready=1;cap_freeze=0;cal_reset_data();cal_count=3;
   ui_trial(0,1,2,3,60,2,1.8);ui_trial(1,4,5.5,6,64,1,4);ui_trial(2,8,9.5,10,62,1,8);
   snapshot_calibration();snap_midi_n=4;snap_now_t=12;snap_n=1;snap_midi_seg_n=1;snap_audio_segment=2;snap_written=1;
@@ -307,7 +308,10 @@ function ui_settings_legend_test() local(width,kind) (
   ui_assert(g_landmark_bottom<=g_plot_y+g_panel_h-2);
   slider14=-72;cal_db=-72;snapshot_calibration();landmark_legend_text(3);ui_assert(match("*below Floor*",#mark_letter));
   probe_gfx_w=width;ui_fixture();ui_mouse(1);
-  mem[MEM_MIDI_SNAP+2*MIDI_FIELDS+4]=69;note_event_label(2);ui_assert(strcmp(#note_label,"E4")==0);
+  mem[MEM_MIDI_SNAP+2*MIDI_FIELDS+4]=69;note_event_label(2);ui_assert(strcmp(#note_label,"g2 n1 · E4 v69")==0);
+  help_note_content(2);ui_assert(strcmp(#help_current,"Gesture 2 · Note 1 · E4 (MIDI 64) · velocity 69")==0);
+  mem[MEM_MIDI_SNAP+2*MIDI_FIELDS+7]=0;note_event_label(2);ui_assert(strcmp(#note_label,"E4")==0);
+  mem[MEM_MIDI_SNAP+2*MIDI_FIELDS+7]=1;
   #note_label="unchanged";velocity_strip_note(2,0);ui_assert(strcmp(#note_label,"unchanged")==0);
   ui_fixture();ui_mouse(1);
   0;
@@ -332,23 +336,82 @@ function ui_badge_test() local(k,p,kind,x,y,old_font) (
   old_font=gfx_getfont();timing_badge_geometry(300,100,2,0,0,0);ui_assert(gfx_getfont()==old_font);
   ui_fixture();ui_mouse(1);0;
 );
-function ui_optional_midi_strip_test() local(original_height,head,labels,n,epoch) (
+function ui_optional_midi_strip_test() local(original_height,head,gates,n,epoch) (
   ui_fixture();slider12=1;calculate_layout();prepare_note_markers();
   original_height=g_plot_h;head=g_note_marker_h;n=snap_midi_n;epoch=atomic_get(cap_history_generation);
-  draw_velocity_gates();labels=g_velocity_label_count;
-  ui_assert(g_midi_h>0&&g_velocity_active&&labels>0&&head==5);
+  draw_plot();draw_velocity_gates();draw_velocity_callouts(1,1);gates=g_velocity_gate_count;
+  ui_assert(g_midi_h>0&&g_velocity_active&&g_velocity_label_count>0&&head==5);
   slider22=0;calculate_layout();prepare_note_markers();
-  g_note_hover=3;prepare_note_hover();draw_velocity_gates();draw_notes();
+  g_note_hover=3;prepare_note_hover();draw_plot();draw_velocity_gates();draw_notes();draw_velocity_callouts(1,1);
   ui_assert(g_midi_h==0&&g_plot_h>original_height&&g_velocity_active&&g_note_marker_h==head);
-  ui_assert(g_note_hover==0&&g_velocity_label_count==labels);
+  ui_assert(g_note_hover==0&&g_velocity_gate_count==gates&&g_velocity_label_count>0);
   ui_assert(snap_midi_n==n&&atomic_get(cap_history_generation)==epoch&&slider12==1&&slider10==2);
   slider22=1;calculate_layout();prepare_note_markers();
   ui_assert(g_midi_h>0&&g_plot_h==original_height&&g_velocity_active);
   0;
 );
+function ui_velocity_callout_test() local(a,b,x,y,width) (
+  ui_fixture();slider12=1;slider22=0;
+  ui_note(0,4,5.5,60);ui_note(1,4,5.5,62);mem[MEM_MIDI_SNAP+2*MIDI_FIELDS+4]=110;
+  calculate_layout();prepare_note_markers();draw_plot();draw_velocity_gates();
+  a=MEM_GUI_VELOCITY;b=a+12;x=(mem[a]+mem[a+1])/2;y=mem[a+2];
+  plot_callout_rect(x-22,y-45,44,28,CALL_TRACE);
+  draw_calibration_markers(1);draw_velocity_callouts(1,1);
+  ui_assert(g_velocity_gate_count==4&&mem[a+8]>0&&mem[b+8]>0);
+  ui_assert(mem[a]==mem[b]&&mem[a+1]==mem[b+1]&&mem[a+2]==mem[b+2]);
+  ui_assert(mem[a+5]>=mem[a]&&mem[a+5]<=mem[a+1]&&mem[b+5]>=mem[b]&&mem[b+5]<=mem[b+1]);
+  ui_assert(mem[a+6]+mem[a+8]<=mem[b+6]||mem[b+6]+mem[b+8]<=mem[a+6]||
+            mem[a+7]+mem[a+9]<=mem[b+7]||mem[b+7]+mem[b+9]<=mem[a+7]);
+  ui_assert(mem[a+6]+mem[a+8]<=x-22||mem[a+6]>=x+22||mem[a+7]+mem[a+9]<=y-45||mem[a+7]>=y-17);
+  probe_mouse_x=mem[b+6]+3;probe_mouse_y=mem[b+7]+3;velocity_callout_hover(1);
+  ui_assert(g_velocity_hover==2&&g_velocity_hover_count==1);
+  draw_context_help(1);ui_assert(match("Gesture 1*Note 2*D4*",#help_current));
+  probe_mouse_x=x;probe_mouse_y=y;velocity_callout_hover(1);
+  ui_assert(g_velocity_hover==1&&g_velocity_hover_count==2);
+  probe_mouse_cap=8;probe_mouse_wheel+=120;velocity_callout_hover(1);ui_assert(g_velocity_hover==2);
+  probe_mouse_cap=0;velocity_callout_hover(1);ui_assert(g_velocity_hover==2);
+  probe_mouse_cap=8;probe_mouse_wheel-=120;velocity_callout_hover(1);ui_assert(g_velocity_hover==1);
+  width=probe_gfx_w;probe_gfx_w=100;probe_mouse_cap=0;
+  calculate_layout();prepare_note_markers();draw_plot();draw_velocity_gates();
+  probe_mouse_x=(mem[a]+mem[a+1])/2;probe_mouse_y=mem[a+2];draw_velocity_callouts(1,1);
+  ui_assert(g_velocity_label_count==0&&g_velocity_hover>0&&g_velocity_hover_count==2);
+  probe_gfx_w=width;ui_fixture();ui_mouse(1);
+  0;
+);
+function ui_velocity_label_modes_test() local(mode,view,k,b,x1,x2,y,head,n,epoch) (
+  ui_fixture();slider12=1;slider22=0;n=snap_midi_n;epoch=atomic_get(cap_history_generation);
+  mode=0;
+  loop(3,
+    slider23=mode;
+    note_format_label(2,mode);
+    ui_assert(strcmp(#note_label,mode==0 ? "v81" : mode==1 ? "E4 v81" : "g2 n1 · E4 v81")==0);
+    note_event_label(2);ui_assert(strcmp(#note_label,"g2 n1 · E4 v81")==0);
+    help_note_content(2);ui_assert(strcmp(#help_current,"Gesture 2 · Note 1 · E4 (MIDI 64) · velocity 81")==0);
+    view=0;
+    loop(3,
+      slider6=view;calculate_layout();prepare_note_markers();
+      head=g_note_marker_h;draw_plot();draw_velocity_gates();b=MEM_GUI_VELOCITY;
+      x1=mem[b];x2=mem[b+1];y=mem[b+2];
+      // Deterministic free-space placement check, separate from the trace-avoidance scene.
+      memset(MEM_GUI_CALLOUT_GRID,0,g_call_cols*g_call_rows);
+      draw_velocity_callouts(1,1);
+      ui_assert(g_velocity_label_count>0&&g_velocity_gate_count==4*g_panels);
+      ui_assert(mem[b]==x1&&mem[b+1]==x2&&mem[b+2]==y&&g_note_marker_h==head);
+      ui_assert(mem[b+8]>0&&(mode==2 ? mem[b+10]>=0 : mem[b+10]==-1));
+      mode!=2 ? ui_assert(abs(mem[b+6]+mem[b+8]/2-(x1+x2)/2)<=0.5);
+      probe_mouse_x=mem[b+6]+3;probe_mouse_y=mem[b+7]+1;
+      velocity_callout_hover(1);ui_assert(g_velocity_hover==1);
+      ui_assert(snap_midi_n==n&&atomic_get(cap_history_generation)==epoch&&slider12==1&&slider22==0);
+      view+=1;
+    );
+    mode+=1;
+  );
+  ui_fixture();ui_mouse(1);
+  0;
+);
 function ui_tests() (
   ui_badge_test();ui_selection_test();ui_publication_test();ui_bar_test();ui_density_guides_test();ui_partial_test();ui_settings_legend_test();
-  ui_optional_midi_strip_test();
+  ui_optional_midi_strip_test();ui_velocity_callout_test();ui_velocity_label_modes_test();
   gmem[0]=9819;
   0;
 );
@@ -359,7 +422,7 @@ probe_mouse_x=mouse_x;probe_mouse_y=mouse_y;probe_mouse_cap=mouse_cap;probe_mous
 calculate_layout();prepare_note_markers();timing_popup_key(gfx_getchar());ui_mouse(1);
 gfx_r=0;gfx_g=0;gfx_b=0;gfx_a=1;gfx_rect(0,0,gfx_w,gfx_h);
 ctl_push_values();ctl_push_texts();ctl_layout();prepare_response_fill(1,1);
-draw_plot();draw_time_axis();draw_velocity_gates();draw_notes();draw_calibration_markers(1);
+draw_plot();draw_time_axis();draw_velocity_gates();draw_notes();draw_calibration_markers(1);draw_velocity_callouts(1,cbm_open()==0);
 cbm_draw();draw_timing_row(1);draw_status();draw_context_help(1);draw_timing_popup(1);
 gmem[100]=g_cal_selected;gmem[101]=g_cal_hover;gmem[102]=g_cal_details;
 '''

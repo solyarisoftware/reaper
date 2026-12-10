@@ -103,7 +103,7 @@ class VelocityTests(unittest.TestCase):
         self.assertIn("g_velocity_active ? VELOCITY_RIGHT : PLOT_RIGHT", self.layout)
         self.assertIn(">MIDI display|%sTiming (default)|%sVelocity gate", self.help)
         self.assertIn("choice >= 14 && choice <= 16", self.help)
-        self.assertIn("choice >= 17 && choice <= 19", self.help)
+        self.assertIn("choice >= 20 && choice <= 22", self.help)
         self.assertIn("slider12 = choice - 14", self.help)
 
     def test_package_and_rejected_frame_pipeline(self):
@@ -138,8 +138,8 @@ class VelocityTests(unittest.TestCase):
     def test_preview_is_opt_in_and_menu_groups_preserve_parameter_values(self):
         self.assertIn("<%sVelocity strip (preview)", self.help)
         self.assertIn("slider12 = choice - 14; sliderchange(slider12)", self.help)
-        self.assertIn("choice == 35 ? palette_load()", self.help)
-        self.assertIn("choice == 22 || choice == 23", self.help)
+        self.assertIn("choice == 38 ? palette_load()", self.help)
+        self.assertIn("choice == 25 || choice == 26", self.help)
         self.assertNotIn("slider12 == 2 ? (", self.module)
         self.assertIn("velocity_strip_note(k, p)", self.module)
         preview=self.module.split("function velocity_strip_note(",1)[1].split("function velocity_gate_label(",1)[0]
@@ -151,18 +151,33 @@ class VelocityTests(unittest.TestCase):
         self.assertNotIn("MEM_MIDI_PITCH",self.module)
         self.assertIn("draw_notes();", self.main)
 
-    def test_pitch_strip_and_velocity_gate_use_separate_labels(self):
-        formatter=self.notes.split("function note_event_label(",1)[1].split("/**",1)[0]
-        self.assertIn('"%s%d"',formatter)
-        self.assertNotIn("note_field(k,4)",formatter)
+    def test_pitch_strip_and_velocity_gate_share_the_note_label(self):
+        formatter=self.notes.split("function note_format_label(",1)[1].split("/**",1)[0]
+        self.assertIn('note_pitch_name(note_field(k,2))',formatter)
+        self.assertIn('note_field(k,7) ? (',formatter)
+        self.assertIn('"g%d n%d · %s v%d", note_gesture_id(k), note_id(k), #note_label, note_field(k,4)',formatter)
+        self.assertIn('strcpy(#note_label, #note_event_text)',formatter)
         label=self.module.split("function velocity_gate_label(",1)[1].split("function draw_velocity_gates(",1)[0]
-        self.assertIn('sprintf(#velocity_gate_number,"%d",value)',label)
-        self.assertIn('floor(y-h-3)',label)
+        self.assertIn('note_event_label(mem[b+3])',label)
+        self.assertIn('gfx_measurestr(#note_label,w,h)',label)
+        self.assertIn('gfx_drawstr(#note_label)',label)
+        self.assertIn('!plot_callout_rect(x-2,y-2,w+4,h+4,0)',label)
+        self.assertIn('gfx_line(mem[b+5],mem[b+2],mem[b+10],mem[b+11])',label)
         self.assertIn('TIMING_LABEL_FONT',label)
-        self.assertIn('old_font=gfx_getfont()+1',label)
+        self.assertIn('w+8<=g_plot_w',label)
+        self.assertNotIn('w+6<=x2-x1',label)
         strip=self.notes.split("function draw_notes()",1)[1]
         self.assertIn("note_event_label(k)",strip)
         self.assertNotIn("note_pitch_name(pitch)",strip)
+
+    def test_plot_label_modes_do_not_shorten_strip_or_tooltip_identity(self):
+        self.assertIn('function note_event_label(k) ( note_format_label(k,2); );', self.notes)
+        inline=self.module.split('function velocity_gate_inline_label(',1)[1].split('function velocity_callout_hover(',1)[0]
+        self.assertIn('note_format_label(mem[b+3],slider23)', inline)
+        self.assertNotIn('gfx_setfont(', inline)
+        self.assertIn('slider23==2 ? velocity_gate_label(b) : velocity_gate_inline_label(b)', self.module)
+        self.assertIn('leader ? (palette_midi(active ? 1 : 0.65);gfx_line(', self.module)
+        self.assertIn('Gesture %d · Note %d · %s (MIDI %d) · velocity %d', self.help)
 
     def test_hidden_pitch_strip_keeps_velocity_axis_labels_and_endpoints(self):
         self.assertIn('g_midi_h = slider22 && g_midi_visible > 0 ?', self.layout)
@@ -176,8 +191,20 @@ class VelocityTests(unittest.TestCase):
             self.assertIn('slider10 == 2 && g_midi_h > 0', source)
         gates = self.module.split('function draw_velocity_gates()', 1)[1].split('function velocity_axis_tick(', 1)[0]
         self.assertIn('g_velocity_active && g_panels_fit', gates)
-        self.assertIn('gfx_line(x1,y,x2,y);velocity_gate_label(k,p,x1,x2,y)', gates)
+        self.assertIn('gfx_line(x1,y,x2,y);velocity_gate_store(k,p,x1,x2,y)', gates)
+        self.assertIn('draw_velocity_callouts(frame_ok, cbm_open() == 0);', self.main)
         self.assertNotIn('slider22', gates)
+
+    def test_plot_hover_covers_unlabelled_gates_and_cycles_stacked_notes(self):
+        hover = self.module.split('function velocity_callout_hover(', 1)[1].split('function draw_velocity_callouts(', 1)[0]
+        self.assertIn('dy<=4&&mouse_x>=mem[b]-3&&mouse_x<=mem[b+1]+3', hover)
+        self.assertIn('box>=0 ? (chosen=box', hover)
+        self.assertIn('count>1&&(mouse_cap&8)&&delta', hover)
+        self.assertIn('note_gesture_id(k)==g_velocity_focus_gesture&&note_id(k)==g_velocity_focus_note', hover)
+        self.assertIn('g_velocity_hover > 0 || g_note_hover > 0', self.help)
+        self.assertIn('Shift + mouse wheel', self.help)
+        self.assertLess(self.main.index('draw_calibration_markers(cal_frame_ok && frame_ok);'),
+                        self.main.index('draw_velocity_callouts(frame_ok, cbm_open() == 0);'))
 
     def test_preview_heads_fit_all_velocities_in_split_and_short_panels(self):
         for top, height in ((38, 40), (38.25, 40), (38, 200), (244, 200)):

@@ -24,7 +24,7 @@ class HelpTests(unittest.TestCase):
                         self.main.index("draw_context_help(frame_ok && !g_cal_details && !g_cal_modal_block);"))
         self.assertLess(self.main.index("draw_context_help(frame_ok"), self.main.index("draw_timing_popup(cal_frame_ok)"))
 
-    def test_larger_pitch_only_labels_and_measured_dense_threshold(self):
+    def test_note_labels_keep_the_measured_dense_threshold(self):
         self.assertIn('gfx_setfont(5,"Arial",TIMING_LABEL_FONT,0)', self.notes)
         self.assertIn('gfx_measurestr("Mg", tw, label_h)', self.notes)
         self.assertIn("row_h >= max(12, label_h)", self.notes)
@@ -37,7 +37,8 @@ class HelpTests(unittest.TestCase):
         self.assertLess(hover, self.notes.index("row_h >= max(12, label_h)"))
         self.assertIn("g_note_hover = 0", self.notes)
         self.assertIn("note_field(k, 7) ?", self.help)
-        self.assertIn("velocity %d", self.help)
+        self.assertIn("Gesture %d · Note %d · %s (MIDI %d) · velocity %d", self.help)
+        self.assertIn('g_snapshot_generation, note_gesture_id(k), note_id(k)', self.help)
         self.assertIn("unmatched note-off", self.help)
         self.assertIn("No start time, velocity or note duration is invented", self.help)
 
@@ -91,9 +92,9 @@ class HelpTests(unittest.TestCase):
             "function help_control_content(", 1)[0]
         for group in (">MIDI display", ">MIDI guides", ">Gesture timing", ">Calibration unit", ">Colors"):
             self.assertIn(group, menu)
-        for text in ("slider12 = choice - 14", "slider10 = choice - 17", "choice == 21",
-                     "slider19 = choice - 22", "choice == 24", "slider17 = 1",
-                     "choice == 35 ? palette_load()", "slider20 = choice - 33"):
+        for text in ("slider12 = choice - 14", "slider10 = choice - 20", "choice == 24",
+                     "slider19 = choice - 25", "choice == 27", "slider17 = 1",
+                     "choice == 38 ? palette_load()", "slider20 = choice - 36"):
             self.assertIn(text, menu)
         for group in (">Tooltips|%sOff (default)|<%sOn",):
             self.assertIn(group, menu)
@@ -120,20 +121,26 @@ class HelpTests(unittest.TestCase):
                              list(map(str, values)))
             self.assertRegex(dispatch, rf'choice >= {start} && choice <= {end} \? \(\s*'
                              rf'slider{slider} = {re.escape(expr)};\s*sliderchange\(slider{slider}\);')
-        self.assertIn('choice == 32 ? timing_open_settings()', dispatch)
+        self.assertIn('choice == 35 ? timing_open_settings()', dispatch)
 
     def test_strip_visibility_toggle_is_available_without_capture(self):
         menu = self.help.split('function help_guide_menu()', 1)[1].split('function help_control_content(', 1)[0]
         self.assertIn('%sShow MIDI strip (default: Off)', menu)
         self.assertIn('slider22 ? "!" : ""', menu)
-        self.assertRegex(menu, r'choice == 20 \? \(\s*slider22 = 1 - slider22; sliderchange\(slider22\);\s*\)')
+        self.assertRegex(menu, r'choice == 23 \? \(\s*slider22 = 1 - slider22; sliderchange\(slider22\);\s*\)')
         self.assertNotIn('frame_ok', menu)
         self.assertIn('help_guide_menu();', self.main)
         self.assertIn('slider22:0<0,1,1{Off,On}>-Show MIDI strip', self.main)
 
+    def test_plot_label_menu_uses_one_saved_parameter(self):
+        self.assertIn('slider23:1<0,2,1{Velocity,Pitch + velocity,Full callout}>-Plot MIDI labels', self.main)
+        self.assertIn('>Plot MIDI labels|%sVelocity|%sPitch + velocity (default)|<%sFull callout', self.help)
+        self.assertIn('slider23 == 0 ? "!" : "", slider23 == 1 ? "!" : "", slider23 == 2 ? "!" : ""', self.help)
+        self.assertRegex(self.help, r'choice >= 17 && choice <= 19 \? \(\s*slider23 = choice - 17; sliderchange\(slider23\);')
+
     def test_menu_default_labels_follow_fresh_slider_values(self):
         defaults = [(3, -60, '-60 dBFS'), (5, 1, '30 ms'), (9, 2, 'Off'),
-                    (12, 0, 'Timing'), (10, 2, 'Linked to MIDI'), (19, 0, 'Note'),
+                    (12, 0, 'Timing'), (23, 1, 'Pitch + velocity'), (10, 2, 'Linked to MIDI'), (19, 0, 'Note'),
                     (14, -60, '-60 dBFS'), (20, 0, 'Off')]
         menu = self.help.split('sprintf(#help_guide_menu,', 1)[1].split('gfx_showmenu(#help_guide_menu)', 1)[0]
         expected = [text for _, _, text in defaults]
@@ -171,8 +178,8 @@ class HelpTests(unittest.TestCase):
     def test_independent_quiet_threshold_menu_includes_minus_72(self):
         menu = self.help.split("function help_guide_menu(", 1)[1].split("function help_control_content", 1)[0]
         self.assertIn(">Quiet threshold|%s-72 dBFS|%s-60 dBFS", menu)
-        self.assertIn("choice >= 25 && choice <= 31", menu)
-        self.assertIn("slider14 = choice == 25 ? -72 : -60 + (choice - 26) * 6", menu)
+        self.assertIn("choice >= 28 && choice <= 34", menu)
+        self.assertIn("slider14 = choice == 28 ? -72 : -60 + (choice - 29) * 6", menu)
         self.assertIn("sliderchange(slider14)", menu)
         self.assertNotIn("slider21 =", menu)  # Quiet control never changes Onset
         self.assertIn("Show lane", menu)

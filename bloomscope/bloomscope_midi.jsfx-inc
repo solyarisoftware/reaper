@@ -8,10 +8,15 @@ MIDI_CAPACITY = 4096;
 MIDI_KEYS = 16 * 128;
 MIDI_SEGMENTS = 256;
 MIDI_SEGMENT_FIELDS = 4; // id, block start/end time, first completed audio-hop ticket
-MIDI_FIELDS = 8; // on time, end time, pitch, channel, velocity, end kind, segment, has on
+MIDI_FIELDS = 10; // on, end, pitch, channel, velocity, end kind, segment, has on, gesture ID, note ID
+MIDI_FIELD_GESTURE = 8;
+MIDI_FIELD_NOTE_ID = 9;
+MIDI_LINK_NEXT = MIDI_FIELDS;
+MIDI_LINK_PREV = MIDI_FIELDS + 1;
 MIDI_RECORD_STRIDE = MIDI_FIELDS + 2; // FIFO next/previous, encoded index+1
 MIDI_MEMORY_SLOTS = MIDI_CAPACITY * (MIDI_RECORD_STRIDE + MIDI_FIELDS + 1) +
-                    2 * MIDI_KEYS + 2 * MIDI_SEGMENT_FIELDS * MIDI_SEGMENTS + 256;
+                    3 * MIDI_KEYS + 2 * MIDI_SEGMENT_FIELDS * MIDI_SEGMENTS + 256;
+MIDI_GESTURE_REST_MS = 50; // MIDI-only grouping, independent of calibration or its visibility
 midi_ready = 0;
 midi_revision = 0;
 midi_written = 0; // monotonic new-record count, not a total received-event count
@@ -28,19 +33,25 @@ snap_midi_dropped = 0;
 g_midi_visible = 0;
 g_midi_pitches = 0;
 
-function midi_reset_data() local(k) (
+function midi_clear_pending() (
+  midi_gesture_held = 0;
+  midi_gesture_note_id = 0;
+  midi_gesture_last_off = 0;
+  midi_ready ? (
+    memset(MEM_MIDI_FIRST, 0, MIDI_KEYS);
+    memset(MEM_MIDI_LAST, 0, MIDI_KEYS);
+    memset(MEM_MIDI_HELD, 0, MIDI_KEYS);
+  );
+  0;
+);
+
+function midi_reset_data() (
   atomic_add(midi_revision, 1);
   midi_n = 0; midi_head = 0;
   midi_seg_n = 0; midi_seg_head = 0;
   midi_running = 0; midi_dropped = 0;
-  midi_ready ? (
-    k = 0;
-    loop(MIDI_KEYS,
-      mem[MEM_MIDI_FIRST + k] = 0;
-      mem[MEM_MIDI_LAST + k] = 0;
-      k += 1;
-    );
-  );
+  midi_gesture_id = 0;
+  midi_clear_pending();
   atomic_add(midi_revision, 1);
   0;
 );
@@ -49,7 +60,8 @@ function midi_init(base) (
   MEM_MIDI_RECORD = base;
   MEM_MIDI_FIRST = MEM_MIDI_RECORD + MIDI_CAPACITY * MIDI_RECORD_STRIDE;
   MEM_MIDI_LAST = MEM_MIDI_FIRST + MIDI_KEYS;
-  MEM_MIDI_SEG = MEM_MIDI_LAST + MIDI_KEYS;
+  MEM_MIDI_HELD = MEM_MIDI_LAST + MIDI_KEYS;
+  MEM_MIDI_SEG = MEM_MIDI_HELD + MIDI_KEYS;
   MEM_MIDI_SNAP = MEM_MIDI_SEG + MIDI_SEGMENT_FIELDS * MIDI_SEGMENTS;
   MEM_MIDI_SEG_SNAP = MEM_MIDI_SNAP + MIDI_CAPACITY * MIDI_FIELDS;
   MEM_MIDI_VISIBLE = MEM_MIDI_SEG_SNAP + MIDI_SEGMENT_FIELDS * MIDI_SEGMENTS;
@@ -65,10 +77,10 @@ function midi_init(base) (
 function midi_unlink(idx) local(r, key, next, prev) (
   r = MEM_MIDI_RECORD + idx * MIDI_RECORD_STRIDE;
   key = mem[r + 3] * 128 + mem[r + 2];
-  next = mem[r + 8]; prev = mem[r + 9];
-  prev ? mem[MEM_MIDI_RECORD + (prev - 1) * MIDI_RECORD_STRIDE + 8] = next :
+  next = mem[r + MIDI_LINK_NEXT]; prev = mem[r + MIDI_LINK_PREV];
+  prev ? mem[MEM_MIDI_RECORD + (prev - 1) * MIDI_RECORD_STRIDE + MIDI_LINK_NEXT] = next :
          mem[MEM_MIDI_FIRST + key] = next;
-  next ? mem[MEM_MIDI_RECORD + (next - 1) * MIDI_RECORD_STRIDE + 9] = prev :
+  next ? mem[MEM_MIDI_RECORD + (next - 1) * MIDI_RECORD_STRIDE + MIDI_LINK_PREV] = prev :
          mem[MEM_MIDI_LAST + key] = prev;
   0;
 );
@@ -91,11 +103,8 @@ function midi_end_segment(keep_open) local(k, r, seg, t) (
         mem[r + 5] == 0 ? ( mem[r + 1] = t; mem[r + 5] = 2; );
         k += 1;
       );
-      k = 0;
-      loop(MIDI_KEYS,
-        mem[MEM_MIDI_FIRST + k] = 0; mem[MEM_MIDI_LAST + k] = 0;
-        k += 1;
-      );
+      // Retained records keep their IDs. The next on starts a new gesture.
+      midi_clear_pending();
     );
     midi_running = 0;
   );
@@ -145,12 +154,14 @@ function midi_new_record(t, pitch, channel, velocity, has_on) local(r, key, last
   mem[r + 2] = pitch; mem[r + 3] = channel; mem[r + 4] = velocity;
   mem[r + 5] = has_on ? 0 : 1;
   mem[r + 6] = midi_segment_id; mem[r + 7] = has_on;
-  mem[r + 8] = 0; mem[r + 9] = 0;
+  mem[r + MIDI_FIELD_GESTURE] = has_on ? midi_gesture_id : 0;
+  mem[r + MIDI_FIELD_NOTE_ID] = has_on ? midi_gesture_note_id : 0;
+  mem[r + MIDI_LINK_NEXT] = 0; mem[r + MIDI_LINK_PREV] = 0;
   has_on ? (
     key = channel * 128 + pitch;
     last = mem[MEM_MIDI_LAST + key];
-    mem[r + 9] = last;
-    last ? mem[MEM_MIDI_RECORD + (last - 1) * MIDI_RECORD_STRIDE + 8] = idx + 1 :
+    mem[r + MIDI_LINK_PREV] = last;
+    last ? mem[MEM_MIDI_RECORD + (last - 1) * MIDI_RECORD_STRIDE + MIDI_LINK_NEXT] = idx + 1 :
            mem[MEM_MIDI_FIRST + key] = idx + 1;
     mem[MEM_MIDI_LAST + key] = idx + 1;
   );
@@ -160,14 +171,41 @@ function midi_new_record(t, pitch, channel, velocity, has_on) local(r, key, last
   0;
 );
 
-function midi_receive(offset, msg1, msg2, msg3) local(type, ch, pitch, vel, t, first, r) (
+// Track received gates separately from retained draw records: evicting an open
+// record from the display ring does not invent a MIDI rest or renumber notes.
+function midi_gesture_on(t, key) local(rest_samples) (
+  rest_samples = floor((t - midi_gesture_last_off) * cap_rate + 0.5);
+  (midi_gesture_note_id == 0 || (midi_gesture_held == 0 && rest_samples >= ceil(MIDI_GESTURE_REST_MS * cap_rate / 1000))) ? (
+    midi_gesture_id += 1;
+    midi_gesture_note_id = 0;
+  );
+  midi_gesture_note_id += 1;
+  midi_gesture_held += 1;
+  mem[MEM_MIDI_HELD + key] += 1;
+  0;
+);
+
+function midi_gesture_off(t, key) (
+  mem[MEM_MIDI_HELD + key] > 0 ? (
+    mem[MEM_MIDI_HELD + key] -= 1;
+    midi_gesture_held -= 1;
+    midi_gesture_held == 0 ? midi_gesture_last_off = t;
+  );
+  0;
+);
+
+function midi_receive(offset, msg1, msg2, msg3) local(type, ch, pitch, vel, t, key, first, r) (
   midi_ready && cap_ready && play_state == 1 && !cap_freeze && midi_running ? (
     type = msg1 & 240; ch = msg1 & 15;
     pitch = msg2 & 127; vel = msg3 & 127;
     t = cap_stream_t + offset / cap_rate;
-    type == 144 && vel > 0 ? midi_new_record(t, pitch, ch, vel, 1) :
-    (type == 128 || (type == 144 && vel == 0)) ? (
-      first = mem[MEM_MIDI_FIRST + ch * 128 + pitch];
+    key = ch * 128 + pitch;
+    type == 144 && vel > 0 ? (
+      midi_gesture_on(t, key);
+      midi_new_record(t, pitch, ch, vel, 1);
+    ) : (type == 128 || (type == 144 && vel == 0)) ? (
+      midi_gesture_off(t, key);
+      first = mem[MEM_MIDI_FIRST + key];
       first ? (
         r = MEM_MIDI_RECORD + (first - 1) * MIDI_RECORD_STRIDE;
         midi_unlink(first - 1);
@@ -231,6 +269,8 @@ function snapshot_midi() local(rev, n, head, sn, sh, dropped, k, idx, f, ok) (
 );
 
 function note_field(k, f) ( mem[MEM_MIDI_SNAP + k * MIDI_FIELDS + f]; );
+function note_gesture_id(k) ( note_field(k, MIDI_FIELD_GESTURE); );
+function note_id(k) ( note_field(k, MIDI_FIELD_NOTE_ID); );
 function note_segment(k, f) ( mem[MEM_MIDI_SEG_SNAP + k * MIDI_SEGMENT_FIELDS + f]; );
 
 /** Eligibility belongs to the copied audio instant, never to the current block. */

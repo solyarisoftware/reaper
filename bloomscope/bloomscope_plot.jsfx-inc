@@ -725,6 +725,67 @@ function fill_selected_response(p, peak) (
   0;
 );
 
+// Coarse plot occupancy for MIDI callouts. Only the UI writes these tiles.
+CALL_TILE_W = 8;
+CALL_TILE_ROWS = 128;
+CALL_TILE_COLS = floor(CAP_MAX_COLS / CALL_TILE_W) + 1;
+CALL_TRACE = 1;
+CALL_STEP = 2;
+CALL_BOX = 4;
+CALL_LEADER = 8;
+CALL_FIXED = 16;
+g_call_grid_live = 0;
+
+function plot_callout_grid() (
+  g_call_grid_live = g_velocity_active && g_panels_fit;
+  g_call_grid_live ? (
+    g_call_cols = floor(g_plot_w / CALL_TILE_W) + 1;
+    g_call_tile_h = max(CALL_TILE_W, ceil((g_plot_h + 1) / CALL_TILE_ROWS));
+    g_call_rows = floor(g_plot_h / g_call_tile_h) + 1;
+    memset(MEM_GUI_CALLOUT_GRID, 0, g_call_cols * g_call_rows);
+  );
+  0;
+);
+
+// Query (bits=0) or reserve a rectangle. Clamp to the allocated plot grid.
+function plot_callout_rect(x,y,w,h,bits) local(a,b,c,d,i,j,addr,hit) (
+  hit=0;
+  g_call_grid_live && w>0 && h>0 ? (
+    a=max(0,floor((x-g_plot_x)/CALL_TILE_W));b=min(g_call_cols-1,floor((x+w-1-g_plot_x)/CALL_TILE_W));
+    c=max(0,floor((y-g_plot_y)/g_call_tile_h));d=min(g_call_rows-1,floor((y+h-1-g_plot_y)/g_call_tile_h));
+    i=c;
+    while(i<=d&&(bits||!hit)) (
+      j=a;
+      while(j<=b&&(bits||!hit)) (
+        addr=MEM_GUI_CALLOUT_GRID+i*g_call_cols+j;
+        bits ? mem[addr]|=bits : hit|=mem[addr];
+        j+=1;
+      );
+      i+=1;
+    );
+  );
+  hit;
+);
+
+// Sample a leader or curve at sub-tile intervals, not its bounding rectangle.
+function plot_callout_line(x1,y1,x2,y2,bits) local(dx,dy,n,i,x,y,tx,ty,addr,hit) (
+  hit=0;
+  g_call_grid_live ? (
+    dx=x2-x1;dy=y2-y1;n=max(1,ceil(2*max(abs(dx)/CALL_TILE_W,abs(dy)/g_call_tile_h)));
+    i=0;
+    loop(n+1,
+      x=x1+dx*i/n;y=y1+dy*i/n;
+      tx=floor((x-g_plot_x)/CALL_TILE_W);ty=floor((y-g_plot_y)/g_call_tile_h);
+      tx>=0&&tx<g_call_cols&&ty>=0&&ty<g_call_rows ? (
+        addr=MEM_GUI_CALLOUT_GRID+ty*g_call_cols+tx;
+        bits ? mem[addr]|=bits : hit|=mem[addr];
+      );
+      i+=1;
+    );
+  );
+  hit;
+);
+
 /**
  * A line across the aggregate, broken wherever the acquisition broke. With
  * `thick` set it is drawn two rows tall, which is how Peak and RMS stay
@@ -750,8 +811,10 @@ function line_series(p, r, g, b, thick, peak) local(
       brk = mem[MEM_COLS_BRK + c];
       prev_col >= 0 && brk == 0 ? (
         gfx_line(g_plot_x + prev_col, prev_y, g_plot_x + c, y);
+        g_call_grid_live ? plot_callout_line(g_plot_x+prev_col,prev_y,g_plot_x+c,y,CALL_TRACE);
         thick ? ( gfx_line(g_plot_x + prev_col, prev_y + 1, g_plot_x + c, y + 1); );
       ) : (
+        g_call_grid_live ? plot_callout_rect(g_plot_x+c,y,1,1+thick,CALL_TRACE);
         thick ? ( gfx_rect(g_plot_x + c, y, 1, 2); ) : (
           gfx_x = g_plot_x + c;
           gfx_y = y;
@@ -814,6 +877,7 @@ function legend_key(x, y, dry, side, series, name) local(w, th, r, g, b) (
     gfx_rect(x, y + 6, 12, series == PALETTE_PEAK ? 2 : 1);
     gfx_x = x + 17; gfx_y = y;
     gfx_drawstr(name);
+    plot_callout_rect(x,y,17+w,th,CALL_FIXED);
   );
   17 + w;
 );
@@ -892,6 +956,7 @@ function draw_channel_legend(panel, show_peak, show_rms) local(x,y,wp,wr,gap,tot
 function draw_plot() local(
     show_peak, show_rms, p, idx
 ) (
+  plot_callout_grid();
   show_peak = slider4 == 0 || slider4 == 2;
   show_rms = slider4 == 1 || slider4 == 2;
   g_legend_next_x0=g_plot_x+6;g_legend_next_y0=g_panel_y0+4;

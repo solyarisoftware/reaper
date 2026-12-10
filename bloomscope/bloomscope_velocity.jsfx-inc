@@ -1,8 +1,15 @@
 // Optional velocity-gate overlay: an independent 0..127 axis, never a dB mapping.
 // Reads completed audio/MIDI snapshots, visibility and layout; no capture writes.
-// Uses note/plot geometry helpers, not another panel's renderer. No mem allocation.
-// Plot plateaus keep their velocity labels whether or not the lower strip is visible.
+// Uses note/plot geometry helpers and fixed GUI scratch; no capture allocations.
+// Plot labels can be short inline captions or full acquisition callouts.
 @init
+VELOCITY_CALLOUT_LIMIT = 128;
+VELOCITY_LAYOUT_TRIES = 1536;
+g_velocity_hover = 0;
+g_velocity_hover_count = 0;
+g_velocity_wheel_synced = 0;
+g_velocity_lock = 0;
+g_velocity_focus_generation = -1;
 
 function velocity_y(value, panel) (
   ev_panel_y(panel) + g_panel_h * (1 - min(127, max(0, value)) / 127);
@@ -54,40 +61,159 @@ function velocity_strip_note(k,panel) local(on,end,off,value,x1,x2,y,top,bottom,
       base = max(top - 1, min(floor(y) - 1, bottom - head));
       draw_note_arrow(x2, base, head, 1);
     );
-    // No pitch/velocity labels here: preserve an unobstructed audio plot.
+    // Labels are laid out separately from the endpoint heads.
   );
   0;
 );
 
-// Values belong above their true velocity plateau; pitch stays in the MIDI strip.
-// GUI-only bounded layout storage, separate from audio/calibration fields.
-function velocity_gate_label(k,panel,x1,x2,y) local(old_font,old_r,old_g,old_b,old_a,w,h,x,ty,top,bottom,j,b,overlap,value) (
-  note_field(k,7) ? (
-    value=floor(note_field(k,4)+0.5);sprintf(#velocity_gate_number,"%d",value);
-    old_font=gfx_getfont()+1;old_r=gfx_r;old_g=gfx_g;old_b=gfx_b;old_a=gfx_a;gfx_setfont(5,"Arial",TIMING_LABEL_FONT,0);gfx_measurestr(#velocity_gate_number,w,h);
-    x=floor(x1+(x2-x1-w)/2+0.5);top=ev_panel_y(panel);bottom=top+g_panel_h;
-    ty=floor(y-h-3);ty<top+2 ? ty=floor(y+3);
-    overlap=0;j=max(0,g_velocity_label_count-64);
-    while(j<g_velocity_label_count&&!overlap) (
-      b=MEM_GUI_VELOCITY+j*12;
-      x<mem[b+6]+mem[b+8]+3&&x+w+3>mem[b+6]&&ty<mem[b+7]+mem[b+9]+3&&ty+h+3>mem[b+7] ? overlap=1;
-      j+=1;
+// Per panel and visible note: step x1/x2/y, snapshot note, panel, anchor x,
+// box x/y/w/h, leader end x/y. Width 0 means no box but the step is still hittable.
+function velocity_gate_store(k,panel,x1,x2,y) local(b) (
+  b=MEM_GUI_VELOCITY+g_velocity_gate_count*12;
+  mem[b]=x1;mem[b+1]=x2;mem[b+2]=y;mem[b+3]=k;mem[b+4]=panel;mem[b+8]=0;mem[b+10]=-1;
+  g_velocity_gate_count+=1;
+  plot_callout_rect(x1,y,x2-x1+1,1,CALL_STEP);
+  0;
+);
+
+function velocity_gate_label(b) local(w,h,x,y,top,bottom,mid,attempt,rung,nudge,below,anchor,ex,ey,hit,score,best,step_y,lo,hi,j,f,ax) (
+  note_event_label(mem[b+3]);gfx_measurestr(#note_label,w,h);
+  w=ceil(w)+10;h=ceil(h)+6;
+  top=ceil(ev_panel_y(mem[b+4]));bottom=floor(top+g_panel_h);
+  mid=floor((mem[b]+mem[b+1])/2+0.5);step_y=mem[b+2];attempt=0;best=1000;
+  lo=min(mid,mem[b]+8);hi=max(mid,mem[b+1]-8);
+  while(attempt<30&&g_velocity_layout_budget>0&&w+8<=g_plot_w&&best>=attempt) (
+    rung=floor(attempt/10);nudge=floor(attempt/2)%5;below=attempt%2;
+    x=floor(mid-w/2)+(nudge==0 ? 0 : (nudge%2 ? -1 : 1)*ceil(nudge/2)*(w+8));
+    x=max(g_plot_x+4,min(g_plot_x+g_plot_w-w-4,x));
+    y=below ? step_y+12+rung*(h+6) : step_y-12-h-rung*(h+6);
+    y>=top+3&&y+h<=bottom-3&&!plot_callout_rect(x-2,y-2,w+4,h+4,0) ? (
+      ax=max(lo,min(hi,floor(x+w/2)));ey=below ? y : y+h-1;
+      j=0;
+      loop(3,
+        // Fan leaders from different points on the same step, not just its end.
+        anchor=j==0 ? ax : j==1 ? floor((ax+mid)/2) : mid;
+        ex=max(x+3,min(x+w-4,anchor));
+        f=min(0.35,6/max(1,sqrt((ex-anchor)^2+(ey-step_y)^2)));
+        hit=plot_callout_line(anchor+(ex-anchor)*f,step_y+(ey-step_y)*f,ex,ey,0);
+        !(hit&(CALL_BOX|CALL_FIXED)) ? (
+          score=attempt+j+((hit&CALL_TRACE) ? 4 : 0)+((hit&CALL_LEADER) ? 8 : 0);
+          score<best ? (
+            best=score;mem[b+5]=anchor;mem[b+6]=x;mem[b+7]=y;mem[b+8]=w;mem[b+9]=h;mem[b+10]=ex;mem[b+11]=ey;
+          );
+        );
+        j+=1;
+      );
     );
-    !overlap&&w+6<=x2-x1&&x>=g_plot_x+2&&x+w<=g_plot_x+g_plot_w-2&&ty>=top+2&&ty+h<=bottom-2 ? (
-      gfx_r=0;gfx_g=0;gfx_b=0;gfx_a=1;gfx_rect(x-2,ty-1,w+4,h+2);
-      palette_midi(1);gfx_x=x;gfx_y=ty;gfx_drawstr(#velocity_gate_number);
-      b=MEM_GUI_VELOCITY+g_velocity_label_count*12;
-      mem[b]=note_field(k,0);mem[b+1]=note_field(k,1);mem[b+2]=value;mem[b+3]=x1;mem[b+4]=x2;mem[b+5]=y;
-      mem[b+6]=x;mem[b+7]=ty;mem[b+8]=w;mem[b+9]=h;mem[b+10]=panel;mem[b+11]=k;
-      g_velocity_label_count+=1;
-    );
-    gfx_r=old_r;gfx_g=old_g;gfx_b=old_b;gfx_a=old_a;gfx_setfont(old_font);
+    attempt+=1;g_velocity_layout_budget-=1;
   );
+  mem[b+8]>0 ? (
+    plot_callout_rect(mem[b+6],mem[b+7],w,h,CALL_BOX);
+    plot_callout_line(mem[b+5],step_y,mem[b+10],mem[b+11],CALL_LEADER);
+    g_velocity_label_count+=1;
+  );
+  0;
+);
+
+// Compact captions stay centered on their step; never displace them sideways
+// without a leader or shrink them to fit a short or obscured step.
+function velocity_gate_inline_label(b) local(w,h,x,y,top,bottom,gap,trial,inset) (
+  mem[b+1]-mem[b]>=18 ? (
+    note_format_label(mem[b+3],slider23);gfx_measurestr(#note_label,w,h);
+    w=ceil(w)+6;h=ceil(h)+2;gap=max(6,g_call_tile_h);
+    x=floor((mem[b]+mem[b+1]-w)/2+0.5);
+    top=ceil(ev_panel_y(mem[b+4]));bottom=floor(top+g_panel_h);
+    inset=x>=mem[b]&&x+w<=mem[b+1]&&x>=g_plot_x+3&&x+w<=g_plot_x+g_plot_w-3;
+    trial=0;
+    while(trial<2&&inset&&mem[b+8]==0&&g_velocity_layout_budget>0) (
+      y=trial==0 ? mem[b+2]-h-gap : mem[b+2]+gap;
+      y>=top+2&&y+h<=bottom-2&&!plot_callout_rect(x-1,y-1,w+2,h+2,0) ? (
+        mem[b+6]=x;mem[b+7]=y;mem[b+8]=w;mem[b+9]=h;
+        plot_callout_rect(x,y,w,h,CALL_BOX);g_velocity_label_count+=1;
+      );
+      trial+=1;g_velocity_layout_budget-=1;
+    );
+  );
+  0;
+);
+
+// A real box wins over the underlying line. For stacked gates, Shift+wheel
+// walks the eligible notes in reception order without changing their height.
+function velocity_callout_hover(ready) local(delta,rank,i,b,k,top,dy,d,best,nearest,box,first,last,prev,next,focused,keep,count,chosen) (
+  delta=g_velocity_wheel_synced ? mouse_wheel-g_velocity_prev_wheel : 0;
+  g_velocity_prev_wheel=mouse_wheel;g_velocity_wheel_synced=1;
+  g_velocity_hover=0;g_velocity_hover_count=0;g_velocity_hover_record=-1;
+  keep=g_velocity_focus_generation==g_snapshot_generation&&abs(mouse_x-g_velocity_focus_x)<=4&&abs(mouse_y-g_velocity_focus_y)<=4;
+  !keep ? g_velocity_lock=0;
+  ready&&!g_cal_details&&!g_cal_modal_block&&(mouse_cap&3)==0 ? (
+    nearest=-1;box=-1;first=-1;last=-1;focused=-1;prev=-1;next=-1;count=0;best=10000;
+    i=0;
+    loop(g_velocity_gate_count,
+      b=MEM_GUI_VELOCITY+i*12;k=mem[b+3];top=ev_panel_y(mem[b+4]);
+      mem[b+8]>0&&mouse_x>=mem[b+6]&&mouse_x<mem[b+6]+mem[b+8]&&mouse_y>=mem[b+7]&&mouse_y<mem[b+7]+mem[b+9] ? box=b;
+      dy=abs(mouse_y-mem[b+2]);
+      mouse_y>=top&&mouse_y<=top+g_panel_h&&dy<=4&&mouse_x>=mem[b]-3&&mouse_x<=mem[b+1]+3 ? (
+        count+=1;first<0 ? first=b;
+        focused>=0&&next<0 ? next=b;
+        keep&&note_gesture_id(k)==g_velocity_focus_gesture&&note_id(k)==g_velocity_focus_note ? (focused=b;prev=last;);
+        d=dy*4+max(0,max(mem[b]-mouse_x,mouse_x-mem[b+1]));
+        d<best ? (best=d;nearest=b;);
+        last=b;
+      );
+      i+=1;
+    );
+    box>=0 ? (chosen=box;count=1;g_velocity_lock=0;) : (
+      chosen=g_velocity_lock&&focused>=0 ? focused : nearest;
+      count>1&&(mouse_cap&8)&&delta ? (
+        rank=delta>0 ? next : prev;
+        chosen=rank>=0 ? rank : delta>0 ? first : last;
+        g_velocity_lock=1;
+      );
+    );
+    chosen>=0 ? (
+      k=mem[chosen+3];g_velocity_hover=k+1;g_velocity_hover_record=chosen;g_velocity_hover_count=count;
+      g_velocity_hover_top=box>=0 ? mem[chosen+7] : mem[chosen+2]-4;
+      g_velocity_hover_bottom=box>=0 ? mem[chosen+7]+mem[chosen+9] : mem[chosen+2]+4;
+      g_velocity_focus_gesture=note_gesture_id(k);g_velocity_focus_note=note_id(k);
+      g_velocity_focus_generation=g_snapshot_generation;g_velocity_focus_x=mouse_x;g_velocity_focus_y=mouse_y;
+    ) : g_velocity_lock=0;
+  ) : g_velocity_lock=0;
+  0;
+);
+
+function draw_velocity_callouts(ready,hover_ready) local(i,b,x,y,w,h,active,leader) (
+  g_velocity_label_count=0;
+  ready&&g_call_grid_live ? (
+    gfx_setfont(5,"Arial",TIMING_LABEL_FONT,0);
+    g_velocity_layout_budget=VELOCITY_LAYOUT_TRIES;i=0;
+    while(i<g_velocity_gate_count&&g_velocity_label_count<VELOCITY_CALLOUT_LIMIT&&g_velocity_layout_budget>0) (
+      b=MEM_GUI_VELOCITY+i*12;
+      slider23==2 ? velocity_gate_label(b) : velocity_gate_inline_label(b);
+      i+=1;
+    );
+    velocity_callout_hover(hover_ready);
+    b=g_velocity_hover_record;
+    b>=0 ? (palette_midi(1);gfx_line(mem[b],mem[b+2],mem[b+1],mem[b+2]););
+    i=0;
+    loop(g_velocity_gate_count,
+      b=MEM_GUI_VELOCITY+i*12;w=mem[b+8];
+      w>0 ? (
+        x=mem[b+6];y=mem[b+7];h=mem[b+9];active=g_velocity_hover==mem[b+3]+1;leader=mem[b+10]>=0;
+        leader ? (palette_midi(active ? 1 : 0.65);gfx_line(mem[b+5],mem[b+2],mem[b+10],mem[b+11]););
+        gfx_r=0.035;gfx_g=0.045;gfx_b=0.055;gfx_a=1;gfx_rect(x,y,w,h);
+        leader ? (palette_midi(active ? 1 : 0.65);gfx_rect(x,y,w,h,0););
+        palette_midi(1);note_format_label(mem[b+3],slider23);
+        gfx_x=x+(leader ? 5 : 3);gfx_y=y+(leader ? 3 : 1);gfx_drawstr(#note_label);
+      );
+      i+=1;
+    );
+    gfx_setfont(1,"Arial",FONT_SIZE);
+  ) : velocity_callout_hover(0);
   0;
 );
 
 function draw_velocity_gates() local(pass, k, p, v, on, end, off, value, x1, x2, y, row_h, target) (
-  g_velocity_label_count=0;
+  g_velocity_gate_count=0;
   g_velocity_active && g_panels_fit ? (
     row_h = g_midi_h > 0 ? (g_midi_h - MIDI_STRIP_HEADING) / max(g_midi_pitches, 1) : 0;
     // Paint continuous on/hold geometry first, then received dashed offs.
@@ -109,7 +235,7 @@ function draw_velocity_gates() local(pass, k, p, v, on, end, off, value, x1, x2,
             p = 0;
             loop(g_panels,
               y = floor(velocity_y(value, p)+0.5);
-              x2 >= x1 ? (gfx_line(x1,y,x2,y);velocity_gate_label(k,p,x1,x2,y););
+              x2 >= x1 ? (gfx_line(x1,y,x2,y);velocity_gate_store(k,p,x1,x2,y););
               p += 1;
             );
           ) : off ? velocity_stem(note_field(k, 1), value, 1, target);

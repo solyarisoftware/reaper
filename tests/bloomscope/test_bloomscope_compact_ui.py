@@ -40,11 +40,13 @@ class CompactUiTests(unittest.TestCase):
         self.assertIn('landmark_init(MEM_CAL_END)',main)
         self.assertIn('MEM_CAPTURE_BASE = MEM_GUI_END',main)
         self.assertIn('MEM_GUI_PACK=MEM_GUI_BADGES+CAL_CAPACITY*8*16',timing)
-        self.assertIn('MEM_GUI_END=MEM_GUI_VELOCITY+MIDI_CAPACITY*2*12',timing)
+        self.assertIn('MEM_GUI_CALLOUT_GRID=MEM_GUI_VELOCITY+MIDI_CAPACITY*2*12',timing)
+        self.assertIn('MEM_GUI_END=MEM_GUI_CALLOUT_GRID+CALL_TILE_COLS*CALL_TILE_ROWS',timing)
         self.assertIn('j=max(0,g_badge_count-64)',timing)
-        self.assertIn('j=max(0,g_velocity_label_count-64)',velocity)
+        self.assertIn('g_velocity_layout_budget=VELOCITY_LAYOUT_TRIES',velocity)
+        self.assertIn('g_velocity_label_count<VELOCITY_CALLOUT_LIMIT',velocity)
         self.assertNotIn('gmem[',timing)
-        self.assertEqual(len(re.findall(r'^slider\d+:',main,re.M)),22)
+        self.assertEqual(len(re.findall(r'^slider\d+:',main,re.M)),23)
         self.assertNotIn('preview_',main+timing+velocity)
 
     def test_badges_keep_anchor_and_corner_geometry_and_hit_regions(self):
@@ -58,16 +60,14 @@ class CompactUiTests(unittest.TestCase):
         for path in SRC.glob('*.jsfx*'):
             self.assertNotIn('preview_',path.read_text())
 
-    def test_labels_share_the_same_font_and_pitch_has_no_velocity(self):
+    def test_labels_share_the_same_font(self):
         notes=(SRC/'bloomscope_notes.jsfx-inc').read_text()
         velocity=(SRC/'bloomscope_velocity.jsfx-inc').read_text()
         timing=(SRC/'bloomscope_timing.jsfx-inc').read_text()
         for source in (notes,velocity,timing):
             self.assertIn('gfx_setfont(5,"Arial",TIMING_LABEL_FONT,0)',source)
-        formatter=notes.split('function note_event_label(',1)[1].split('/**',1)[0]
-        self.assertNotIn('note_field(k,4)',formatter)
-        self.assertIn('floor(y-h-3)',velocity)
-        self.assertIn('w+6<=x2-x1',velocity)
+        self.assertIn('w+8<=g_plot_w',velocity)
+        self.assertIn('w=ceil(w)+10;h=ceil(h)+6',velocity)
 
 
 if __name__=='__main__':

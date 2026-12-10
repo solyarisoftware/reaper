@@ -602,11 +602,11 @@ class BloomScopeMidiTests(unittest.TestCase):
         self.assertEqual(m.visible(6, 30), [])
 
     def test_memory_ranges_fit_and_do_not_overlap_b_audio_map(self):
-        base = 122 + 12 + 3 * 2048 + 4096 * 4
-        sizes = [4096 * 10, 2048, 2048, 256 * 4, 4096 * 8,
+        base = 122 + 7 + 3 * 2048 + 4096 * 4
+        sizes = [4096 * 12, 2048, 2048, 2048, 256 * 4, 4096 * 10,
                  256 * 4, 4096, 128, 128]
         note_end = base + sum(sizes)
-        self.assertEqual(sum(sizes), 84224)
+        self.assertEqual(sum(sizes), 102656)
         pos = base
         for size in sizes:
             self.assertLess(pos, pos + size)
@@ -640,13 +640,13 @@ class BloomScopeMidiTests(unittest.TestCase):
         for name in ("LOOP_QUEUE_CAPACITY", "LOOP_QUEUE_FIELDS"):
             expression = re.search(rf"^{name} = ([^;]+);", loop_source, re.MULTILINE)[1]
             values[name] = arithmetic(expression)
-        values["base"] = cbm + 12 + 3 * cols + values["LOOP_QUEUE_CAPACITY"] * values["LOOP_QUEUE_FIELDS"]
+        values["base"] = cbm + 7 + 3 * cols + values["LOOP_QUEUE_CAPACITY"] * values["LOOP_QUEUE_FIELDS"]
         body = midi.split("function midi_init(base)", 1)[1].split("midi_ready =", 1)[0]
         starts = []
         for name, expression in re.findall(r"(MEM_MIDI_\w+) = ([^;]+);", body):
             values[name] = arithmetic(expression)
             starts.append(values[name])
-        expected_sizes = [4096 * 10, 2048, 2048, 256 * 4, 4096 * 8,
+        expected_sizes = [4096 * 12, 2048, 2048, 2048, 256 * 4, 4096 * 10,
                           256 * 4, 4096, 128, 128]
         self.assertEqual([b - a for a, b in zip(starts, starts[1:])], expected_sizes)
         values["MEM_CAPTURE_BASE"] = values["MEM_MIDI_END"]
@@ -661,6 +661,18 @@ class BloomScopeMidiTests(unittest.TestCase):
         self.assertEqual([b - a for a, b in zip(capture_starts, capture_starts[1:])],
                          [values["stride"]] * 20 + [4 * values["stride"]])
         self.assertLessEqual(capture_starts[-1], 8388608)
+
+    def test_gesture_ids_are_written_at_receive_not_rebuilt_in_the_view(self):
+        midi = (SRC / "bloomscope_midi.jsfx-inc").read_text()
+        receive = midi.split("function midi_receive(", 1)[1].split("function midi_block(", 1)[0]
+        self.assertLess(receive.index("midi_gesture_on(t, key)"), receive.index("midi_new_record(t, pitch, ch, vel, 1)"))
+        self.assertIn("midi_gesture_off(t, key)", receive)
+        self.assertIn("mem[r + MIDI_FIELD_GESTURE] = has_on ? midi_gesture_id : 0", midi)
+        self.assertIn("mem[r + MIDI_FIELD_NOTE_ID] = has_on ? midi_gesture_note_id : 0", midi)
+        self.assertIn("loop(MIDI_FIELDS,", midi.split("function snapshot_midi(", 1)[1])
+        self.assertNotIn("midi_gesture_on(", midi.split("function prepare_notes(", 1)[1])
+        self.assertNotIn("slider13", midi)
+        self.assertNotIn("slider22", midi)
 
     def test_snapshot_rejects_mutable_note_writes_and_lifecycle_changes(self):
         def valid(midi_before, midi_after, epoch_before, epoch_after):

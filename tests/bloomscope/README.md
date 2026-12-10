@@ -4,7 +4,21 @@
 
 The `build_timing_host_probe.py` synthetic fixture verifies that hiding the strip
 reclaims plot height, removes strip hover, preserves velocity labels and note
-heads, and leaves MIDI history and display/guide settings intact.
+heads, and leaves MIDI history and display/guide settings intact. The extended
+probe passed 219 assertions on REAPER 7.86 x64 / Windows 11.
+
+For MIDI gesture IDs, build `build_loop_host_probe.py <external-output-directory>
+--gesture-ids` and load `gesture_id_host_probe.jsfx` in a disposable project.
+The isolated `BloomScope_Gesture_ID_Probe_v1` namespace reports completion,
+assertions and failures at slots 10000–10002. In REAPER 7.86, all 19 assertions
+passed (same-sample order, repeated notes, rest boundary, seeks, verified Repeat,
+ring eviction and unmatched offs). The timing UI probe passed 293 assertions,
+including the shared label, callout placement away from a trace, leader anchors,
+Shift-scroll selection over coincident steps, and the three Plot MIDI labels modes
+in Stereo, Overlay and Split. Compact labels preserve full strip/tooltip identity
+and unchanged step coordinates without leader lines. The separate legacy loop suite
+had the same 69 failures on the pre-ID baseline and during the ID change; it is
+not a passing acceptance result.
 
 ## Gesture timing ([#40](https://github.com/solyarisoftware/reaper/issues/40))
 
@@ -226,7 +240,7 @@ The actual-source native UI probe checks 12 px lane geometry, private GUI memory
 corner-linked badge anchors/hit regions, font restoration, labels and unchanged
 selection/publication. The detector and Repeat probes are independent. The
 `test_bloomscope_compact_ui.py` contracts cover fragmented dash phase, shared
-raster columns, bounded per-instance scratch and pitch/velocity label separation.
+raster columns, bounded per-instance scratch and shared pitch/velocity formatting.
 These are not a complete dense-layout/performance acceptance claim.
 
 

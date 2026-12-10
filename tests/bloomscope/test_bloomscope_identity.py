@@ -112,7 +112,7 @@ class IdentityTests(unittest.TestCase):
         readme = (PACKAGE / 'README.md').read_text()
         normalized = ' '.join(readme.split())
         for phrase in ('### 1. Control panel', '| **CURVES** |',
-                       'Gesture-scoped note IDs and callouts are not yet implemented',
+                       'Shift-scroll over stacked steps',
                        'Discards the held acquisition and batch', 'same Stop → Play preservation policy',
                        'not the target state of every open CR', 'not released features'):
             self.assertIn(phrase, normalized)
