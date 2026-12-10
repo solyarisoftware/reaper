@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="solyarisoftware reaper" commit="53ff48d1b4972e09a1637fdceec8f9f01b16a498">
+<index version="1" name="solyarisoftware reaper" commit="1d8abfcb7d7b4bf3584a316ba406e6f61262a418">
   <category name="bloomscope">
     <reapack name="bloomscope.jsfx" type="effect" desc="BloomScope">
       <metadata>
@@ -359,6 +359,45 @@ Choose Velocity, Pitch + velocity (default), or Full callout from the Plot MIDI 
         <source file="bloomscope_help.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/53ff48d1b4972e09a1637fdceec8f9f01b16a498/bloomscope/bloomscope_help.jsfx-inc</source>
         <source main="main" type="script" file="bloomscope_loop_companion.lua">https://github.com/solyarisoftware/reaper/raw/53ff48d1b4972e09a1637fdceec8f9f01b16a498/bloomscope/bloomscope_loop_companion.lua</source>
         <source main="main" type="script" file="bloomscope_track_context.lua">https://github.com/solyarisoftware/reaper/raw/53ff48d1b4972e09a1637fdceec8f9f01b16a498/bloomscope/bloomscope_track_context.lua</source>
+      </version>
+      <version name="0.1.19" author="Giorgio Robino" time="2026-12-10T17:26:36Z">
+        <changelog><![CDATA[Default new instances to Gesture analysis and name the single-note mode Isolated notes.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope.jsfx</source>
+        <source file="bloomscope_midi.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_midi.jsfx-inc</source>
+        <source file="bloomscope_capture.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_capture.jsfx-inc</source>
+        <source file="bloomscope_calibration.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_calibration.jsfx-inc</source>
+        <source file="bloomscope_loop.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_loop.jsfx-inc</source>
+        <source file="bloomscope_layout.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_layout.jsfx-inc</source>
+        <source file="bloomscope_notes.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_notes.jsfx-inc</source>
+        <source file="bloomscope_palette.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_palette.jsfx-inc</source>
+        <source file="bloomscope_velocity.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_velocity.jsfx-inc</source>
+        <source file="bloomscope_timing.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_timing.jsfx-inc</source>
+        <source file="bloomscope_plot.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_plot.jsfx-inc</source>
+        <source file="bloomscope_controlbar.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_controlbar.jsfx-inc</source>
+        <source file="bloomscope_tooltip.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_tooltip.jsfx-inc</source>
+        <source file="bloomscope_help.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_help.jsfx-inc</source>
+        <source main="main" type="script" file="bloomscope_loop_companion.lua">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_loop_companion.lua</source>
+        <source main="main" type="script" file="bloomscope_track_context.lua">https://github.com/solyarisoftware/reaper/raw/5f59ca8def8d79a05f8cd7e0eb6ec43af43427f7/bloomscope/bloomscope_track_context.lua</source>
+      </version>
+      <version name="0.1.20" author="Giorgio Robino" time="2026-12-10T17:31:43Z">
+        <changelog><![CDATA[Default new instances to Gesture analysis and name the single-note mode Isolated notes.
+Remove the redundant Gesture Timing caption beside the timing lane.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope.jsfx</source>
+        <source file="bloomscope_midi.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_midi.jsfx-inc</source>
+        <source file="bloomscope_capture.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_capture.jsfx-inc</source>
+        <source file="bloomscope_calibration.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_calibration.jsfx-inc</source>
+        <source file="bloomscope_loop.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_loop.jsfx-inc</source>
+        <source file="bloomscope_layout.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_layout.jsfx-inc</source>
+        <source file="bloomscope_notes.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_notes.jsfx-inc</source>
+        <source file="bloomscope_palette.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_palette.jsfx-inc</source>
+        <source file="bloomscope_velocity.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_velocity.jsfx-inc</source>
+        <source file="bloomscope_timing.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_timing.jsfx-inc</source>
+        <source file="bloomscope_plot.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_plot.jsfx-inc</source>
+        <source file="bloomscope_controlbar.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_controlbar.jsfx-inc</source>
+        <source file="bloomscope_tooltip.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_tooltip.jsfx-inc</source>
+        <source file="bloomscope_help.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_help.jsfx-inc</source>
+        <source main="main" type="script" file="bloomscope_loop_companion.lua">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_loop_companion.lua</source>
+        <source main="main" type="script" file="bloomscope_track_context.lua">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_track_context.lua</source>
       </version>
     </reapack>
   </category>
