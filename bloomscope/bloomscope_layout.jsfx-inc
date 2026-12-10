@@ -9,7 +9,8 @@
 // series.
 //
 // READS: gfx_w, gfx_h, slider3 (the floor, i.e. the bottom of the axis),
-// slider6 (the view), slider12 (MIDI display), slider10 (guides), MIDI visibility.
+// slider6 (the view), slider12 (MIDI display), slider10 (guides),
+// slider22 (MIDI strip visibility), and visible MIDI event counts.
 // WRITES: the g_* geometry globals and g_axis_*.
 //
 // The axis is deliberately one-sided: 0 dBFS is the TOP EDGE of every panel
@@ -87,6 +88,7 @@ g_cal_row_y = 0;
 g_time_y = 0;
 g_midi_y = 0;
 g_midi_h = 0;
+g_midi_rows_height = 0;
 g_axis_floor_db = -60;
 
 /**
@@ -125,8 +127,9 @@ function calculate_layout() local(top,bottom,w,h,short_notes,audio_min_h,rows) (
   // Keep the four-row fallback; grow only with room for every audio panel.
   rows = min(MIDI_STRIP_MAX_ROWS, max(4,
          floor((bottom - top - audio_min_h - MIDI_STRIP_HEADING) / MIDI_STRIP_ROW)));
-  g_midi_h = g_midi_visible > 0 ? MIDI_STRIP_HEADING +
-             MIDI_STRIP_ROW * min(g_midi_pitches, rows) : 0;
+  // Preserve the note glyph scale even when the lower strip uses no space.
+  g_midi_rows_height = MIDI_STRIP_ROW * min(g_midi_pitches, rows);
+  g_midi_h = slider22 && g_midi_visible > 0 ? MIDI_STRIP_HEADING + g_midi_rows_height : 0;
   h = bottom - top - g_midi_h;
   short_notes = g_midi_visible > 0 && h < audio_min_h;
   // The resize hint paints no notes: do not reserve an invisible strip there.

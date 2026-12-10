@@ -699,7 +699,7 @@ class BloomScopeMidiTests(unittest.TestCase):
         main = (SRC / "bloomscope.jsfx").read_text()
         layout = (SRC / "bloomscope_layout.jsfx-inc").read_text()
         notes = (SRC / "bloomscope_notes.jsfx-inc").read_text()
-        self.assertIn("g_midi_visible > 0 ? MIDI_STRIP_HEADING", layout)
+        self.assertIn("slider22 && g_midi_visible > 0 ? MIDI_STRIP_HEADING", layout)
         self.assertIn("bottom - top - g_midi_h", layout)
         self.assertIn("g_time_y = g_plot_y + g_plot_h + 2", layout)
         self.assertIn("g_cal_row_y = g_time_y + TIME_AXIS_HEIGHT", layout)

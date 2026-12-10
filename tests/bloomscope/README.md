@@ -1,5 +1,11 @@
 # BloomScope tests
 
+## Optional MIDI strip ([#38](https://github.com/solyarisoftware/reaper/issues/38))
+
+The `build_timing_host_probe.py` synthetic fixture verifies that hiding the strip
+reclaims plot height, removes strip hover, preserves velocity labels and note
+heads, and leaves MIDI history and display/guide settings intact.
+
 ## Gesture timing ([#40](https://github.com/solyarisoftware/reaper/issues/40))
 
 Generate `build_timing_host_probe.py <external-output.jsfx>` and open its FX UI

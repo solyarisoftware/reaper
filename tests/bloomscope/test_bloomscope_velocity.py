@@ -122,14 +122,14 @@ class VelocityTests(unittest.TestCase):
         self.assertIn("mem[MEM_MIDI_VISIBLE + k] && note_field(k, 7)", self.module)
         self.assertIn("note_field(k, 5) == 1 && note_field(k, 1) <= snap_now_t", self.module)
         self.assertIn("value = note_field(k, 4)", self.module)
-        self.assertIn("target = note_row_bar(note_field(k, 2), row_h)", self.module)
+        self.assertIn("target = g_midi_h > 0 ? note_row_bar(note_field(k, 2), row_h) : 0", self.module)
 
     def test_timing_replacement_strip_retention_and_connector_modes(self):
         self.assertIn("slider12 == 0 || note_field(k, 7) == 0", self.notes)
         self.assertIn("slider12 == 0 ? draw_note_plot_head(on", self.notes)
         self.assertIn("draw_note_arrow(x1, y, g_note_marker_h, 0)", self.notes)
         self.assertIn("draw_note_arrow(x2, y - 1, g_note_marker_h, 1)", self.notes)
-        self.assertIn("slider10 == 2 ?", self.module)
+        self.assertIn("slider10 == 2 && g_midi_h > 0 ?", self.module)
         self.assertIn("draw_guide_line(x,floor(velocity_y(value,0)+0.5),target,off)", self.module)
         self.assertIn("event_colour(off, 0.16)", self.module)
         self.assertIn("event_colour(off, 0.42)", self.module)
@@ -138,8 +138,8 @@ class VelocityTests(unittest.TestCase):
     def test_preview_is_opt_in_and_menu_groups_preserve_parameter_values(self):
         self.assertIn("<%sVelocity strip (preview)", self.help)
         self.assertIn("slider12 = choice - 14; sliderchange(slider12)", self.help)
-        self.assertIn("choice == 34 ? palette_load()", self.help)
-        self.assertIn("choice == 21 || choice == 22", self.help)
+        self.assertIn("choice == 35 ? palette_load()", self.help)
+        self.assertIn("choice == 22 || choice == 23", self.help)
         self.assertNotIn("slider12 == 2 ? (", self.module)
         self.assertIn("velocity_strip_note(k, p)", self.module)
         preview=self.module.split("function velocity_strip_note(",1)[1].split("function velocity_gate_label(",1)[0]
@@ -163,6 +163,21 @@ class VelocityTests(unittest.TestCase):
         strip=self.notes.split("function draw_notes()",1)[1]
         self.assertIn("note_event_label(k)",strip)
         self.assertNotIn("note_pitch_name(pitch)",strip)
+
+    def test_hidden_pitch_strip_keeps_velocity_axis_labels_and_endpoints(self):
+        self.assertIn('g_midi_h = slider22 && g_midi_visible > 0 ?', self.layout)
+        self.assertIn('g_velocity_active = slider12 > 0 && slider10 > 0 && g_midi_visible > 0', self.layout)
+        markers = self.notes.split('function prepare_note_markers()', 1)[1].split('function note_pitch_name(', 1)[0]
+        self.assertIn('g_midi_visible > 0 && g_panels_fit ? (', markers)
+        self.assertIn('row_h = g_midi_rows_height / max(g_midi_pitches, 1)', markers)
+        self.assertIn('min(g_note_marker_h, min(y - ceil(ly), floor(ly + row_h) - 1 - y))', markers)
+        self.assertNotIn('g_midi_h', markers)
+        for source in (self.notes, self.module):
+            self.assertIn('slider10 == 2 && g_midi_h > 0', source)
+        gates = self.module.split('function draw_velocity_gates()', 1)[1].split('function velocity_axis_tick(', 1)[0]
+        self.assertIn('g_velocity_active && g_panels_fit', gates)
+        self.assertIn('gfx_line(x1,y,x2,y);velocity_gate_label(k,p,x1,x2,y)', gates)
+        self.assertNotIn('slider22', gates)
 
     def test_preview_heads_fit_all_velocities_in_split_and_short_panels(self):
         for top, height in ((38, 40), (38.25, 40), (38, 200), (244, 200)):

@@ -44,7 +44,7 @@ class CompactUiTests(unittest.TestCase):
         self.assertIn('j=max(0,g_badge_count-64)',timing)
         self.assertIn('j=max(0,g_velocity_label_count-64)',velocity)
         self.assertNotIn('gmem[',timing)
-        self.assertEqual(len(re.findall(r'^slider\d+:',main,re.M)),21)
+        self.assertEqual(len(re.findall(r'^slider\d+:',main,re.M)),22)
         self.assertNotIn('preview_',main+timing+velocity)
 
     def test_badges_keep_anchor_and_corner_geometry_and_hit_regions(self):

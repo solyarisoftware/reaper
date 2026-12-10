@@ -28,7 +28,7 @@ class GuideTests(unittest.TestCase):
         self.assertIn("draw_note_arrow(x1, y, g_note_marker_h, 0)", self.notes)
 
     def test_linked_extension_joins_marker_and_crosses_split_gap(self):
-        self.assertIn("slider10 == 2 ? (", self.notes)
+        self.assertIn("slider10 == 2 && g_midi_h > 0 ? (", self.notes)
         self.assertIn("draw_guide_line(x, bottom, target_y, off)", self.notes)
         self.assertIn("draw_guide_line(x, g_panel_y0 + g_panel_h, g_panel_y1, off)", self.notes)
         self.assertIn("target - g_note_marker_h", self.notes)
@@ -48,7 +48,7 @@ class GuideTests(unittest.TestCase):
         help_source = (SRC / "bloomscope_help.jsfx-inc").read_text()
         layout = (SRC / "bloomscope_layout.jsfx-inc").read_text()
         plot = (SRC / "bloomscope_plot.jsfx-inc").read_text()
-        self.assertIn("help_guide_menu(frame_ok && !g_cal_details && !g_cal_modal_block)", self.main)
+        self.assertIn("help_guide_menu();", self.main)
         self.assertIn("gfx_showmenu(#help_guide_menu)", help_source)
         self.assertIn("slider10 = choice - 17", help_source)
         self.assertIn("AXIS_FONT = 13", layout)

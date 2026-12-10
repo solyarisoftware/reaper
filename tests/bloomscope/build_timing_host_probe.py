@@ -100,7 +100,7 @@ function ui_visual_scene() local(i,t,k,on,off,quiet,dt,env) (
 function ui_fixture() (
   g_cal_selected=-1;g_cal_focus=-1;g_cal_hover=-1;g_cal_details=0;
   slider1=0;slider13=1;slider19=1;slider14=-60;slider21=-60;
-  slider15=500;slider16=50;slider17=0;slider20=1;slider2=12;slider3=-60;slider6=0;slider12=0;slider10=2;
+  slider15=500;slider16=50;slider17=0;slider20=1;slider22=1;slider2=12;slider3=-60;slider6=0;slider12=0;slider10=2;
   cap_ready=1;cap_freeze=0;cal_reset_data();cal_count=3;
   ui_trial(0,1,2,3,60,2,1.8);ui_trial(1,4,5.5,6,64,1,4);ui_trial(2,8,9.5,10,62,1,8);
   snapshot_calibration();snap_midi_n=4;snap_now_t=12;snap_n=1;snap_midi_seg_n=1;snap_audio_segment=2;snap_written=1;
@@ -332,8 +332,23 @@ function ui_badge_test() local(k,p,kind,x,y,old_font) (
   old_font=gfx_getfont();timing_badge_geometry(300,100,2,0,0,0);ui_assert(gfx_getfont()==old_font);
   ui_fixture();ui_mouse(1);0;
 );
+function ui_optional_midi_strip_test() local(original_height,head,labels,n,epoch) (
+  ui_fixture();slider12=1;calculate_layout();prepare_note_markers();
+  original_height=g_plot_h;head=g_note_marker_h;n=snap_midi_n;epoch=atomic_get(cap_history_generation);
+  draw_velocity_gates();labels=g_velocity_label_count;
+  ui_assert(g_midi_h>0&&g_velocity_active&&labels>0&&head==5);
+  slider22=0;calculate_layout();prepare_note_markers();
+  g_note_hover=3;prepare_note_hover();draw_velocity_gates();draw_notes();
+  ui_assert(g_midi_h==0&&g_plot_h>original_height&&g_velocity_active&&g_note_marker_h==head);
+  ui_assert(g_note_hover==0&&g_velocity_label_count==labels);
+  ui_assert(snap_midi_n==n&&atomic_get(cap_history_generation)==epoch&&slider12==1&&slider10==2);
+  slider22=1;calculate_layout();prepare_note_markers();
+  ui_assert(g_midi_h>0&&g_plot_h==original_height&&g_velocity_active);
+  0;
+);
 function ui_tests() (
   ui_badge_test();ui_selection_test();ui_publication_test();ui_bar_test();ui_density_guides_test();ui_partial_test();ui_settings_legend_test();
+  ui_optional_midi_strip_test();
   gmem[0]=9819;
   0;
 );

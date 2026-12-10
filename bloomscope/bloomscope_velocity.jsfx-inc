@@ -1,7 +1,7 @@
 // Optional velocity-gate overlay: an independent 0..127 axis, never a dB mapping.
 // Reads completed audio/MIDI snapshots, visibility and layout; no capture writes.
 // Uses note/plot geometry helpers, not another panel's renderer. No mem allocation.
-// Pitch/velocity text lives only in the lower strip, never on a plot plateau.
+// Plot plateaus keep their velocity labels whether or not the lower strip is visible.
 @init
 
 function velocity_y(value, panel) (
@@ -13,7 +13,7 @@ function velocity_y(value, panel) (
 function velocity_stem(t, value, off, target) local(x, p, y, bottom) (
   t >= snap_now_t - max(slider2, 1) && t <= snap_now_t ? (
     x = ev_x_of_time(t, snap_now_t, g_plot_w / max(slider2, 1));
-    slider10 == 2 ? (
+    slider10 == 2 && g_midi_h > 0 ? (
       event_colour(off, 0.16);
       slider13 ? (
         draw_guide_line(x,floor(velocity_y(value,0)+0.5),ev_panel_y(g_panels-1)+g_panel_h,off);
@@ -89,7 +89,7 @@ function velocity_gate_label(k,panel,x1,x2,y) local(old_font,old_r,old_g,old_b,o
 function draw_velocity_gates() local(pass, k, p, v, on, end, off, value, x1, x2, y, row_h, target) (
   g_velocity_label_count=0;
   g_velocity_active && g_panels_fit ? (
-    row_h = (g_midi_h - MIDI_STRIP_HEADING) / max(g_midi_pitches, 1);
+    row_h = g_midi_h > 0 ? (g_midi_h - MIDI_STRIP_HEADING) / max(g_midi_pitches, 1) : 0;
     // Paint continuous on/hold geometry first, then received dashed offs.
     pass = 0;
     loop(2,
@@ -100,7 +100,7 @@ function draw_velocity_gates() local(pass, k, p, v, on, end, off, value, x1, x2,
           end = note_field(k, 5) == 0 ? snap_now_t : min(note_field(k, 1), snap_now_t);
           off = note_field(k, 5) == 1 && note_field(k, 1) <= snap_now_t;
           value = note_field(k, 4);
-          target = note_row_bar(note_field(k, 2), row_h);
+          target = g_midi_h > 0 ? note_row_bar(note_field(k, 2), row_h) : 0;
           pass == 0 ? (
             velocity_stem(on, value, 0, target);
             x1 = max(g_plot_x, floor(ev_x_of_time(on, snap_now_t, g_plot_w / max(slider2, 1))+0.5));

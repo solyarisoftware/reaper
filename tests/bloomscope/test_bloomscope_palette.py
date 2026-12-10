@@ -242,7 +242,7 @@ class PaletteTests(unittest.TestCase):
         gfx = self.main.split("@gfx 900 420", 1)[1]
         self.assertIn("!palette_loaded ? palette_load();", gfx)
         self.assertIn(">Colors|<Reload colors", self.help)
-        self.assertIn("choice == 34 ? palette_load()", self.help)
+        self.assertIn("choice == 35 ? palette_load()", self.help)
         self.assertIn("palette_loaded = 1", self.palette)
 
     def test_reload_cannot_clear_or_recompile_capture(self):

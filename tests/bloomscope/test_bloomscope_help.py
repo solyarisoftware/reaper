@@ -91,9 +91,9 @@ class HelpTests(unittest.TestCase):
             "function help_control_content(", 1)[0]
         for group in (">MIDI display", ">MIDI guides", ">Gesture timing", ">Calibration unit", ">Colors"):
             self.assertIn(group, menu)
-        for text in ("slider12 = choice - 14", "slider10 = choice - 17", "choice == 20",
-                     "slider19 = choice - 21", "choice == 23", "slider17 = 1",
-                     "choice == 34 ? palette_load()", "slider20 = choice - 32"):
+        for text in ("slider12 = choice - 14", "slider10 = choice - 17", "choice == 21",
+                     "slider19 = choice - 22", "choice == 24", "slider17 = 1",
+                     "choice == 35 ? palette_load()", "slider20 = choice - 33"):
             self.assertIn(text, menu)
         for group in (">Tooltips|%sOff (default)|<%sOn",):
             self.assertIn(group, menu)
@@ -120,7 +120,16 @@ class HelpTests(unittest.TestCase):
                              list(map(str, values)))
             self.assertRegex(dispatch, rf'choice >= {start} && choice <= {end} \? \(\s*'
                              rf'slider{slider} = {re.escape(expr)};\s*sliderchange\(slider{slider}\);')
-        self.assertIn('choice == 31 ? timing_open_settings()', dispatch)
+        self.assertIn('choice == 32 ? timing_open_settings()', dispatch)
+
+    def test_strip_visibility_toggle_is_available_without_capture(self):
+        menu = self.help.split('function help_guide_menu()', 1)[1].split('function help_control_content(', 1)[0]
+        self.assertIn('%sShow MIDI strip (default: Off)', menu)
+        self.assertIn('slider22 ? "!" : ""', menu)
+        self.assertRegex(menu, r'choice == 20 \? \(\s*slider22 = 1 - slider22; sliderchange\(slider22\);\s*\)')
+        self.assertNotIn('frame_ok', menu)
+        self.assertIn('help_guide_menu();', self.main)
+        self.assertIn('slider22:0<0,1,1{Off,On}>-Show MIDI strip', self.main)
 
     def test_menu_default_labels_follow_fresh_slider_values(self):
         defaults = [(3, -60, '-60 dBFS'), (5, 1, '30 ms'), (9, 2, 'Off'),
@@ -162,8 +171,8 @@ class HelpTests(unittest.TestCase):
     def test_independent_quiet_threshold_menu_includes_minus_72(self):
         menu = self.help.split("function help_guide_menu(", 1)[1].split("function help_control_content", 1)[0]
         self.assertIn(">Quiet threshold|%s-72 dBFS|%s-60 dBFS", menu)
-        self.assertIn("choice >= 24 && choice <= 30", menu)
-        self.assertIn("slider14 = choice == 24 ? -72 : -60 + (choice - 25) * 6", menu)
+        self.assertIn("choice >= 25 && choice <= 31", menu)
+        self.assertIn("slider14 = choice == 25 ? -72 : -60 + (choice - 26) * 6", menu)
         self.assertIn("sliderchange(slider14)", menu)
         self.assertNotIn("slider21 =", menu)  # Quiet control never changes Onset
         self.assertIn("Show lane", menu)

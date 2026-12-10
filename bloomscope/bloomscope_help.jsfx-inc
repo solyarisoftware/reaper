@@ -19,9 +19,10 @@ g_status_hover_bottom = 0;
 #status_hover_current = "";
 
 // Native context menu: secondary display and measurement settings.
-function help_guide_menu(ready) local(right, choice) (
+function help_guide_menu() local(right, choice) (
   right = mouse_cap & 2;
-  right && !help_prev_right && ready && !g_cal_details && !g_cal_modal_block && cbm_open() == 0 &&
+  // Settings are available even if there is no accepted capture snapshot.
+  right && !help_prev_right && !g_cal_details && !g_cal_modal_block && cbm_open() == 0 &&
   mouse_x >= g_plot_x && mouse_x < gfx_w &&
   mouse_y >= g_plot_y && mouse_y < g_midi_y + g_midi_h ? (
     // Only selectable leaves count in gfx_showmenu's result. Separators and
@@ -37,12 +38,12 @@ function help_guide_menu(ready) local(right, choice) (
             slider9 == 0 ? "!" : "", slider9 == 1 ? "!" : "", slider9 == 2 ? "!" : "");
     sprintf(#help_other_menu,
             "||>MIDI display|%sTiming (default)|%sVelocity gate|<%sVelocity strip (preview)|"
-            ">MIDI guides|%sOff|%sPlot only|<%sLinked to MIDI (default)||"
+            ">MIDI guides|%sOff|%sPlot only|<%sLinked to MIDI (default)|%sShow MIDI strip (default: Off)||"
             ">Gesture timing|%sShow lane (default: Off)|>Calibration unit|%sNote (default)|<%sPhrase / Gesture|<Reset calibration|"
             ">Quiet threshold|%s-72 dBFS|%s-60 dBFS (default)|%s-54 dBFS|%s-48 dBFS|%s-42 dBFS|%s-36 dBFS|<%s-30 dBFS|Measurement settings||"
             ">Tooltips|%sOff (default)|<%sOn|>Colors|<Reload colors",
             slider12 == 0 ? "!" : "", slider12 == 1 ? "!" : "", slider12 == 2 ? "!" : "",
-            slider10 == 0 ? "!" : "", slider10 == 1 ? "!" : "", slider10 == 2 ? "!" : "",
+            slider10 == 0 ? "!" : "", slider10 == 1 ? "!" : "", slider10 == 2 ? "!" : "", slider22 ? "!" : "",
             slider13 ? "!" : "", slider19 == 0 ? "!" : "", slider19 == 1 ? "!" : "",
             slider14 == -72 ? "!" : "", slider14 == -60 ? "!" : "", slider14 == -54 ? "!" : "", slider14 == -48 ? "!" : "",
             slider14 == -42 ? "!" : "", slider14 == -36 ? "!" : "", slider14 == -30 ? "!" : "",
@@ -62,19 +63,21 @@ function help_guide_menu(ready) local(right, choice) (
     ) : choice >= 17 && choice <= 19 ? (
       slider10 = choice - 17; sliderchange(slider10);
     ) : choice == 20 ? (
+      slider22 = 1 - slider22; sliderchange(slider22);
+    ) : choice == 21 ? (
       slider13 = 1 - slider13; sliderchange(slider13);
-    ) : choice == 21 || choice == 22 ? (
-      slider19 = choice - 21; sliderchange(slider19);
-    ) : choice == 23 ? (
+    ) : choice == 22 || choice == 23 ? (
+      slider19 = choice - 22; sliderchange(slider19);
+    ) : choice == 24 ? (
       slider17 = 1; sliderchange(slider17);
-    ) : choice >= 24 && choice <= 30 ? (
+    ) : choice >= 25 && choice <= 31 ? (
       // Changes start a new batch, as with host Param edits.
-      slider14 = choice == 24 ? -72 : -60 + (choice - 25) * 6;
+      slider14 = choice == 25 ? -72 : -60 + (choice - 26) * 6;
       sliderchange(slider14);
-    ) : choice == 31 ? timing_open_settings()
-    : choice == 32 || choice == 33 ? (
-      slider20 = choice - 32; sliderchange(slider20);
-    ) : choice == 34 ? palette_load();
+    ) : choice == 32 ? timing_open_settings()
+    : choice == 33 || choice == 34 ? (
+      slider20 = choice - 33; sliderchange(slider20);
+    ) : choice == 35 ? palette_load();
   );
   help_prev_right = right;
   0;

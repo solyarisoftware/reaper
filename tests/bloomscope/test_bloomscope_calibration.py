@@ -74,9 +74,9 @@ class CalibrationTests(unittest.TestCase):
                       "cal_skipped = 0; cal_queue_lost = 0"):
             self.assertIn(token, self.engine)
 
-    def test_parameter_slots_are_preserved_and_onset_is_appended(self):
+    def test_parameter_slots_are_preserved(self):
         sliders = re.findall(r"(?m)^slider(\d+):", self.main)
-        self.assertEqual(sliders, [str(i) for i in range(1, 22)])
+        self.assertEqual(sliders, [str(i) for i in range(1, 23)])
         self.assertIn("slider14:-60<-96,-6,1>-Quiet threshold (dBFS)", self.main)
         self.assertIn("slider15:500<10,5000,10>-First peak search window (ms)", self.main)
         self.assertIn("slider21:-60<-96,-6,1>-Onset threshold (dBFS)", self.main)

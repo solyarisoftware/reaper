@@ -115,7 +115,8 @@ desc:BloomScope
 //   White O/F/P/Q badges have black backgrounds and corner leaders to the true
 //   audio points; their full names join the white landmark legend. MIDI on/off
 //   retain blue heads in the lower strip. Velocity gates show numbers above their
-//   horizontal 0..127 plateaus; pitch-only strip labels use the in-bar Arial 12 font.
+//   horizontal 0..127 plateaus. The optional lower MIDI strip is hidden by default;
+//   enable it from the plot menu. Plot steps keep their velocity labels.
 //   Independent Onset and Quiet thresholds default to -60 dBFS; Quiet also offers
 //   -72 dBFS. Quiet confirmation timestamps the start of the interval, not its end.
 //   Only finalized valid per-metric measurements enter the batch; an unverified
@@ -191,6 +192,8 @@ slider19:0<0,1,1{Note,Phrase / Gesture}>-Calibration unit
 slider20:0<0,1,1{Off,On}>-Hover tooltips
 // Appended: existing preset parameter slots are not reordered or repurposed.
 slider21:-60<-96,-6,1>-Onset threshold (dBFS)
+// Display only. Projects without an explicit saved choice use the default.
+slider22:0<0,1,1{Off,On}>-Show MIDI strip
 // ===================================================================
 // IMPORTS - dependency order: MIDI reset precedes capture lifecycle hooks;
 // layout defines axes, then plot/notes render the two completed snapshots.
@@ -584,7 +587,7 @@ draw_timing_row(cal_frame_ok);
 draw_status();
 cbm_draw_menu();
 ctl_draw_menu_items();
-help_guide_menu(frame_ok && !g_cal_details && !g_cal_modal_block);
+help_guide_menu();
 // Popups are modal and painted last; underlying tooltips/menus cannot leak in.
 draw_context_help(frame_ok && !g_cal_details && !g_cal_modal_block);
 draw_timing_popup(cal_frame_ok);

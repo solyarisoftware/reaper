@@ -302,10 +302,11 @@ Off, Plot only or Linked to MIDI; continuous/dashed guides distinguish on/off.
 Velocity values are shown above their plot steps; the current lower strip labels
 pitch only. Dense labels may be omitted, with hover access retained.
 
-This strip is separate from the Gesture timing lane's MIDI endpoint ticks. **Independent strip
-visibility is not yet a released option:** [#38] adds a Show MIDI strip switch,
-hidden by default for new instances, and gesture-scoped note callouts. Optional
-MIDI input in the current release must not be confused with that requested switch.
+The strip is separate from the Gesture timing lane. Use **Show MIDI strip** in the
+plot's right-click menu to show it. It is hidden by default, including in older
+saved states that do not contain a visibility value. Hiding it leaves history,
+measurements and MIDI display mode unchanged; Velocity gate and Velocity strip
+preview still draw their steps and labels in the plot. **Gesture-scoped note IDs and callouts are not yet implemented** ([#38]).
 
 ### 5. Status bar
 
