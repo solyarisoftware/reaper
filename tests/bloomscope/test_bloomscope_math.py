@@ -925,7 +925,7 @@ def test_source_wires_snapshot_smoothing_sparse_lines_and_view_cycle():
     assert "prev_col >= 0 && brk == 0" in plot
     assert "gfx_line(g_plot_x + prev_col" in plot
     assert "while (j < c)" in plot and "mem[MEM_COLS_BRK + c] == 0" in plot
-    assert "cbm_cell(5, 4, 0, 2, 0)" in main
+    assert "cbm_cell(3, 4, 0, 2, 0)" in main
     assert "cbm_kind(hit) == 4 ?" in bar
     assert "ctl_slider_write(ctl_slider_number(i), v)" in main
 

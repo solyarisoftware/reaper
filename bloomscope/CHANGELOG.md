@@ -1,6 +1,11 @@
 # BloomScope changelog
 
-## 0.1.16 — Unreleased
+## 0.1.17 — 2026-12-10
+
+- Simplify the control bar and move Floor, RMS smoothing and Audio grid to the plot menu. (https://github.com/solyarisoftware/reaper/issues/42)
+- Mark defaults in the plot menu and start new instances with Audio grid off. (https://github.com/solyarisoftware/reaper/issues/42)
+
+## 0.1.16 — 2026-12-09
 
 - Unify Gesture timing with MIDI endpoint ticks and per-phase duration labels. (https://github.com/solyarisoftware/reaper/issues/40)
 - Show mixed, provisional and interrupted observations without changing batch eligibility. (https://github.com/solyarisoftware/reaper/issues/40)

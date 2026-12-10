@@ -101,10 +101,10 @@ class VelocityTests(unittest.TestCase):
         self.assertIn("slider12:0<0,2,1{Timing,Velocity gate,Velocity strip}>-MIDI display", self.main)
         self.assertIn("g_velocity_active = slider12 > 0 && slider10 > 0 && g_midi_visible > 0", self.layout)
         self.assertIn("g_velocity_active ? VELOCITY_RIGHT : PLOT_RIGHT", self.layout)
-        self.assertIn(">MIDI display|%sTiming|%sVelocity gate", self.help)
-        self.assertIn("choice > 0 && choice <= 3", self.help)
-        self.assertIn("choice >= 4 && choice <= 6", self.help)
-        self.assertIn("slider12 = choice - 1", self.help)
+        self.assertIn(">MIDI display|%sTiming (default)|%sVelocity gate", self.help)
+        self.assertIn("choice >= 14 && choice <= 16", self.help)
+        self.assertIn("choice >= 17 && choice <= 19", self.help)
+        self.assertIn("slider12 = choice - 14", self.help)
 
     def test_package_and_rejected_frame_pipeline(self):
         self.assertIn("//   bloomscope_velocity.jsfx-inc\n", self.main)
@@ -137,9 +137,9 @@ class VelocityTests(unittest.TestCase):
 
     def test_preview_is_opt_in_and_menu_groups_preserve_parameter_values(self):
         self.assertIn("<%sVelocity strip (preview)", self.help)
-        self.assertIn("slider12 = choice - 1; sliderchange(slider12)", self.help)
-        self.assertIn("choice == 11 ? palette_load()", self.help)
-        self.assertIn("choice == 8 || choice == 9", self.help)
+        self.assertIn("slider12 = choice - 14; sliderchange(slider12)", self.help)
+        self.assertIn("choice == 34 ? palette_load()", self.help)
+        self.assertIn("choice == 21 || choice == 22", self.help)
         self.assertNotIn("slider12 == 2 ? (", self.module)
         self.assertIn("velocity_strip_note(k, p)", self.module)
         preview=self.module.split("function velocity_strip_note(",1)[1].split("function velocity_gate_label(",1)[0]

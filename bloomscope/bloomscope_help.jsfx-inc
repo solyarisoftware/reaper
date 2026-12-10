@@ -18,7 +18,7 @@ g_status_hover = 0;
 g_status_hover_bottom = 0;
 #status_hover_current = "";
 
-// Native context menu: guide and MIDI display choices without more bar cells.
+// Native context menu: secondary display and measurement settings.
 function help_guide_menu(ready) local(right, choice) (
   right = mouse_cap & 2;
   right && !help_prev_right && ready && !g_cal_details && !g_cal_modal_block && cbm_open() == 0 &&
@@ -26,41 +26,55 @@ function help_guide_menu(ready) local(right, choice) (
   mouse_y >= g_plot_y && mouse_y < g_midi_y + g_midi_h ? (
     // Only selectable leaves count in gfx_showmenu's result. Separators and
     // submenu headings do not add actions; keep dispatch in the same leaf order.
+    // A checkmark is the live value; (default) labels the fresh-instance value.
     sprintf(#help_guide_menu,
-            ">MIDI display|%sTiming|%sVelocity gate|<%sVelocity strip (preview)|"
-            ">MIDI guides|%sOff|%sPlot only|<%sLinked to MIDI||"
-            ">MIDI→audio timing|%sShow timing strip|>Calibration unit|%sNote|<%sPhrase / Gesture|<Reset calibration||"
-            ">Colors|<Reload colors||"
-            ">Tooltips|%sOff|<%sOn||"
-            ">Quiet threshold|%s-72 dBFS|%s-60 dBFS|%s-54 dBFS|%s-48 dBFS|%s-42 dBFS|%s-36 dBFS|<%s-30 dBFS||Measurement settings",
+            ">Floor|%s-96 dBFS|%s-72 dBFS|%s-60 dBFS (default)|%s-48 dBFS|%s-36 dBFS|<%s-24 dBFS|"
+            ">RMS smoothing|%shop|%s30 ms (default)|%s100 ms|<%s300 ms|"
+            ">Audio grid|%sFull|%sLevels|<%sOff (default)",
+            slider3 == -96 ? "!" : "", slider3 == -72 ? "!" : "", slider3 == -60 ? "!" : "",
+            slider3 == -48 ? "!" : "", slider3 == -36 ? "!" : "", slider3 == -24 ? "!" : "",
+            slider5 == 0 ? "!" : "", slider5 == 1 ? "!" : "", slider5 == 2 ? "!" : "", slider5 == 3 ? "!" : "",
+            slider9 == 0 ? "!" : "", slider9 == 1 ? "!" : "", slider9 == 2 ? "!" : "");
+    sprintf(#help_other_menu,
+            "||>MIDI display|%sTiming (default)|%sVelocity gate|<%sVelocity strip (preview)|"
+            ">MIDI guides|%sOff|%sPlot only|<%sLinked to MIDI (default)||"
+            ">Gesture timing|%sShow lane (default: Off)|>Calibration unit|%sNote (default)|<%sPhrase / Gesture|<Reset calibration|"
+            ">Quiet threshold|%s-72 dBFS|%s-60 dBFS (default)|%s-54 dBFS|%s-48 dBFS|%s-42 dBFS|%s-36 dBFS|<%s-30 dBFS|Measurement settings||"
+            ">Tooltips|%sOff (default)|<%sOn|>Colors|<Reload colors",
             slider12 == 0 ? "!" : "", slider12 == 1 ? "!" : "", slider12 == 2 ? "!" : "",
             slider10 == 0 ? "!" : "", slider10 == 1 ? "!" : "", slider10 == 2 ? "!" : "",
             slider13 ? "!" : "", slider19 == 0 ? "!" : "", slider19 == 1 ? "!" : "",
-            slider20 == 0 ? "!" : "", slider20 == 1 ? "!" : "",
             slider14 == -72 ? "!" : "", slider14 == -60 ? "!" : "", slider14 == -54 ? "!" : "", slider14 == -48 ? "!" : "",
-            slider14 == -42 ? "!" : "", slider14 == -36 ? "!" : "", slider14 == -30 ? "!" : "");
+            slider14 == -42 ? "!" : "", slider14 == -36 ? "!" : "", slider14 == -30 ? "!" : "",
+            slider20 == 0 ? "!" : "", slider20 == 1 ? "!" : "");
+    strcat(#help_guide_menu, #help_other_menu);
     gfx_x = mouse_x; gfx_y = mouse_y;
     choice = gfx_showmenu(#help_guide_menu);
-    choice > 0 && choice <= 3 ? (
-      slider12 = choice - 1; sliderchange(slider12);
-    ) : choice >= 4 && choice <= 6 ? (
-      slider10 = choice - 4; sliderchange(slider10);
-    ) : choice == 7 ? (
+    choice >= 1 && choice <= 6 ? (
+      slider3 = choice == 1 ? -96 : -72 + (choice - 2) * 12;
+      sliderchange(slider3);
+    ) : choice >= 7 && choice <= 10 ? (
+      slider5 = choice - 7; sliderchange(slider5);
+    ) : choice >= 11 && choice <= 13 ? (
+      slider9 = choice - 11; sliderchange(slider9);
+    ) : choice >= 14 && choice <= 16 ? (
+      slider12 = choice - 14; sliderchange(slider12);
+    ) : choice >= 17 && choice <= 19 ? (
+      slider10 = choice - 17; sliderchange(slider10);
+    ) : choice == 20 ? (
       slider13 = 1 - slider13; sliderchange(slider13);
-    ) : choice == 8 || choice == 9 ? (
-      slider19 = choice - 8; sliderchange(slider19);
-    ) : choice == 10 ? (
+    ) : choice == 21 || choice == 22 ? (
+      slider19 = choice - 21; sliderchange(slider19);
+    ) : choice == 23 ? (
       slider17 = 1; sliderchange(slider17);
-    ) : choice == 11 ? palette_load()
-    : choice == 12 || choice == 13 ? (
-      slider20 = choice - 12; sliderchange(slider20);
-    ) : choice >= 14 && choice <= 20 ? (
-      // One click instead of REAPER's Param list. Changing it starts a new batch,
-      // exactly as when the value moves by any other route.
-      slider14 = choice == 14 ? -72 : choice == 15 ? -60 : choice == 16 ? -54 : choice == 17 ? -48 :
-                 choice == 18 ? -42 : choice == 19 ? -36 : -30;
+    ) : choice >= 24 && choice <= 30 ? (
+      // Changes start a new batch, as with host Param edits.
+      slider14 = choice == 24 ? -72 : -60 + (choice - 25) * 6;
       sliderchange(slider14);
-    ) : choice == 21 ? timing_open_settings();
+    ) : choice == 31 ? timing_open_settings()
+    : choice == 32 || choice == 33 ? (
+      slider20 = choice - 32; sliderchange(slider20);
+    ) : choice == 34 ? palette_load();
   );
   help_prev_right = right;
   0;
@@ -73,37 +87,25 @@ function help_control_content(hit) (
     #help_body = "Visible history in seconds. Changing the window does not clear capture. Bars is a future option, not implemented yet.";
     sprintf(#help_current, "%d seconds", slider2);
   ) : hit == 2 ? (
-    #help_title = "Peak and RMS";
-    #help_body = "Peak is the largest absolute sample in each 32-sample hop. RMS measures average signal power; smoothing makes its shape easier to read.";
+    #help_title = "Curves: Peak and RMS";
+    #help_body = "Chooses which curves are drawn, not the Onset/Quiet detector. Peak is the largest absolute sample in each 32-sample hop. RMS measures average signal power.";
+    strcat(#help_body, " Right-click the plot for RMS smoothing: a moving average of hop RMS amplitudes. Longer windows steady the curve but blur visual timing.");
     strcat(#help_body, " Peak + RMS draws two lines per channel. The fill runs from Peak to the floor: not a third measurement or a difference band. RMS is not LUFS.");
     slider4 == 0 ? #help_current = "Peak" : slider4 == 1 ? #help_current = "RMS" : #help_current = "Peak + RMS";
   ) : hit == 3 ? (
-    #help_title = "dBFS floor";
-    #help_body = "The bottom of each audio panel. Values at or below this level are clamped to the floor. The top of each panel is 0 dBFS.";
-    sprintf(#help_current, "%d dBFS", slider3);
-  ) : hit == 4 ? (
-    #help_title = "RMS smoothing";
-    #help_body = "A moving average of hop RMS amplitudes, applied when drawing. Longer windows smooth rapid changes but blur timing. Peak is not smoothed; history is not rewritten.";
-    slider5 == 0 ? #help_current = "One hop (32 samples)" :
-    sprintf(#help_current, "%d ms", slider5 == 1 ? 30 : slider5 == 2 ? 100 : 300);
-  ) : hit == 5 ? (
     #help_title = "Stereo presentation";
     slider6 == 0 ? (
       #help_current = "Stereo: linked";
       #help_body = "One panel: Peak is the louder channel; RMS combines mean L/R power. This is not a mono fold-down and cannot cancel opposite-phase channels.";
     ) : slider6 == 1 ? (
       #help_current = "Stereo Overlay";
-      #help_body = "L and R share one dBFS axis, with distinct colours and no fill. Peak + RMS can show four lines: two detectors for each channel.";
+      #help_body = "L and R share one dBFS axis, with distinct colours and no fill. Peak + RMS can show four lines: two curves for each channel.";
     ) : (
       #help_current = "Stereo Split";
       #help_body = "Left above Right, with identical dBFS scales and aligned time. Peak + RMS shows two lines and a Peak fill in each panel. The lower panel is not mirrored.";
     );
-    strcat(#help_body, " View chooses channel presentation; Detector chooses measurements. Changing View preserves history.");
-  ) : hit == 6 ? (
-    #help_title = "Audio grid";
-    #help_body = "Full shows level and time/beat lines. Levels keeps horizontal dBFS lines only. Off hides internal grid lines. Axis labels and MIDI event guides remain.";
-    slider9 == 0 ? #help_current = "Full" : slider9 == 1 ? #help_current = "Levels" : #help_current = "Off";
-  ) : hit == 7 ? (
+    strcat(#help_body, " View chooses channel presentation; Curves chooses which lines to draw. Changing View preserves history.");
+  ) : hit == 4 ? (
     #help_title = "Freeze";
     #help_body = "Hold history for inspection while audio and MIDI keep passing. Turning Freeze off discards the held history and batch, then starts fresh during Play or waits while stopped.";
     slider1 ? #help_current = "Frozen" : #help_current = "Acquiring while transport plays";
@@ -243,6 +245,7 @@ function draw_context_help(ready) local(hit, now, ax, ay, ab, k) (
       sprintf(#help_current, "0 dBFS at top | floor %d dBFS", slider3);
       #help_body = "The left axis is audio amplitude in dBFS, with 0 dBFS as the digital full-scale reference. The selected Floor is the bottom; lower values are clamped there.";
       strcat(#help_body, " Peak and RMS measure the combined audio at this FX position, before the track fader. This is not LUFS. The MIDI velocity axis is independent.");
+      strcat(#help_body, " Right-click the plot for Floor (a display limit, not a gate or threshold) and Audio grid. Axis labels and MIDI event guides remain when the grid is Off.");
       #help_compact = "Audio level in dBFS: 0 at top, selected Floor at bottom. Peak/RMS measure combined pre-fader audio, not MIDI velocity or LUFS.";
       ax = mouse_x; ay = mouse_y - 4; ab = mouse_y + 4;
     ) : g_velocity_active && g_panels_fit && mouse_x >= g_plot_x + g_plot_w - 1 && mouse_x < g_content_right &&

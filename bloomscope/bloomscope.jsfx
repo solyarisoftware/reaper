@@ -1,7 +1,7 @@
 desc:BloomScope
 // @description BloomScope
 // @author Giorgio Robino
-// @version 0.1.16
+// @version 0.1.17
 // @about
 //   See how your instrument's sound unfolds in relation to MIDI notes.
 //
@@ -88,8 +88,10 @@ desc:BloomScope
 //   Hover help is optional and off by default: with Hover tooltips off, hovering still highlights
 //   a control, a note, a response or a status field, but no definition is drawn. Enable it from
 //   the right-click menu (Tooltips, Off / On).
-//   Full/Levels/Off grids and contextual control help are available. Received MIDI passes
-//   unchanged. Optional ALPHA response measurements distinguish Note from Gesture.
+//   WINDOW, CURVES, VIEW, FREEZE and CLEAR are on the bar. Right-click the plot for
+//   Floor, RMS smoothing and Audio grid (Full, Levels or Off; Off by default).
+//   Received MIDI passes unchanged. Optional ALPHA response measurements distinguish
+//   isolated notes from gestures.
 //   Onset latency measures on to Onset; Release time measures eligible off to Quiet.
 //   First peak is the first qualified crest/plateau of a dedicated 20 ms linked RMS
 //   envelope; Max peak is the whole-response raw sample maximum. Rise time and
@@ -148,9 +150,8 @@ desc:BloomScope
 //   [script main=main] bloomscope_loop_companion.lua
 //   [script main=main] bloomscope_track_context.lua
 // @changelog
-//   Unify Gesture timing with MIDI endpoint ticks and per-phase duration labels.
-//   Show mixed, provisional and interrupted observations without changing batch eligibility.
-//   Start fresh when playback restarts from project zero after Stop.
+//   Simplify the control bar and move Floor, RMS smoothing and Audio grid to the plot menu.
+//   Mark defaults in the plot menu and start new instances with Audio grid off.
 // kind: audio
 // Audio effect: stereo passthrough pins are required.
 
@@ -166,21 +167,21 @@ out_pin:right output
 slider1:0<0,1,1>-Freeze (stop acquiring)
 slider2:10<1,60,1>-Time window (seconds)
 slider3:-60<-96,-24,6>-Floor (dBFS)
-slider4:2<0,2,1{Peak,RMS,Peak + RMS}>-Detector
+slider4:2<0,2,1{Peak,RMS,Peak + RMS}>-Curves
 slider5:1<0,3,1{hop,30 ms,100 ms,300 ms}>-RMS smoothing
 slider6:0<0,2,1{Stereo,Stereo Overlay,Stereo Split}>-View
 slider7:1<0,1,1>-Reset on play start
 // Legacy project/preset slot: retained as-is, but never consulted by capture.
 slider8:0<0,1,1>-Clear history
-// Appended parameter: older presets retain the original Full grid by default.
-slider9:0<0,2,1{Full,Levels,Off}>-Audio grid
+// Existing explicit values keep their meaning; new instances default to Off.
+slider9:2<0,2,1{Full,Levels,Off}>-Audio grid
 // Independent opt-in/out for MIDI event guides; available under host Param.
 slider10:2<0,2,1{Off,Plot only,Linked to MIDI}>-MIDI guides
 // Assigned only by the explicit companion action; 0 keeps standalone capture.
 slider11:0<0,1073741823,1>-Loop companion token
 // Appended, opt-in display only: old presets retain timing guides.
 slider12:0<0,2,1{Timing,Velocity gate,Velocity strip}>-MIDI display
-slider13:0<0,1,1>-MIDI-to-audio timing
+slider13:0<0,1,1>-Show Gesture timing lane
 slider14:-60<-96,-6,1>-Quiet threshold (dBFS)
 slider15:500<10,5000,10>-First peak search window (ms)
 slider16:50<1,500,1>-Quiet confirmation (ms)
@@ -217,8 +218,7 @@ ext_noinit = 1;
 // Fixed UI and scratch ranges must not move when capture capacity changes.
 MEM_CBM_BASE = 0;
 MEM_WIN_LIST = MEM_CBM_BASE + CBM_ARRAYS_END;
-MEM_FLOOR_LIST = MEM_WIN_LIST + 7;
-MEM_COLS_PEAK = MEM_FLOOR_LIST + 6;
+MEM_COLS_PEAK = MEM_WIN_LIST + 7;
 MEM_COLS_RMS = MEM_COLS_PEAK + CAP_MAX_COLS;
 MEM_COLS_BRK = MEM_COLS_RMS + CAP_MAX_COLS;
 // Reserve bounded MIDI storage before B's 24 strides; existing UI stays fixed.
@@ -233,18 +233,15 @@ capture_init();
 // ========== THE CONTROL BAR, REGISTERED ==========
 // Cells are ordered by what is reached for first, not by the slider order.
 // kinds: 0 numeric list, 1 enum list, 2 toggle, 3 action, 4 cycle.
-cbm_init(MEM_CBM_BASE, 8);
+cbm_init(MEM_CBM_BASE, 5);
 cbm_style(CTRL_CELL_GAP, CTRL_CELL_PAD, CTRL_CORNER, CTRL_ITEM_HEIGHT,
           CTRL_MENU_ROWS, CTRL_MENU_MIN_WIDTH, CTRL_MENU_DROP);
 cbm_group_right(0);   // every cell packed left, then the menu hint
 cbm_cell(1, 0, 1, 60, 10);      // time window
-cbm_cell(2, 4, 0, 2, 2);        // detector: one click cycles, no dropdown
-cbm_cell(3, 0, -96, -24, -60);  // floor
-cbm_cell(4, 1, 0, 3, 1);        // rms smoothing
-cbm_cell(5, 4, 0, 2, 0);        // view: one click cycles
-cbm_cell(6, 4, 0, 2, 0);        // grid: Full / Levels / Off
-cbm_cell(7, 2, 0, 1, 0);        // Freeze
-cbm_cell(8, 3, 0, 1, 0);        // Clear
+cbm_cell(2, 4, 0, 2, 2);        // curves: one click cycles
+cbm_cell(3, 4, 0, 2, 0);        // view: one click cycles
+cbm_cell(4, 2, 0, 1, 0);        // Freeze
+cbm_cell(5, 3, 0, 1, 0);        // Clear
 
 // The window offers a ladder instead of every second in 1..60: a preset can
 // still hold 12, and the menu stays one screenful with no scroll.
@@ -257,26 +254,16 @@ mem[MEM_WIN_LIST + 5] = 30;
 mem[MEM_WIN_LIST + 6] = 60;
 cbm_list(1, MEM_WIN_LIST, 7);
 
-mem[MEM_FLOOR_LIST + 0] = -96;
-mem[MEM_FLOOR_LIST + 1] = -72;
-mem[MEM_FLOOR_LIST + 2] = -60;
-mem[MEM_FLOOR_LIST + 3] = -48;
-mem[MEM_FLOOR_LIST + 4] = -36;
-mem[MEM_FLOOR_LIST + 5] = -24;
-cbm_list(3, MEM_FLOOR_LIST, 6);
-
 // ========== THE BAR ADAPTER ==========
 // The widget never touches a slider. This is the only place where a cell and a
 // parameter meet, so the mapping lives here once and nowhere else.
 function ctl_slider_number(i) (
-  i == 1 ? 2 : i == 2 ? 4 : i == 3 ? 3 : i == 4 ? 5 : i == 5 ? 6 :
-  i == 6 ? 9 : i == 7 ? 1 : 8;
+  i == 1 ? 2 : i == 2 ? 4 : i == 3 ? 6 : i == 4 ? 1 : 8;
 );
 
 function ctl_slider_value(i) local(s) (
   s = ctl_slider_number(i);
-  s == 1 ? slider1 : s == 2 ? slider2 : s == 3 ? slider3 : s == 4 ? slider4 :
-  s == 5 ? slider5 : s == 6 ? slider6 : s == 7 ? slider7 : s == 9 ? slider9 : slider8;
+  s == 1 ? slider1 : s == 2 ? slider2 : s == 4 ? slider4 : s == 6 ? slider6 : slider8;
 );
 
 // sliderchange() tells REAPER the value was set from code, so presets, the
@@ -284,12 +271,8 @@ function ctl_slider_value(i) local(s) (
 function ctl_slider_write(s, v) (
   s == 1 ? ( slider1 = v; sliderchange(slider1); ) :
   s == 2 ? ( slider2 = v; sliderchange(slider2); ) :
-  s == 3 ? ( slider3 = v; sliderchange(slider3); ) :
   s == 4 ? ( slider4 = v; sliderchange(slider4); ) :
-  s == 5 ? ( slider5 = v; sliderchange(slider5); ) :
   s == 6 ? ( slider6 = v; sliderchange(slider6); ) :
-  s == 7 ? ( slider7 = v; sliderchange(slider7); ) :
-  s == 9 ? ( slider9 = v; sliderchange(slider9); ) :
            ( slider8 = v; sliderchange(slider8); );
 );
 
@@ -298,44 +281,29 @@ function ctl_slider_write(s, v) (
 #ctl_val = "";
 #ctl_val_w = "";
 #ctl_item = "";
-#ev_det = "";
-#ev_rms = "";
+#ev_curves = "";
 #ev_view = "";
-#ev_grid = "";
 
 function ctl_key_text(i) (
   i == 1 ? ( #ctl_key = "WINDOW"; ) :
-  i == 2 ? ( #ctl_key = "DETECT"; ) :
-  i == 3 ? ( #ctl_key = "FLOOR"; ) :
-  i == 4 ? ( #ctl_key = "RMS"; ) :
-  i == 5 ? ( #ctl_key = "VIEW"; ) :
-  i == 6 ? ( #ctl_key = "GRID"; ) :
-  i == 7 ? ( #ctl_key = "FREEZE"; ) :
+  i == 2 ? ( #ctl_key = "CURVES"; ) :
+  i == 3 ? ( #ctl_key = "VIEW"; ) :
+  i == 4 ? ( #ctl_key = "FREEZE"; ) :
            ( #ctl_key = "CLEAR"; );
 );
 
 function ctl_key_widest(i) (
   i == 1 ? ( #ctl_key_w = "WINDOW"; ) :
-  i == 2 ? ( #ctl_key_w = "DETECT"; ) :
-  i == 3 ? ( #ctl_key_w = "FLOOR"; ) :
-  i == 4 ? ( #ctl_key_w = "RMS"; ) :
-  i == 5 ? ( #ctl_key_w = "VIEW"; ) :
-  i == 6 ? ( #ctl_key_w = "GRID"; ) :
-  i == 7 ? ( #ctl_key_w = "FREEZE"; ) :
+  i == 2 ? ( #ctl_key_w = "CURVES"; ) :
+  i == 3 ? ( #ctl_key_w = "VIEW"; ) :
+  i == 4 ? ( #ctl_key_w = "FREEZE"; ) :
            ( #ctl_key_w = "CLEAR"; );
 );
 
-function ev_detector_text(v) (
-  v == 0 ? ( #ev_det = "Peak"; ) :
-  v == 1 ? ( #ev_det = "RMS"; ) :
-           ( #ev_det = "Peak+RMS"; );
-);
-
-function ev_rms_text(v) (
-  v == 0 ? ( #ev_rms = "hop"; ) :
-  v == 1 ? ( #ev_rms = "30ms"; ) :
-  v == 2 ? ( #ev_rms = "100ms"; ) :
-           ( #ev_rms = "300ms"; );
+function ev_curves_text(v) (
+  v == 0 ? ( #ev_curves = "Peak"; ) :
+  v == 1 ? ( #ev_curves = "RMS"; ) :
+           ( #ev_curves = "Peak+RMS"; );
 );
 
 function ev_view_text(v) (
@@ -344,40 +312,23 @@ function ev_view_text(v) (
            ( #ev_view = "Split"; );
 );
 
-function ev_grid_text(v) (
-  v == 0 ? ( #ev_grid = "Full"; ) :
-  v == 1 ? ( #ev_grid = "Levels"; ) :
-           ( #ev_grid = "Off"; );
-);
-
 function ctl_value_text(i, v) (
   i == 1 ? ( sprintf(#ctl_val, "%ds", v); ) :
-  i == 2 ? ( ev_detector_text(v); #ctl_val = #ev_det; ) :
-  i == 3 ? ( sprintf(#ctl_val, "%ddB", v); ) :
-  i == 4 ? ( ev_rms_text(v); #ctl_val = #ev_rms; ) :
-  i == 5 ? ( ev_view_text(v); #ctl_val = #ev_view; ) :
-  i == 6 ? ( ev_grid_text(v); #ctl_val = #ev_grid; ) :
+  i == 2 ? ( ev_curves_text(v); #ctl_val = #ev_curves; ) :
+  i == 3 ? ( ev_view_text(v); #ctl_val = #ev_view; ) :
            ( #ctl_val = ""; );
 );
 
 function ctl_value_widest(i) (
   i == 1 ? ( #ctl_val_w = "60s"; ) :
   i == 2 ? ( #ctl_val_w = "Peak+RMS"; ) :
-  i == 3 ? ( #ctl_val_w = "-96dB"; ) :
-  i == 4 ? ( #ctl_val_w = "300ms"; ) :
-  i == 5 ? ( #ctl_val_w = "Overlay"; ) :
-  i == 6 ? ( #ctl_val_w = "Levels"; ) :
+  i == 3 ? ( #ctl_val_w = "Overlay"; ) :
            ( #ctl_val_w = ""; );
 );
 
 function ctl_item_text(i, v) (
-  i == 1 ? ( sprintf(#ctl_item, "%d s", v); ) :
-  i == 2 ? ( ev_detector_text(v); #ctl_item = #ev_det; ) :
-  i == 3 ? ( sprintf(#ctl_item, "%d dB", v); ) :
-  i == 4 ? ( ev_rms_text(v); #ctl_item = #ev_rms; ) :
-  i == 5 ? ( ev_view_text(v); #ctl_item = #ev_view; ) :
-  i == 6 ? ( ev_grid_text(v); #ctl_item = #ev_grid; ) :
-           ( #ctl_item = ""; );
+  // WINDOW is the only cell with a dropdown.
+  sprintf(#ctl_item, "%d s", v);
 );
 
 // ========== THE FRAME, IN THE ORDER THE MODULE ASKS FOR ==========

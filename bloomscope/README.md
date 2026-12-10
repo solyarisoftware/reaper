@@ -72,7 +72,7 @@ remains an audio-only envelope viewer.
    track fader. Included FX, mic mixes and release samples affect the observation.
 3. Prepare a short example: one isolated note, a chord or a connected phrase.
    Leave a quiet lead-in and enough space afterward to observe its full tail.
-4. From the plot's right-click menu, enable **MIDI→audio timing → Show timing strip**
+4. From the plot's right-click menu, enable **Gesture timing → Show lane**
    and choose **Calibration unit → Phrase / Gesture**. Use **Note** instead for
    controlled, isolated single-note trials. Enable **Tooltips → On** for definitions
    and complete values; tooltips are off by default.
@@ -202,7 +202,7 @@ do not change either detector threshold.
 Batch statistics use **finalized eligible values per metric**, not every recognized
 Gesture. Each median has its own valid count; hover for its count and min/max range.
 A clean interruption may retain finalized latency/rise without a final Span or
-Release. Changing measurement settings or Note/Gesture unit starts a new batch.
+Release. Changing measurement settings or the Calibration unit starts a new batch.
 
 Durations display integer milliseconds; calculations and medians retain full
 precision. Exact formulas, detector rules and edge cases are in the
@@ -229,20 +229,21 @@ The control bar sets the visible scale/presentation and provides acquisition act
 | Current control | Role |
 |---|---|
 | **WINDOW** | Visible history in seconds, up to 60 s; changing it does not Clear. |
-| **DETECT** | Display Peak, RMS or Peak + RMS. It does not select the Onset/Quiet measurement detector. |
-| **FLOOR** | Bottom of the dBFS display, not an audio gate or measurement threshold. |
-| **RMS** | Graphical hop/30/100/300 ms smoothing; does not rewrite capture or smooth Peak. |
-| **VIEW** | Linked Stereo, two-channel Overlay or aligned Split. |
-| **GRID** | Full, Levels or Off; axis labels remain and MIDI guides are independent. |
+| **CURVES** | Choose which curves are drawn: Peak, RMS or Peak + RMS. This does not select the Onset/Quiet measurement detector. |
+| **VIEW** | Choose channel presentation: linked Stereo, two-channel Overlay or aligned Split. |
 | **FREEZE / CLEAR** | Hold acquisition / discard captured graph history, including frozen history. |
 
-Right-click the plot for timing, Note/Gesture unit, MIDI display/guides, colors,
-tooltips and **Measurement settings**. Settings remain available without notes or
-with timing disabled.
+Right-click the plot for these display settings:
 
-The agreed next layout calls DETECT **CURVES** and moves Floor, RMS smoothing and
-Audio grid into the menu. That change is tracked in [#42], with the grouped Audio/MIDI
-CURVES menu and CC overlays in [#43]; it is not shown in these screenshots.
+- **Floor:** lower display limit, not a gate or an Onset/Quiet threshold. Quick choices are −96, −72, −60, −48, −36 and −24 dBFS. Other valid host values are retained and leave the quick choices unchecked.
+- **RMS smoothing:** one 32-sample hop (no extra smoothing), 30 ms, 100 ms or 300 ms. Longer windows steady the RMS trace but blur visual timing; they do not smooth Peak, rewrite history or change measurements. The choice is retained in Peak-only mode.
+- **Audio grid:** Full shows level and time lines; Levels shows only horizontal level lines; Off hides both. Axis labels, panel borders, MIDI guides and measurement references are independent. New instances default to Off. Explicit saved grid values keep their meaning; a legacy state that omits the grid has no explicit choice, so when loaded into a fresh instance without a host override it uses Off.
+
+The menu groups audio display, MIDI display, timing/measurement, and appearance
+in that order. A checkmark shows the current value; **(default)** marks the value
+for a fresh instance, not a reset action. Commands such as Reset calibration and
+Reload colors have no default. Measurement settings remain available without notes
+or with timing disabled. Older screenshots may still show the previous control bar.
 
 ### 2. Audio plot area
 
@@ -480,8 +481,8 @@ articulation metadata. Neither action changes audio-device settings. Helper scop
 [docs/loop-companion.md](docs/loop-companion.md).
 
 This README describes the current source, not the target state of every open CR.
-The lifecycle changes ([#41]) are in 0.1.15 and Gesture timing ([#40]) is in
-0.1.16 (unreleased). CC overlays ([#43]),
+The lifecycle changes ([#41]) are in 0.1.15, Gesture timing ([#40]) is in 0.1.16,
+and the control bar and plot menu changes ([#42]) are in 0.1.17. CC overlays ([#43]),
 retained-history navigation ([#44]) and Bars windows ([#45]) are requests, not
 released features. The issue tracker holds their scope and acceptance criteria;
 this page is not a second roadmap.

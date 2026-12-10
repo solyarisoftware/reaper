@@ -48,7 +48,7 @@ class GridTests(unittest.TestCase):
         """60 s is offered; the ring takes what memory allows and says so."""
         self.assertIn("mem[MEM_WIN_LIST + 6] = 60;", self.main)
         self.assertIn("cbm_list(1, MEM_WIN_LIST, 7);", self.main)
-        self.assertIn("MEM_FLOOR_LIST = MEM_WIN_LIST + 7;", self.main)
+        self.assertIn("MEM_COLS_PEAK = MEM_WIN_LIST + 7;", self.main)
         self.assertIn("cbm_cell(1, 0, 1, 60, 10);", self.main)
         self.assertIn('i == 1 ? ( #ctl_val_w = "60s"; )', self.main)
         self.assertIn("CAP_MAX_WINDOW = 60", self.capture)
@@ -64,10 +64,10 @@ class GridTests(unittest.TestCase):
         self.assertIn("floor(slider2), held)", status)
 
     def test_appended_parameter_preserves_old_slider_meanings(self):
-        self.assertIn("slider9:0<0,2,1{Full,Levels,Off}>-Audio grid", self.main)
+        self.assertIn("slider9:2<0,2,1{Full,Levels,Off}>-Audio grid", self.main)
         self.assertIn("slider8:0<0,1,1>-Clear history", self.main)
         self.assertIn("slider2:10<1,60,1>-Time window (seconds)", self.main)
-        self.assertIn("cbm_init(MEM_CBM_BASE, 8)", self.main)
+        self.assertIn("cbm_init(MEM_CBM_BASE, 5)", self.main)
 
     def test_a_cell_without_a_value_has_no_empty_slot(self):
         """FREEZE and CLEAR are their label: no reserved value width."""
@@ -82,22 +82,13 @@ class GridTests(unittest.TestCase):
 
     def test_control_mapping_and_text(self):
         mapping = function_body(self.main, "ctl_slider_number")
-        self.assertIn("i == 6 ? 9", mapping)
-        self.assertIn("i == 7 ? 1 : 8", mapping)
-        self.assertIn("s == 9 ? slider9", function_body(self.main, "ctl_slider_value"))
-        self.assertIn("slider9 = v; sliderchange(slider9)",
-                      function_body(self.main, "ctl_slider_write"))
-        self.assertIn("cbm_cell(6, 4, 0, 2, 0)", self.main)
-        # Detector, View and Grid are cycles: a click steps, no dropdown, no caret.
+        self.assertIn("i == 1 ? 2 : i == 2 ? 4 : i == 3 ? 6 : i == 4 ? 1 : 8;", mapping)
+        # Curves and View retain their cycle behavior (no dropdown or caret).
         self.assertIn("cbm_cell(2, 4, 0, 2, 2)", self.main)
-        self.assertNotIn("cbm_cell(2, 1, 0, 2, 2)", self.main)
-        self.assertIn("cbm_cell(5, 4, 0, 2, 0)", self.main)
-        self.assertIn('"GRID"', function_body(self.main, "ctl_key_text"))
-        for text in ('"Full"', '"Levels"', '"Off"'):
-            self.assertIn(text, function_body(self.main, "ev_grid_text"))
-        for name in ("ctl_value_text", "ctl_item_text"):
-            self.assertIn("ev_grid_text(v)", function_body(self.main, name))
-        self.assertIn('"Levels"', function_body(self.main, "ctl_value_widest"))
+        self.assertIn("cbm_cell(3, 4, 0, 2, 0)", self.main)
+        self.assertEqual(re.findall(r'"([A-Z]+)"', function_body(self.main, "ctl_key_text")),
+                         ["WINDOW", "CURVES", "VIEW", "FREEZE", "CLEAR"])
+        self.assertEqual(re.findall(r"^cbm_cell\((\d+),", self.main, re.M), list("12345"))
 
     def test_compact_bar_keeps_toggle_words_but_hides_cycle_keys(self):
         bar = (SRC / "bloomscope_controlbar.jsfx-inc").read_text()

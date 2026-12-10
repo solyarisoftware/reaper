@@ -552,7 +552,7 @@ A follow-up local revision computes the marker size once before any MIDI
 renderer, so plateau and lower-strip heads use identical row-bounded glyphs.
 Both status rows share a 16-pixel font; the audio row starts with Audio amplitude
 and omits whole fields at narrow widths. The popup groups MIDI display, MIDI
-guides, MIDI→audio timing and Colors, without duplicating control-bar actions.
+guides, Gesture timing and Colors, without duplicating control-bar actions.
 The updated source/model suite has 186 cases (no expected failures), plus
 46 arithmetic checks. An Overlay playback screenshot showed the shared small
 heads and both status rows; a native popup screenshot showed the four groups.

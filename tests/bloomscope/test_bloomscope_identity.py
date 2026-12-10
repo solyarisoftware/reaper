@@ -111,7 +111,7 @@ class IdentityTests(unittest.TestCase):
     def test_readme_separates_current_release_from_requested_behavior(self):
         readme = (PACKAGE / 'README.md').read_text()
         normalized = ' '.join(readme.split())
-        for phrase in ('### 1. Control panel', '| **DETECT** |',
+        for phrase in ('### 1. Control panel', '| **CURVES** |',
                        'Independent strip visibility is not yet a released option',
                        'Discards the held acquisition and batch', 'same Stop → Play preservation policy',
                        'not the target state of every open CR', 'not released features'):

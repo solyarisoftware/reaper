@@ -12,7 +12,7 @@ class GuideTests(unittest.TestCase):
         cls.notes = (SRC / "bloomscope_notes.jsfx-inc").read_text()
 
     def test_appended_opt_in_out_does_not_repurpose_existing_parameters(self):
-        self.assertIn("slider9:0<0,2,1{Full,Levels,Off}>-Audio grid", self.main)
+        self.assertIn("slider9:2<0,2,1{Full,Levels,Off}>-Audio grid", self.main)
         self.assertIn("slider10:2<0,2,1{Off,Plot only,Linked to MIDI}>-MIDI guides", self.main)
         for name in ("bloomscope_capture.jsfx-inc", "bloomscope_midi.jsfx-inc"):
             self.assertNotIn("slider10", (SRC / name).read_text())
@@ -50,7 +50,7 @@ class GuideTests(unittest.TestCase):
         plot = (SRC / "bloomscope_plot.jsfx-inc").read_text()
         self.assertIn("help_guide_menu(frame_ok && !g_cal_details && !g_cal_modal_block)", self.main)
         self.assertIn("gfx_showmenu(#help_guide_menu)", help_source)
-        self.assertIn("slider10 = choice - 4", help_source)
+        self.assertIn("slider10 = choice - 17", help_source)
         self.assertIn("AXIS_FONT = 13", layout)
         self.assertIn("AXIS_LABEL_SPACING = 18", layout)
         self.assertGreaterEqual(plot.count('gfx_setfont(1, "Arial", AXIS_FONT)'), 2)

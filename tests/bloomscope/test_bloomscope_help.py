@@ -89,20 +89,49 @@ class HelpTests(unittest.TestCase):
     def test_menu_groups_are_plugin_actions_not_duplicate_controlbar_actions(self):
         menu = self.help.split("function help_guide_menu(", 1)[1].split(
             "function help_control_content(", 1)[0]
-        for group in (">MIDI display", ">MIDI guides", ">MIDI→audio timing", ">Calibration unit", ">Colors"):
+        for group in (">MIDI display", ">MIDI guides", ">Gesture timing", ">Calibration unit", ">Colors"):
             self.assertIn(group, menu)
-        for text in ("slider12 = choice - 1", "slider10 = choice - 4", "choice == 7",
-                     "slider19 = choice - 8", "choice == 10", "slider17 = 1",
-                     "choice == 11 ? palette_load()", "slider20 = choice - 12"):
+        for text in ("slider12 = choice - 14", "slider10 = choice - 17", "choice == 20",
+                     "slider19 = choice - 21", "choice == 23", "slider17 = 1",
+                     "choice == 34 ? palette_load()", "slider20 = choice - 32"):
             self.assertIn(text, menu)
-        for group in (">Tooltips|%sOff|<%sOn",):
+        for group in (">Tooltips|%sOff (default)|<%sOn",):
             self.assertIn(group, menu)
         # Word boundaries: slider20 must not be mistaken for slider2.
-        for parameter in ("slider1", "slider2", "slider3", "slider4", "slider5",
-                          "slider6", "slider8", "slider9", "capture_reset()"):
-            self.assertIsNone(re.search(rf"\b{re.escape(parameter)}\b", menu),
+        for parameter in ("slider1", "slider2", "slider4", "slider6", "slider8"):
+            self.assertIsNone(re.search(rf"\b{parameter}\b", menu),
                               f"the menu must not write {parameter}")
+        self.assertNotIn("capture_reset(", menu)
         self.assertIn("!g_cal_details && !g_cal_modal_block", menu)
+
+    def test_audio_menu_leaves_match_slider_values_and_dispatch(self):
+        menu = self.help.split('sprintf(#help_guide_menu,', 1)[1]
+        format_and_args, dispatch = menu.split('gfx_showmenu(#help_guide_menu)', 1)
+        groups = [
+            ('Floor', ['-96 dBFS', '-72 dBFS', '-60 dBFS (default)', '-48 dBFS', '-36 dBFS', '-24 dBFS'],
+             3, [-96, -72, -60, -48, -36, -24], 1, 6, 'choice == 1 ? -96 : -72 + (choice - 2) * 12'),
+            ('RMS smoothing', ['hop', '30 ms (default)', '100 ms', '300 ms'], 5, range(4), 7, 10, 'choice - 7'),
+            ('Audio grid', ['Full', 'Levels', 'Off (default)'], 9, range(3), 11, 13, 'choice - 11'),
+        ]
+        for name, leaves, slider, values, start, end, expr in groups:
+            leaf_text = '|'.join(['%s' + leaf for leaf in leaves[:-1]] + ['<%s' + leaves[-1]])
+            self.assertIn(f'>{name}|{leaf_text}', format_and_args)
+            self.assertEqual(re.findall(rf'slider{slider} == (-?\d+) \? "!"', format_and_args),
+                             list(map(str, values)))
+            self.assertRegex(dispatch, rf'choice >= {start} && choice <= {end} \? \(\s*'
+                             rf'slider{slider} = {re.escape(expr)};\s*sliderchange\(slider{slider}\);')
+        self.assertIn('choice == 31 ? timing_open_settings()', dispatch)
+
+    def test_menu_default_labels_follow_fresh_slider_values(self):
+        defaults = [(3, -60, '-60 dBFS'), (5, 1, '30 ms'), (9, 2, 'Off'),
+                    (12, 0, 'Timing'), (10, 2, 'Linked to MIDI'), (19, 0, 'Note'),
+                    (14, -60, '-60 dBFS'), (20, 0, 'Off')]
+        menu = self.help.split('sprintf(#help_guide_menu,', 1)[1].split('gfx_showmenu(#help_guide_menu)', 1)[0]
+        expected = [text for _, _, text in defaults]
+        self.assertEqual(re.findall(r'%s([^|"\n]+) \(default\)', menu), expected)
+        for slider, value, _ in defaults + [(13, 0, 'Off')]:
+            self.assertRegex(self.main, rf'(?m)^slider{slider}:{value}<')
+        self.assertIn('>Gesture timing|%sShow lane (default: Off)', menu)
 
     def test_the_context_menu_is_announced_in_the_bar(self):
         """Every cell packed left, then the sentence; no flash, no status field."""
@@ -133,11 +162,12 @@ class HelpTests(unittest.TestCase):
     def test_independent_quiet_threshold_menu_includes_minus_72(self):
         menu = self.help.split("function help_guide_menu(", 1)[1].split("function help_control_content", 1)[0]
         self.assertIn(">Quiet threshold|%s-72 dBFS|%s-60 dBFS", menu)
-        self.assertIn("choice >= 14 && choice <= 20", menu)
-        self.assertIn("slider14 = choice == 14 ? -72 : choice == 15 ? -60", menu)
+        self.assertIn("choice >= 24 && choice <= 30", menu)
+        self.assertIn("slider14 = choice == 24 ? -72 : -60 + (choice - 25) * 6", menu)
         self.assertIn("sliderchange(slider14)", menu)
         self.assertNotIn("slider21 =", menu)  # Quiet control never changes Onset
-        self.assertIn("Show timing strip", menu)
+        self.assertIn("Show lane", menu)
+        self.assertIn("slider13:0<0,1,1>-Show Gesture timing lane", self.main)
 
     def test_batch_medians_and_help_do_not_require_a_selection(self):
         row = self.timing.split("function timing_row_layout(", 1)[1].split("function timing_popup_layout", 1)[0]
