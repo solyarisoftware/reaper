@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="solyarisoftware reaper" commit="1d8abfcb7d7b4bf3584a316ba406e6f61262a418">
+<index version="1" name="solyarisoftware reaper" commit="62210085dd3bda4302c44f1aef84a6fcdf5cd004">
   <category name="bloomscope">
     <reapack name="bloomscope.jsfx" type="effect" desc="BloomScope">
       <metadata>
@@ -1400,6 +1400,26 @@ Show all channel choices when space permits, with scrolling in shorter windows.]
 Up / Ramp Down / Ramp Depth, drone and two parallel trills, transport-stop
 flush.]]></changelog>
         <source>https://github.com/solyarisoftware/reaper/raw/864d7490caa5af89f807f0c5f6d67d1c416159bd/polytrills/polytrills.jsfx</source>
+      </version>
+    </reapack>
+  </category>
+  <category name="smartpan">
+    <reapack name="smartpan.jsfx" type="effect" desc="SmartPan">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 Move both sides of a stereo recording on one ruler. Drag down to narrow, cross mono and reverse the pair. Drag up to return to normal stereo. Drag horizontally to move the pair or drag L and R individually. Shift forces linked horizontal movement. Alt bypasses magnetic snap. Double-click the diamond to center, or the rail away from it to reset.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 ALPHA: test in a disposable project. Saved state may change. Leave headroom: summing identical channels at one edge can add 6 dB.\par}
+}
+]]></description>
+        <link rel="website" href="https://github.com/solyarisoftware/reaper/tree/master/smartpan">Documentation</link>
+        <link rel="website" href="https://github.com/solyarisoftware/reaper/issues">Issues</link>
+      </metadata>
+      <version name="0.1.8" author="solyarisoftware" time="2026-12-13T18:07:24Z">
+        <changelog><![CDATA[First public alpha: stereo placement, continuous reversal and magnetic snap.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/62210085dd3bda4302c44f1aef84a6fcdf5cd004/smartpan/smartpan.jsfx</source>
       </version>
     </reapack>
   </category>
