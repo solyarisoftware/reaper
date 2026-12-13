@@ -1,0 +1,38 @@
+"""Static source checks only; REAPER remains the compiler."""
+import unittest
+from pathlib import Path
+
+SOURCE = (Path(__file__).resolve().parents[2] / 'smartpan/smartpan.jsfx').read_text()
+
+
+class Header(unittest.TestCase):
+    def test_identity(self):
+        self.assertEqual(SOURCE.splitlines()[0], 'desc:SmartPan')
+        version = SOURCE.split('// @version ')[1].splitlines()[0]
+        self.assertIn(f'\nversion: {version}\n', SOURCE)
+        self.assertIn(f'"v{version}"', SOURCE)
+        changelog = (Path(__file__).resolve().parents[2] / 'smartpan/CHANGELOG.md').read_text()
+        self.assertIn(f'## {version}', changelog)
+        self.assertIn(SOURCE.split('// @changelog\n//   ')[1].splitlines()[0], changelog)
+        for text in ('NORMAL', 'MONO', 'REVERSE', 'CENTERED', 'RESET'):
+            self.assertIn(f'"{text}"', SOURCE)
+        self.assertNotIn('"SmartPan"', SOURCE.split('@gfx')[-1])
+        self.assertNotIn('"Reset"', SOURCE)
+        self.assertNotIn('free_edit', SOURCE)
+
+    def test_routing(self):
+        for kind in ('in_pin:', 'out_pin:'):
+            self.assertEqual([s for s in SOURCE.splitlines() if s.startswith(kind)],
+                             [kind+'Left', kind+'Right'])
+
+    def test_endpoints(self):
+        self.assertIn('slider1:-100<-100,100,0.5>', SOURCE)
+        self.assertIn('slider2:100<-100,100,0.5>', SOURCE)
+
+    def test_sections(self):
+        self.assertEqual([s.split()[0] for s in SOURCE.splitlines() if s.startswith('@')],
+                         ['@init', '@sample', '@gfx'])
+
+
+if __name__ == '__main__':
+    unittest.main()
