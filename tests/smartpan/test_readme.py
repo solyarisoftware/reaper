@@ -1,23 +1,30 @@
-"""Keep the vertical borders of the monospace sketches aligned."""
+"""Check the concept illustrations and their README references."""
 from pathlib import Path
+from xml.etree import ElementTree
 
 
-def test_diagram_borders():
-    readme = Path(__file__).resolve().parents[2] / 'smartpan/README.md'
-    boxes = 0
-    for diagram in readme.read_text(encoding='utf-8').split('```')[1::2]:
+FOLDER = Path(__file__).resolve().parents[2] / 'smartpan'
+
+
+def test_concept_diagrams():
+    readme = (FOLDER / 'README.md').read_text(encoding='utf-8')
+    concepts = readme.split('## Possible directions\n', 1)[1].split('## Feedback', 1)[0]
+    names = ('orchestral-spans.svg', 'energy-overlay.svg', 'source-analysis.svg', 'shared-stage.svg')
+    ns = '{http://www.w3.org/2000/svg}'
+    for number, name in enumerate(names, 1):
+        section = concepts.split(f'### {number} · ', 1)[1].split('\n### ', 1)[0]
+        assert f']({name})' in section
+        svg = ElementTree.parse(FOLDER / name).getroot()
+        assert svg.tag == ns + 'svg'
+        assert svg.find(ns + 'rect') is not None
+        assert svg.findtext(ns + 'title') and svg.findtext(ns + 'desc')
+
+
+def test_text_diagram_borders():
+    readme = (FOLDER / 'README.md').read_text(encoding='utf-8')
+    for diagram in readme.split('```')[1::2]:
         rows = diagram.splitlines()[1:]
-        if not rows:
-            continue
-        if rows[0].startswith('┌'):
-            boxes += 1
+        if rows and rows[0].startswith('┌'):
             assert rows[0].endswith('┐') and rows[-1].endswith('┘')
             assert all(row.startswith('│') and row.endswith('│') for row in rows[1:-1])
-        elif rows[0].startswith('LEFT '):
-            rows = rows[1:]
-            assert all(row.startswith((' │', ' ├')) and row.endswith('│') for row in rows)
-        else:
-            continue
-        for row in rows:
-            assert '\t' not in row and len(row) == len(rows[0]), row
-    assert boxes >= 3
+            assert all('\t' not in row and len(row) == len(rows[0]) for row in rows)

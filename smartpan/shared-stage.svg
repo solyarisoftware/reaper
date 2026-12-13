@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="500" viewBox="0 0 880 500" role="img" aria-labelledby="title description" font-family="monospace" font-size="17" fill="#d5dfe5" text-anchor="middle">
+  <title id="title">Shared stage concept, conductor’s view</title>
+  <desc id="description">Percussion at the back, brass behind woodwinds, and strings near the conductor. The selected first violins have left and right resize handles. The horizontal axis controls placement, and distance from the conductor suggests depth.</desc>
+  <rect x="1" y="1" width="878" height="498" stroke="#81919c" stroke-width="2" fill="#080c10"/>
+  <g fill="#a6b6bf" font-size="15"><text x="60" y="32">LEFT</text><text x="440" y="32">BACK</text><text x="820" y="32">RIGHT</text></g>
+  <g fill="none" stroke="#30404b">
+    <path d="M440 445L42 52 M440 445L245 52 M440 445L635 52 M440 445L838 52 M440 445V52" stroke-dasharray="4 6"/>
+    <path d="M28 140Q440 -16 852 140 M28 220Q440 64 852 220 M28 300Q440 144 852 300 M28 380Q440 224 852 380 M28 460Q440 304 852 460"/>
+  </g>
+  <g fill="#192127" stroke="#81919c">
+    <rect x="106" y="72" width="170" height="38" rx="8"/><rect x="364" y="52" width="152" height="38" rx="8"/><rect x="620" y="72" width="144" height="38" rx="8"/>
+  </g>
+  <text x="191" y="97">Percussion</text><text x="440" y="77">Timpani</text><text x="692" y="97">Bass drum</text>
+  <g fill="#30241d" stroke="#ffac72">
+    <rect x="97" y="146" width="160" height="38" rx="8"/><rect x="384" y="124" width="148" height="38" rx="8"/><rect x="584" y="146" width="164" height="38" rx="8"/>
+  </g>
+  <text x="177" y="171">Horns</text><text x="458" y="149">Trumpets</text><text x="666" y="171">Trombones</text>
+  <g fill="#152a36" stroke="#88c9f4">
+    <rect x="261" y="192" width="120" height="38" rx="8"/><rect x="449" y="192" width="136" height="38" rx="8"/>
+    <rect x="318" y="250" width="108" height="38" rx="8"/><rect x="470" y="250" width="124" height="38" rx="8"/>
+  </g>
+  <text x="321" y="217">Flutes</text><text x="517" y="217">Clarinets</text><text x="372" y="275">Oboes</text><text x="532" y="275">Bassoons</text>
+  <g fill="#112e2b" stroke="#70e1c4">
+    <rect x="60" y="284" width="200" height="40" rx="8"/><rect x="644" y="276" width="178" height="40" rx="8"/>
+    <rect x="339" y="333" width="164" height="40" rx="8"/><rect x="575" y="363" width="192" height="40" rx="8"/>
+  </g>
+  <text x="160" y="310">Violins II</text><text x="733" y="302">Double basses</text><text x="421" y="359">Violas</text><text x="671" y="389">Cellos</text>
+  <g fill="#70e1c4"><rect x="73" y="367" width="228" height="42" rx="8"/><circle cx="73" cy="388" r="8"/><circle cx="301" cy="388" r="8"/></g>
+  <text x="187" y="394" fill="#080c10" font-weight="bold">Violins I</text>
+  <path d="M440 420l-10 15h20Z" fill="#ffffff"/><text x="440" y="466">CONDUCTOR</text>
+</svg>

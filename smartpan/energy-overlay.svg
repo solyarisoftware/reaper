@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="280" viewBox="0 0 880 280" role="img" aria-labelledby="title description" font-family="monospace" font-size="18" fill="#d5dfe5">
+  <title id="title">Stereo energy overlay concept</title>
+  <desc id="description">A centered pair with a left-heavy energy distribution. The diamond marks the midpoint of the handles, not the peak of the recording.</desc>
+  <rect x="1" y="1" width="878" height="278" stroke="#81919c" stroke-width="2" fill="#080c10"/>
+  <g text-anchor="middle">
+    <text x="52" y="37">100L</text><text x="440" y="37">C</text><text x="828" y="37">100R</text>
+  </g>
+  <path d="M440 50V190" stroke="#53636b" stroke-dasharray="4 5"/>
+  <path d="M104 167v-6 M120 167v-10 M136 167v-16 M152 167v-23 M168 167v-30 M184 167v-35 M200 167v-51 M216 167v-59 M232 167v-70 M248 167v-68 M264 167v-87 M280 167v-103 M296 167v-82 M312 167v-75 M328 167v-61 M344 167v-55 M360 167v-49 M376 167v-33 M392 167v-29 M408 167v-36 M424 167v-26 M440 167v-20 M456 167v-15 M472 167v-10 M488 167v-6" stroke="#70e1c4" stroke-opacity="0.75" stroke-width="12"/>
+  <path d="M52 186H828 M52 178v16 M828 178v16" stroke="#70808b" stroke-width="2"/>
+  <path d="M246 186H634" stroke="#70e1c4" stroke-width="6"/>
+  <g fill="#70e1c4"><circle cx="246" cy="186" r="16"/><circle cx="634" cy="186" r="16"/></g>
+  <g text-anchor="middle" fill="#080c10"><text x="246" y="192">L</text><text x="634" y="192">R</text></g>
+  <path d="M440 176l10 10 -10 10 -10 -10Z" fill="#fff"/>
+  <path d="M24 220H856" stroke="#38444c"/>
+  <text x="30" y="256">[ Input ]</text><text x="170" y="256">[ Output ]</text><text x="322" y="256" fill="#70e1c4">[ Both ]</text>
+  <text x="850" y="256" text-anchor="end">Correlation +0.74</text>
+</svg>

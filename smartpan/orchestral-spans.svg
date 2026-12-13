@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="472" viewBox="0 0 880 472" role="img" aria-labelledby="title description" font-family="monospace" font-size="17" fill="#d5dfe5">
+  <title id="title">Orchestral starting points: position and width</title>
+  <desc id="description">Illustrative stereo spans. Violins sit to the left and lower strings to the right. Individual woodwinds occupy narrower spans near center. White diamonds mark midpoints.</desc>
+  <rect x="1" y="1" width="878" height="470" stroke="#81919c" stroke-width="2" fill="#080c10"/>
+  <defs>
+    <g id="ends" fill="#70e1c4"><circle r="6"/><path d="M0 -9V9" stroke="#70e1c4" stroke-width="2"/></g>
+    <path id="mid" d="M0 -7L7 0 0 7 -7 0Z" fill="#fff"/>
+  </defs>
+  <text x="28" y="36" fill="#70e1c4">STEREO SPAN</text>
+  <g text-anchor="middle"><text x="220" y="36">100L</text><text x="373" y="36">50L</text><text x="526" y="36">C</text><text x="679" y="36">50R</text><text x="832" y="36">100R</text></g>
+  <path d="M220 54H832 M220 54V435 M373 54V435 M679 54V435 M832 54V435 M28 262H852" stroke="#30404b"/>
+  <path d="M526 54V435" stroke="#92a6b0" stroke-dasharray="4 5"/>
+  <g transform="translate(0 82)"><text x="28" y="6">Violins I</text><path d="M238 0H466" stroke="#70e1c4" stroke-width="5"/><use href="#ends" x="238"/><use href="#ends" x="466"/><use href="#mid" x="352"/></g>
+  <g transform="translate(0 122)"><text x="28" y="6">Violins II</text><path d="M318 0H538" stroke="#70e1c4" stroke-width="5"/><use href="#ends" x="318"/><use href="#ends" x="538"/><use href="#mid" x="428"/></g>
+  <g transform="translate(0 162)"><text x="28" y="6">Violas</text><path d="M450 0H630" stroke="#70e1c4" stroke-width="5"/><use href="#ends" x="450"/><use href="#ends" x="630"/><use href="#mid" x="540"/></g>
+  <g transform="translate(0 202)"><text x="28" y="6">Cellos</text><path d="M550 0H758" stroke="#70e1c4" stroke-width="5"/><use href="#ends" x="550"/><use href="#ends" x="758"/><use href="#mid" x="654"/></g>
+  <g transform="translate(0 242)"><text x="28" y="6">Double basses</text><path d="M660 0H820" stroke="#70e1c4" stroke-width="5"/><use href="#ends" x="660"/><use href="#ends" x="820"/><use href="#mid" x="740"/></g>
+  <g transform="translate(0 290)"><text x="28" y="6">Flute</text><path d="M386 0H470" stroke="#70e1c4" stroke-width="5"/><use href="#ends" x="386"/><use href="#ends" x="470"/><use href="#mid" x="428"/></g>
+  <g transform="translate(0 330)"><text x="28" y="6">Oboe</text><path d="M468 0H534" stroke="#70e1c4" stroke-width="5"/><use href="#ends" x="468"/><use href="#ends" x="534"/><use href="#mid" x="501"/></g>
+  <g transform="translate(0 370)"><text x="28" y="6">Clarinet</text><path d="M524 0H612" stroke="#70e1c4" stroke-width="5"/><use href="#ends" x="524"/><use href="#ends" x="612"/><use href="#mid" x="568"/></g>
+  <g transform="translate(0 410)"><text x="28" y="6">Bassoon</text><path d="M596 0H694" stroke="#70e1c4" stroke-width="5"/><use href="#ends" x="596"/><use href="#ends" x="694"/><use href="#mid" x="645"/></g>
+</svg>
