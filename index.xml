@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="solyarisoftware reaper" commit="62210085dd3bda4302c44f1aef84a6fcdf5cd004">
+<index version="1" name="solyarisoftware reaper" commit="4c3a4cf692829bc271ba6204ab14c5fc50f6cb1e">
   <category name="bloomscope">
     <reapack name="bloomscope.jsfx" type="effect" desc="BloomScope">
       <metadata>
@@ -1404,7 +1404,7 @@ flush.]]></changelog>
     </reapack>
   </category>
   <category name="smartpan">
-    <reapack name="smartpan.jsfx" type="effect" desc="SmartPan">
+    <reapack name="smartpan.jsfx" type="effect" desc="StagePan">
       <metadata>
         <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
@@ -1420,6 +1420,10 @@ flush.]]></changelog>
       <version name="0.1.8" author="solyarisoftware" time="2026-12-13T18:07:24Z">
         <changelog><![CDATA[First public alpha: stereo placement, continuous reversal and magnetic snap.]]></changelog>
         <source>https://github.com/solyarisoftware/reaper/raw/62210085dd3bda4302c44f1aef84a6fcdf5cd004/smartpan/smartpan.jsfx</source>
+      </version>
+      <version name="0.1.9" author="solyarisoftware" time="2026-12-14T18:28:35Z">
+        <changelog><![CDATA[SmartPan is now StagePan. The file path, controls and audio processing are unchanged.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/4c3a4cf692829bc271ba6204ab14c5fc50f6cb1e/smartpan/smartpan.jsfx</source>
       </version>
     </reapack>
   </category>
