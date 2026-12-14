@@ -1,4 +1,4 @@
-# SmartPan
+# StagePan
 
 ### An interactive stereo combined panner for REAPER
 
@@ -7,7 +7,7 @@
 > [!WARNING]
 > **[ALPHA](../CONTRIBUTING.md#maturity-levels)** · Try it in a disposable project first. Controls and saved-project compatibility may change. Tested by the author in REAPER on Windows; feedback from other setups is welcome.
 
-![SmartPan in REAPER: recentering a stereo pair, narrowing it, crossing into orange reverse and moving each input independently.](SmartPan.gif)
+![StagePan in REAPER: recentering a stereo pair, narrowing it, crossing into orange reverse and moving each input independently.](SmartPan.gif)
 
 [Backstory](#backstory) · [Behaviour](#behaviour) · **[Install](#install)** · [First minute](#first-minute) · [Mouse guide](#mouse-guide) · [Magnetic snap](#magnetic-snap) · [What’s next?](#possible-directions) · [Changelog](CHANGELOG.md)
 
@@ -17,9 +17,9 @@ My thanks to **Ricardo Arzate** of **THE VIRTUAL PODIUM**. Watching [*A Conducto
 
 My starting point was Steinberg’s [Stereo Combined Panner in Cubase](https://www.steinberg.help/r/cubase-pro/16.0/en/cubase_nuendo/topics/mixconsole/mixconsole_stereo_combined_panner_c.html). I liked being able to move two inputs together while keeping the distance between them.
 
-REAPER already has Stereo Pan and Dual Pan, and its stock JSFX include Stereo Field Manipulator. What I couldn’t find among the stock JSFX was this particular workflow: grab either input, move the pair together, then drag straight through mono into reverse, all on the same ruler. That’s why I started writing SmartPan.
+REAPER already has Stereo Pan and Dual Pan, and its stock JSFX include Stereo Field Manipulator. What I couldn’t find among the stock JSFX was this particular workflow: grab either input, move the pair together, then drag straight through mono into reverse, all on the same ruler. That’s why I started writing StagePan.
 
-I designed SmartPan independently and developed it with the help of an AI coding agent. The design evolved one listening session at a time. When I kept landing at 0.5% instead of mono, for instance, I added magnetic snap. That’s how I plan to keep developing SmartPan: one small change at a time, guided by what happens when I use it to make music.
+I designed StagePan independently and developed it with the help of an AI coding agent. The design evolved one listening session at a time. When I kept landing at 0.5% instead of mono, for instance, I added magnetic snap. That’s how I plan to keep developing StagePan: one small change at a time, guided by what happens when I use it to make music.
 
 ## Behaviour
 
@@ -33,7 +33,7 @@ That separation is a **control setting**, not a guarantee of perceived size. A w
 
 ### From the ruler to the samples
 
-This is SmartPan’s own linear law. The [Cubase Stereo Combined Panner](https://www.steinberg.help/r/cubase-pro/16.0/en/cubase_nuendo/topics/mixconsole/mixconsole_stereo_combined_panner_c.html) inspired the linked controls; the equations below describe [this JSFX](smartpan.jsfx), not Steinberg’s DSP.
+This is StagePan’s own linear law. The [Cubase Stereo Combined Panner](https://www.steinberg.help/r/cubase-pro/16.0/en/cubase_nuendo/topics/mixconsole/mixconsole_stereo_combined_panner_c.html) inspired the linked controls; the equations below describe [this JSFX](smartpan.jsfx), not Steinberg’s DSP.
 
 The two automation parameters, **Left destination** `pL` and **Right destination** `pR`, run from −100 (hard left) to +100 (hard right). Input labels travel with the handles, even when they cross.
 
@@ -76,14 +76,16 @@ At startup the gains take their target values immediately. Each change ramps bot
 
 ## Install
 
+**Already using SmartPan?** Update through ReaPack as usual. From 0.1.9 the FX is called **StagePan**, but the package path stays `smartpan/smartpan.jsfx`. No second installation is needed.
+
 1. In REAPER, choose **Extensions → ReaPack → Import a repository**. Paste:
 
    ```text
    https://github.com/solyarisoftware/reaper/raw/master/index.xml
    ```
 
-2. Synchronize packages. In **Browse packages**, search for **SmartPan**, choose **Install**, then **Apply**.
-3. In the track FX browser, add **JS: SmartPan** after your stereo instrument or recording.
+2. Synchronize packages. In **Browse packages**, search for **StagePan**, choose **Install**, then **Apply**.
+3. In the track FX browser, add **JS: StagePan** after your stereo instrument or recording.
 
 **Without [ReaPack](https://reapack.com/):** download [smartpan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/smartpan/smartpan.jsfx). Choose **Options → Show REAPER resource path in explorer/finder**, put the file in `Effects/smartpan/` and refresh the FX browser. No companion files required. Use one installation method, not both.
 
@@ -121,7 +123,7 @@ The first four pixels select the drag axis. Release and start a new drag to swit
 
 ## Magnetic snap
 
-Ever aimed for mono and landed at 0.5%? SmartPan catches the last small movement on two axes:
+Ever aimed for mono and landed at 0.5%? StagePan catches the last small movement on two axes:
 
 - **Vertical → MONO SNAP:** both inputs meet at the current midpoint, even off center.
 - **Horizontal → CENTER SNAP:** the diamond lands at C without changing the width or swapping inputs.
@@ -159,12 +161,25 @@ Play a representative phrase, audition a proposed adjustment and decide whether 
 
 ![Source analysis concept: compare the estimated 42L center and 64% spread with a 25L, 40% target, then preview before applying.](source-analysis.svg)
 
-### 4 · A shared stage
+### 4 · StageView — a shared spatial view of your mix
 
-A companion view could bring several SmartPan instances onto one stage. Move a section sideways for position, resize it for width, or move it back to adjust existing reverb sends. Depth would be opt-in and separate from the panner’s vertical width gesture.
+Imagine seeing several StagePan instances from the conductor’s seat. In this proposed companion view, you could drag a section sideways to place it, resize it to set its width, or move it farther back to adjust existing reverb sends.
+
+```text
+                  STAGE VIEW
+          ┌─────────────────────────┐
+          │          Brass          │
+Depth ↑   │        Woodwinds        │
+  Y   │   │ Violins          Cellos │
+          └─────────────────────────┘
+               ← StagePan X →
+                   Conductor
+```
+
+StageView is a concept, not an available plugin. Depth would be optional. In StagePan itself, dragging vertically changes stereo width, not depth.
 
 ![Shared stage concept from the conductor’s perspective: first violins selected at front left, woodwinds in the middle, brass and percussion behind.](shared-stage.svg)
 
 ## Feedback
 
-[Report a bug](https://github.com/solyarisoftware/reaper/issues/new) with SmartPan and REAPER versions, OS, window size, starting positions and the gesture that produced the result. For alternatives to the current interaction, [start a discussion](https://github.com/solyarisoftware/reaper/discussions).
+[Report a bug](https://github.com/solyarisoftware/reaper/issues/new) with StagePan and REAPER versions, OS, window size, starting positions and the gesture that produced the result. For alternatives to the current interaction, [start a discussion](https://github.com/solyarisoftware/reaper/discussions).

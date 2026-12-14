@@ -7,7 +7,8 @@ SOURCE = (Path(__file__).resolve().parents[2] / 'smartpan/smartpan.jsfx').read_t
 
 class Header(unittest.TestCase):
     def test_identity(self):
-        self.assertEqual(SOURCE.splitlines()[0], 'desc:SmartPan')
+        self.assertEqual(SOURCE.splitlines()[0], 'desc:StagePan')
+        self.assertIn('// @description StagePan', SOURCE.splitlines())
         version = SOURCE.split('// @version ')[1].splitlines()[0]
         self.assertIn(f'\nversion: {version}\n', SOURCE)
         self.assertIn(f'"v{version}"', SOURCE)
@@ -16,7 +17,7 @@ class Header(unittest.TestCase):
         self.assertIn(SOURCE.split('// @changelog\n//   ')[1].splitlines()[0], changelog)
         for text in ('NORMAL', 'MONO', 'REVERSE', 'CENTERED', 'RESET'):
             self.assertIn(f'"{text}"', SOURCE)
-        self.assertNotIn('"SmartPan"', SOURCE.split('@gfx')[-1])
+        self.assertNotIn('"StagePan"', SOURCE.split('@gfx')[-1])
         self.assertNotIn('"Reset"', SOURCE)
         self.assertNotIn('free_edit', SOURCE)
 

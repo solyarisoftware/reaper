@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="384" viewBox="0 0 880 384" font-family="Arial,sans-serif" font-size="18" fill="#ecf3f5">
-<title>SmartPan: one continuous downward drag from normal through mono to reverse</title>
+<title>StagePan: one continuous downward drag from normal through mono to reverse</title>
 <defs>
  <g id="rail" stroke="#53636b" stroke-width="2"><path d="M0 0H520 M0 -8V8 M130 -8V8 M260 -8V8 M390 -8V8 M520 -8V8"/></g>
  <path id="center" d="M260 -9l9 9 -9 9 -9 -9Z" fill="white"/>
