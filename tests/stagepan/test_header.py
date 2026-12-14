@@ -2,7 +2,7 @@
 import unittest
 from pathlib import Path
 
-SOURCE = (Path(__file__).resolve().parents[2] / 'smartpan/smartpan.jsfx').read_text()
+SOURCE = (Path(__file__).resolve().parents[2] / 'stagepan/stagepan.jsfx').read_text()
 
 
 class Header(unittest.TestCase):
@@ -12,7 +12,7 @@ class Header(unittest.TestCase):
         version = SOURCE.split('// @version ')[1].splitlines()[0]
         self.assertIn(f'\nversion: {version}\n', SOURCE)
         self.assertIn(f'"v{version}"', SOURCE)
-        changelog = (Path(__file__).resolve().parents[2] / 'smartpan/CHANGELOG.md').read_text()
+        changelog = (Path(__file__).resolve().parents[2] / 'stagepan/CHANGELOG.md').read_text()
         self.assertIn(f'## {version}', changelog)
         self.assertIn(SOURCE.split('// @changelog\n//   ')[1].splitlines()[0], changelog)
         for text in ('NORMAL', 'MONO', 'REVERSE', 'CENTERED', 'RESET'):

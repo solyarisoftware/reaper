@@ -1,6 +1,6 @@
 desc:StagePan
 // @description StagePan
-// @version 0.1.9
+// @version 0.1.10
 // @author solyarisoftware
 // @about
 //   Move both sides of a stereo recording on one ruler. Drag down to narrow,
@@ -12,12 +12,12 @@ desc:StagePan
 //   ALPHA: test in a disposable project. Saved state may change. Leave
 //   headroom: summing identical channels at one edge can add 6 dB.
 // @link
-//   Documentation https://github.com/solyarisoftware/reaper/tree/master/smartpan
+//   Documentation https://github.com/solyarisoftware/reaper/tree/master/stagepan
 //   Issues https://github.com/solyarisoftware/reaper/issues
 // @changelog
-//   SmartPan is now StagePan. The file path, controls and audio processing are unchanged.
+//   StagePan now installs as stagepan/stagepan.jsfx. Keep the old package until you migrate existing projects.
 
-version: 0.1.9
+version: 0.1.10
 author: solyarisoftware
 options:no_meter
 slider1:-100<-100,100,0.5>-Left destination (%)
@@ -78,7 +78,7 @@ paint(0,0,0); gfx_rect(0,0,gfx_w,gfx_h);
 // Reserve ruler and status rows before sizing the interactive plot.
 fs=bound(floor(min(gfx_w/19,gfx_h/7)),9,14);
 gfx_setfont(4,"Arial",max(10,fs-3));
-gfx_measurestr("v0.1.9",version_w,version_h);
+gfx_measurestr("v0.1.10",version_w,version_h);
 gfx_setfont(2,"Arial",max(13,fs+1));
 gfx_measurestr("REVERSE",state_w,state_h);
 footer_y=gfx_h-state_h/2-3;
@@ -135,7 +135,7 @@ paint(0,0,0); gfx_rect(0,plot_h,gfx_w,gfx_h-plot_h);
 gfx_setfont(3); paint(0.60,0.66,0.71);
 label(x0,scale_y,"100L"); label(gfx_w/2,scale_y,"C"); label(gfx_w-x0,scale_y,"100R");
 gfx_setfont(4);
-label(gfx_w-version_w/2-5,footer_y,"v0.1.9");
+label(gfx_w-version_w/2-5,footer_y,"v0.1.10");
 gfx_setfont(2);
 rev ? paint(1,0.66,0.42) : paint(0.44,0.88,0.77);
 gfx_x=5; gfx_y=footer_y-state_h/2;

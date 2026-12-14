@@ -7,7 +7,7 @@
 > [!WARNING]
 > **[ALPHA](../CONTRIBUTING.md#maturity-levels)** · Try it in a disposable project first. Controls and saved-project compatibility may change. Tested by the author in REAPER on Windows; feedback from other setups is welcome.
 
-![StagePan in REAPER: recentering a stereo pair, narrowing it, crossing into orange reverse and moving each input independently.](SmartPan.gif)
+![StagePan in REAPER: recentering a stereo pair, narrowing it, crossing into orange reverse and moving each input independently.](StagePan.gif)
 
 [Backstory](#backstory) · [Behaviour](#behaviour) · **[Install](#install)** · [First minute](#first-minute) · [Mouse guide](#mouse-guide) · [Magnetic snap](#magnetic-snap) · [What’s next?](#possible-directions) · [Changelog](CHANGELOG.md)
 
@@ -33,7 +33,7 @@ That separation is a **control setting**, not a guarantee of perceived size. A w
 
 ### From the ruler to the samples
 
-This is StagePan’s own linear law. The [Cubase Stereo Combined Panner](https://www.steinberg.help/r/cubase-pro/16.0/en/cubase_nuendo/topics/mixconsole/mixconsole_stereo_combined_panner_c.html) inspired the linked controls; the equations below describe [this JSFX](smartpan.jsfx), not Steinberg’s DSP.
+This is StagePan’s own linear law. The [Cubase Stereo Combined Panner](https://www.steinberg.help/r/cubase-pro/16.0/en/cubase_nuendo/topics/mixconsole/mixconsole_stereo_combined_panner_c.html) inspired the linked controls; the equations below describe [this JSFX](stagepan.jsfx), not Steinberg’s DSP.
 
 The two automation parameters, **Left destination** `pL` and **Right destination** `pR`, run from −100 (hard left) to +100 (hard right). Input labels travel with the handles, even when they cross.
 
@@ -76,7 +76,7 @@ At startup the gains take their target values immediately. Each change ramps bot
 
 ## Install
 
-**Already using SmartPan?** Update through ReaPack as usual. From 0.1.9 the FX is called **StagePan**, but the package path stays `smartpan/smartpan.jsfx`. No second installation is needed.
+**Migrating from SmartPan 0.1.8 or StagePan 0.1.9?** Version 0.1.10 is a new ReaPack package: `stagepan/stagepan.jsfx`. Existing projects still reference `smartpan/smartpan.jsfx`. Keep the old file while migrating. Install the new package, then replace each old instance in a project copy, matching both destinations and checking automation. Save and reopen the copy before removing the old file. Keep it if other projects still need it.
 
 1. In REAPER, choose **Extensions → ReaPack → Import a repository**. Paste:
 
@@ -87,7 +87,7 @@ At startup the gains take their target values immediately. Each change ramps bot
 2. Synchronize packages. In **Browse packages**, search for **StagePan**, choose **Install**, then **Apply**.
 3. In the track FX browser, add **JS: StagePan** after your stereo instrument or recording.
 
-**Without [ReaPack](https://reapack.com/):** download [smartpan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/smartpan/smartpan.jsfx). Choose **Options → Show REAPER resource path in explorer/finder**, put the file in `Effects/smartpan/` and refresh the FX browser. No companion files required. Use one installation method, not both.
+**Without [ReaPack](https://reapack.com/):** download [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/stagepan/stagepan.jsfx). Choose **Options → Show REAPER resource path in explorer/finder**, put the file in `Effects/stagepan/` and refresh the FX browser. No companion files required. Use one installation method, not both.
 
 ## First minute
 

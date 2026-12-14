@@ -3,7 +3,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 
-FOLDER = Path(__file__).resolve().parents[2] / 'smartpan'
+FOLDER = Path(__file__).resolve().parents[2] / 'stagepan'
 
 
 def test_concept_diagrams():
