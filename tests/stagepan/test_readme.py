@@ -6,6 +6,14 @@ from xml.etree import ElementTree
 FOLDER = Path(__file__).resolve().parents[2] / 'stagepan'
 
 
+def test_current_layout_and_gestures():
+    readme = (FOLDER / 'README.md').read_text(encoding='utf-8')
+    for name in ('stagepan.svg', 'gestures.svg'):
+        assert f']({name})' in readme
+        svg = ElementTree.parse(FOLDER / name).getroot()
+        assert svg.findtext('{*}title') and svg.findtext('{*}desc')
+
+
 def test_concept_diagrams():
     readme = (FOLDER / 'README.md').read_text(encoding='utf-8')
     concepts = readme.split('## Possible directions\n', 1)[1].split('## Feedback', 1)[0]

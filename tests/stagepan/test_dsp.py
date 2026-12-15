@@ -1,4 +1,5 @@
 """Offline reference and static checks. Does not execute EEL2."""
+import math
 import unittest
 from .test_header import SOURCE
 
@@ -42,6 +43,25 @@ class Matrix(unittest.TestCase):
         self.assertEqual(drag(35,-35,-70), (-35,35))
         self.assertEqual(drag(-77,-25,52), (-25,-77))
         self.assertEqual(drag(-77,-25,200), (-2,-100))
+
+    def test_mono_in_place(self):
+        gui = SOURCE.split('@gfx')[-1]
+        self.assertIn('last_link==force_link', gui)
+        self.assertIn('on_mid && force_link', gui)
+        self.assertIn('midpoint=(l0+r0)/2; edit_pair(midpoint,midpoint);', gui)
+        for left, right in [(-80,-20), (80,20), (-100,100), (40,40), (-80,-19.5)]:
+            c = (left+right)/2
+            self.assertEqual(mix(c,c,1,-1), (0,0))
+            self.assertEqual(mix(c,c,1,1), mix(left,right,1,1))
+
+    def test_original_side_gain(self):
+        gui = SOURCE.split('@gfx')[-1]
+        self.assertIn('width_pct=abs(slider2-slider1)/2;', gui)
+        self.assertIn('width_pct>0 ? sprintf', gui)
+        self.assertIn('20*log10(width_pct/100)', gui)
+        for left, right, expected in [(-100,100,0), (-80,-20,-10.5), (-20,-80,-10.5)]:
+            x, y = mix(left,right,1,-1)
+            self.assertEqual(round(20*math.log10(abs(x-y)/2),1), expected)
 
     def test_mono_sum(self):
         for l in range(-100,101):

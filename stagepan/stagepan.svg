@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="220" viewBox="0 0 800 220" role="img" aria-labelledby="title desc" font-family="Arial,sans-serif" font-size="14" text-anchor="middle" fill="#f5faff">
+  <title id="title">StagePan 0.2.0 — both inputs placed left of center</title>
+  <desc id="desc">The shaded span runs from 80L to 20L. The diamond is at 50L. Width is 30% and original Side gain is −10.5 dB.</desc>
+  <rect width="800" height="220" fill="#030506" rx="8"/>
+  <rect x="95" width="229" height="129" fill="#0d211f"/>
+  <path d="M400 0V129" stroke="#38454c"/>
+  <path d="M95 0V129 M324 0V129" stroke="#40a38c"/>
+  <path d="M19 129H781 M19 122v14 M209.5 122v14 M400 122v14 M590.5 122v14 M781 122v14" stroke="#52616b" stroke-width="2"/>
+  <g fill="#70e0c4">
+    <path d="M95 129H324" stroke="#70e0c4" stroke-width="6"/>
+    <circle cx="95" cy="129" r="12"/><circle cx="324" cy="129" r="12"/>
+    <text x="8" y="212" text-anchor="start">NORMAL</text>
+  </g>
+  <path d="M209.5 122l7 7-7 7-7-7Z"/>
+  <g fill="#091316"><text x="95" y="134">L</text><text x="324" y="134">R</text></g>
+  <text x="95" y="157">80L</text><text x="324" y="157">20L</text>
+  <g fill="#a0afba" font-size="12">
+    <text x="19" y="179">100L</text><text x="400" y="179">C</text><text x="781" y="179">100R</text>
+    <text x="792" y="212" text-anchor="end">v0.2.0</text>
+  </g>
+  <text x="400" y="198" xml:space="preserve">Center 50L     Width 30%     Original Side gain -10.5 dB</text>
+</svg>

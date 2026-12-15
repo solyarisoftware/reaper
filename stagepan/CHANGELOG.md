@@ -1,5 +1,15 @@
 # StagePan
 
+## 0.2.0 — BETA
+
+- StagePan enters BETA with an 800 × 220 default panel and a compatibility commitment for 0.x.
+
+- See the destination span on the plot and center, width and original Side gain below it.
+- Shift + double-click the diamond to collapse to mono in place.
+- Below 110 pixels, the compact view keeps the segment on an unlabeled ruler.
+
+[Why the span and Side gain matter](README.md#what-happens-to-the-original-stereo-image) · [Mono, center and compact controls](README.md#mouse-guide) · [BETA compatibility](../CONTRIBUTING.md#maturity-levels)
+
 ## 0.1.10 — ALPHA
 
 - StagePan now installs as stagepan/stagepan.jsfx. Keep the old package until you migrate existing projects.
