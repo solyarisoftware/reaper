@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="solyarisoftware reaper" commit="90e82e060762c9cea0e1812bdaeda98323d950e4">
+<index version="1" name="solyarisoftware reaper" commit="c205e352b87bf2da108ec3ba2e5257a279fccea5">
   <category name="bloomscope">
     <reapack name="bloomscope.jsfx" type="effect" desc="BloomScope">
       <metadata>
@@ -1431,6 +1431,13 @@ Below 110 pixels, the compact view keeps the segment on an unlabeled ruler.]]></
       <version name="0.2.1" author="solyarisoftware" time="2026-12-16T11:23:51Z">
         <changelog><![CDATA[The destination highlight now fades softly into black without vertical guides, and the center line is gone.]]></changelog>
         <source>https://github.com/solyarisoftware/reaper/raw/90e82e060762c9cea0e1812bdaeda98323d950e4/stagepan/stagepan.jsfx</source>
+      </version>
+      <version name="0.2.2" author="solyarisoftware" time="2026-12-16T16:49:31Z">
+        <changelog><![CDATA[Dragging one input leaves automation on the other input alone.
+Narrow drags catch mono or center even across the initial drag threshold.
+Compact handles stack before they overlap the diamond.
+Continuous destinations retain fractional midpoints without rounding to half a point.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/c205e352b87bf2da108ec3ba2e5257a279fccea5/stagepan/stagepan.jsfx</source>
       </version>
     </reapack>
   </category>
