@@ -1,0 +1,79 @@
+# StagePan technical reference
+
+[Back to the listening guide](README.md#quick-start) · [JSFX source](stagepan.jsfx)
+
+## Choosing a panning approach
+
+| Tool | What you control |
+|---|---|
+| Balance | Attenuate one input relative to the other. |
+| [REAPER Stereo Pan](https://www.reaper.fm/userguide/ReaperUserGuide786c.pdf) | Adjust stereo width and pan. |
+| [REAPER Dual Pan](https://www.reaper.fm/userguide/ReaperUserGuide786c.pdf) | Pan the two channels independently. |
+| Stereo Field Manipulator | Work with the stereo field in Mid/Side terms rather than two input destinations. |
+| StagePan | Set both destinations independently or drag them as a pair on a single ruler. |
+
+The [Cubase Stereo Combined Panner](https://www.steinberg.help/r/cubase-pro/16.0/en/cubase_nuendo/topics/mixconsole/mixconsole_stereo_combined_panner_c.html) inspired the linked controls. The equations below describe StagePan, not Steinberg's DSP.
+
+## Parameters and automation
+
+| Parameter | Symbol | Range | Default |
+|---|---|---|---:|
+| 1. Left destination | `pL` | −100 to +100 | −100 |
+| 2. Right destination | `pR` | −100 to +100 | +100 |
+
+Negative values are left of center. The parameters follow the **inputs**, even in reverse. Dragging one input horizontally leaves the other free to follow automation. Individual edits and host automation do not use magnetic snap.
+
+Both destinations are continuous as of 0.2.2. For example, mono in place at 80L / 19.5L gives 49.75L on both inputs. Parameter order and preset compatibility are maintained throughout the remaining 0.x releases. New parameters will only be appended.
+
+```text
+center       = (pL + pR) / 2
+signed width = (pR - pL) / 2
+pL           = center - signed width
+pR           = center + signed width
+```
+
+The display shows absolute width. Positive signed width means NORMAL, zero means MONO and negative means REVERSE. Maximum width is `100 − |center|`. At 70L only 30% fits. A sideways drag stops at the edge instead of squeezing the pair.
+
+## From the ruler to the samples
+
+For input samples `L` and `R`, convert each destination into the fraction sent to the right output. The rest goes left. These are settled gains:
+
+```text
+a = (pL + 100) / 200                  b = (pR + 100) / 200
+
+outL = (1 − a) × L + (1 − b) × R
+outR =      a  × L +      b  × R
+
+Example: pL = −80, pR = −20  →  a = 0.10, b = 0.40
+outL = 0.90 × L + 0.60 × R
+outR = 0.10 × L + 0.40 × R
+```
+
+At startup the gains take their targets immediately. Later changes ramp both coefficients linearly over `max(1, floor(sample_rate × 0.005 + 0.5))` samples (5 ms, or 240 samples at 48 kHz). A new target restarts the ramp from the gains reached so far.
+
+## Why placement and width sound different
+
+With `Mid = (L + R) / 2`, `Side = (L − R) / 2`, `c = center / 100` and `w = signed width / 100`:
+
+```text
+Mid out  = Mid in
+Side out = w × Side in − c × Mid in
+```
+
+At **30L / 30R**, output Side is `0.30 × Side in`. At **80L / 20L**, it is `0.30 × Side in + 0.50 × Mid in`. The extra term steers the common signal left. It does not restore the stereo detail attenuated by narrowing.
+
+**Original Side gain** displays `20 × log10(|w|)`. At 100%, 50%, 30% and 0% width this gives 0, −6.02, −10.46 and −∞ dB respectively. Reverse changes the sign, not the displayed magnitude. This is neither a meter of output Side nor a measure of perceived size.
+
+## What you hear at the limits
+
+| Destinations | Left output | Right output |
+|---|---|---|
+| Full normal | L | R |
+| Both at center | (L + R) / 2 | (L + R) / 2 |
+| Both at 40L | 0.70 × (L + R) | 0.30 × (L + R) |
+| Both hard left | L + R | Silence |
+| Full reverse | R | L |
+
+Each input's gains add to one, so `outL + outR = L + R` even during a ramp. This preserves the electrical mono sum, not perceived loudness or stereo power. The law is linear, not constant-power. Identical inputs at one edge can raise the peak by 6.02 dB relative to one input. Equal and opposite inputs cancel at mono. There is no limiter.
+
+With separate destinations and known settled gains, the matrix can be inverted in exact arithmetic. Near mono this can amplify rounding or recording noise. At mono only the sum remains, wherever the diamond sits. Keep the unprocessed source if you print the result.

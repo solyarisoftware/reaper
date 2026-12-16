@@ -16,12 +16,12 @@ def test_current_layout_and_gestures():
 
 def test_concept_diagrams():
     readme = (FOLDER / 'README.md').read_text(encoding='utf-8')
-    concepts = readme.split('## Possible directions\n', 1)[1].split('## Feedback', 1)[0]
+    assert '](orchestral-spans.svg)' in readme
+    assert '](TECHNICAL.md)' in readme and (FOLDER / 'TECHNICAL.md').is_file()
     names = ('orchestral-spans.svg', 'energy-overlay.svg', 'stage-distance.svg', 'shared-stage.svg')
     ns = '{http://www.w3.org/2000/svg}'
-    for number, name in enumerate(names, 1):
-        section = concepts.split(f'### {number} · ', 1)[1].split('\n### ', 1)[0]
-        assert f']({name})' in section
+    for number, name in enumerate(names, 50):
+        assert f'](https://github.com/solyarisoftware/reaper/discussions/{number})' in readme
         svg = ElementTree.parse(FOLDER / name).getroot()
         assert svg.tag == ns + 'svg'
         assert svg.find(ns + 'rect') is not None

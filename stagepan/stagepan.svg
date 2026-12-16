@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="220" viewBox="0 0 800 220" role="img" aria-labelledby="title description" font-family="Arial,sans-serif" text-anchor="middle" fill="#f5faff">
-  <title id="title">StagePan 0.2.1 — both inputs placed left of center</title>
+  <title id="title">StagePan — both inputs placed left of center</title>
   <desc id="description">A soft highlight runs from 80L to 20L and fades into black. The diamond is at 50L. Width is 30% and original Side gain is −10.5 dB.</desc>
   <defs>
     <linearGradient id="glowL" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="95" y2="0">
@@ -33,7 +33,7 @@
   <g fill="#d5dfe5" font-size="13"><text x="95" y="151">80L</text><text x="324" y="151">20L</text></g>
   <g fill="#99a8b5" font-size="12">
     <text x="19" y="170">100L</text><text x="400" y="170">C</text><text x="781" y="170">100R</text>
-    <text x="795" y="209" text-anchor="end" font-size="11">v0.2.1</text>
+    <text x="795" y="209" text-anchor="end" font-size="11">v0.2.2</text>
   </g>
   <text x="400" y="189" font-size="13" xml:space="preserve">Center 50L     Width 30%     Original Side gain -10.5 dB</text>
   <text x="5" y="209" text-anchor="start" font-size="15" fill="#70e1c4">NORMAL</text>
