@@ -27,8 +27,8 @@ class Header(unittest.TestCase):
                              [kind+'Left', kind+'Right'])
 
     def test_endpoints(self):
-        self.assertIn('slider1:-100<-100,100,0.5>', SOURCE)
-        self.assertIn('slider2:100<-100,100,0.5>', SOURCE)
+        self.assertIn('slider1:-100<-100,100,0>', SOURCE)
+        self.assertIn('slider2:100<-100,100,0>', SOURCE)
 
     def test_sections(self):
         self.assertEqual([s.split()[0] for s in SOURCE.splitlines() if s.startswith('@')],

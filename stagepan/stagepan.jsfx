@@ -1,6 +1,6 @@
 desc:StagePan
 // @description StagePan
-// @version 0.2.1
+// @version 0.2.2
 // @author solyarisoftware
 // @about
 //   Move both sides of a stereo recording on one ruler. Drag down to narrow,
@@ -18,13 +18,16 @@ desc:StagePan
 //   Documentation https://github.com/solyarisoftware/reaper/tree/master/stagepan
 //   Issues https://github.com/solyarisoftware/reaper/issues
 // @changelog
-//   The destination highlight now fades softly into black without vertical guides, and the center line is gone.
+//   Dragging one input leaves automation on the other input alone.
+//   Narrow drags catch mono or center even across the initial drag threshold.
+//   Compact handles stack before they overlap the diamond.
+//   Continuous destinations retain fractional midpoints without rounding to half a point.
 
-version: 0.2.1
+version: 0.2.2
 author: solyarisoftware
 options:no_meter
-slider1:-100<-100,100,0.5>-Left destination (%)
-slider2:100<-100,100,0.5>-Right destination (%)
+slider1:-100<-100,100,0>-Left destination (%)
+slider2:100<-100,100,0>-Right destination (%)
 in_pin:Left
 in_pin:Right
 out_pin:Left
@@ -51,14 +54,20 @@ function label(x,y,s) local(tw,th) (
 function position_text(s,v) (
   v == 0 ? strcpy(s,"C") : sprintf(s,"%g%s",abs(v),v<0 ? "L" : "R");
 );
-function edit_pair(a,b) local(mask) (
-  mask = (a!=slider1) + 2*(b!=slider2);
+function snap_target(raw,previous) (
+  !bypass_snap && (abs(raw)<=1.5 || (abs(raw)<=3 && (snapped || raw*previous<0)));
+);
+function edit_inputs(a,b,inputs) local(mask) (
+  mask = inputs & ((a!=slider1) + 2*(b!=slider2));
   mask ? (
-    slider1=a; slider2=b;
+    mask&1 ? slider1=a;
+    mask&2 ? slider2=b;
     slider_automate(mask);
     touch=touch|mask;
   );
 );
+
+function edit_pair(a,b) ( edit_inputs(a,b,3); );
 
 @sample
 // Each input contributes t to right and (1-t) to left.
@@ -87,7 +96,7 @@ paint(0,0,0); gfx_rect(0,0,gfx_w,gfx_h);
 // Reserve ruler and status rows before sizing the interactive plot.
 fs=bound(floor(min(gfx_w/19,gfx_h/7)),9,14);
 gfx_setfont(4,"Arial",max(10,fs-3));
-gfx_measurestr("v0.2.1",version_w,version_h);
+gfx_measurestr("v0.2.2",version_w,version_h);
 gfx_setfont(2,"Arial",max(13,fs+1));
 gfx_measurestr("REVERSE",state_w,state_h);
 footer_y=gfx_h-state_h/2-3;
@@ -103,10 +112,11 @@ radius=bound(floor((plot_h-14)/4),4,min(fs,12));
 cy=strip_mode ? plot_h/2 : max(plot_h/2,plot_h-2*radius-11);
 xl=x0+(slider1+100)*length/200;
 xr=x0+(slider2+100)*length/200;
-stacked=abs(xl-xr)<2*radius+14;
+// Test the full handle size against the diamond's 9 px hit radius.
+strip_mode ? radius=bound(floor(gfx_h/2)-1,2,12);
+stacked=abs(xl-xr)<=2*(radius+10);
 strip_mode ? (
-  // Only reduce the handles if they must share the same horizontal position.
-  radius=stacked ? bound(floor((gfx_h-14)/4),2,12) : bound(floor(gfx_h/2)-1,2,12);
+  stacked ? radius=bound(floor((gfx_h-14)/4),2,12);
   fs=14;
 );
 dot=strip_mode ? bound(floor(gfx_h/8),2,6) : 6;
@@ -178,7 +188,7 @@ gfx_triangle(mid-dot,cy,mid,cy-dot,mid+dot,cy,mid,cy+dot);
   tw>gfx_w-8 ? sprintf(#status,"%s   %g%%",#ct,width_pct);
   paint(0.96,0.98,1); label(gfx_w/2,status_y,#status);
   gfx_setfont(4); paint(0.60,0.66,0.71);
-  label(gfx_w-version_w/2-5,footer_y,"v0.2.1");
+  label(gfx_w-version_w/2-5,footer_y,"v0.2.2");
   gfx_setfont(2);
   rev ? paint(1,0.66,0.42) : paint(0.44,0.88,0.77);
   strcpy(#state,rev ? "REVERSE" : (slider1==slider2 ? "MONO" : "NORMAL"));
@@ -227,6 +237,7 @@ down && !held && mouse_y<plot_h ? (
   horizontal=4;
   (
     snapped=0;
+    prev_center=(l0+r0)/2; prev_span=(r0-l0)/2;
     force_link=mouse_cap&8;
     !force_link && (hit_l || hit_r) && !on_mid ? horizontal=(hit_l ? 1 : 2);
     horizontal==4 && (on_mid || (!force_link && abs(py-cy)<=radius+4)) ? (
@@ -254,19 +265,21 @@ down && gesture ? (
     gesture==3 ? gesture=(abs(dy)>abs(dx) ? 5 : horizontal);
   );
   delta=floor(dx*200/length+0.5);
-  gesture==1 ? edit_pair(bound(l0+delta,-100,100),r0) :
-  gesture==2 ? edit_pair(l0,bound(r0+delta,-100,100)) :
+  gesture==1 ? edit_inputs(bound(l0+delta,-100,100),0,1) :
+  gesture==2 ? edit_inputs(0,bound(r0+delta,-100,100),2) :
   gesture==4 ? (
     shift=bound(delta,-100-min(l0,r0),100-max(l0,r0));
     start_center=(l0+r0)/2;
-    snapped=!bypass_snap && abs(start_center+delta)<=(snapped ? 3 : 1.5);
+    snapped=snap_target(start_center+delta,prev_center);
+    prev_center=start_center+delta;
     snapped ? shift=-start_center;
     edit_pair(l0+shift,r0+shift);
   ) : gesture==5 ? (
     center=(l0+r0)/2;
     limit_span=100-abs(center);
     raw_span=(r0-l0)/2-dy;
-    snapped=!bypass_snap && abs(raw_span)<=(snapped ? 3 : 1.5);
+    snapped=snap_target(raw_span,prev_span);
+    prev_span=raw_span;
     half=snapped ? 0 : bound(raw_span,-limit_span,limit_span);
     edit_pair(center-half,center+half);
   );

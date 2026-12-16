@@ -5,7 +5,7 @@
 **Give each input a place on the same ruler.** Drag sideways to move the pair. Drag down to narrow it. Keep going through mono and the left and right inputs trade places. No mode switch, no second knob.
 
 > [!NOTE]
-> **[BETA](../CONTRIBUTING.md#maturity-levels) · 0.2.1** — Presets and parameter order stay compatible throughout the remaining 0.x releases. Left destination stays first, Right destination second. New parameters will only be appended.
+> **[BETA](../CONTRIBUTING.md#maturity-levels) · 0.2.2** — Presets and parameter order stay compatible throughout the remaining 0.x releases. Left destination stays first, Right destination second. New parameters will only be appended.
 
 ![StagePan 0.2.1: a soft highlight runs from 80L to 20L and fades into black, centered at 50L with 30% width and −10.5 dB original Side gain.](stagepan.svg)
 
@@ -153,7 +153,7 @@ Moving past zero        0    −1    −2    −3     −4
                         └── stay at 0 ───┘       └─ release
 ```
 
-The catch zone is ±1.5 points. Once caught, the pair stays locked until you move beyond ±3 points. This small difference keeps hand tremor from pulling you off zero. Drag steadily through the zone to continue into reverse. Hold **Alt** for **SNAP OFF** if you want a tiny offset. Individual horizontal handle edits and host automation do not snap.
+The catch zone is ±1.5 points. If a mouse update crosses zero and lands within ±3 points, it also catches zero. Once caught, the pair stays locked until you move beyond ±3 points. This small difference keeps hand tremor from pulling you off zero. Drag steadily through the zone to continue into reverse. Hold **Alt** for **SNAP OFF** if you want a tiny offset. Individual horizontal handle edits and host automation do not snap.
 
 ### Reading the display
 
@@ -196,7 +196,7 @@ It is an input-order choice, not an effect. Use it to swap the two inputs of one
 
 This is StagePan’s own linear law. The [Cubase Stereo Combined Panner](https://www.steinberg.help/r/cubase-pro/16.0/en/cubase_nuendo/topics/mixconsole/mixconsole_stereo_combined_panner_c.html) inspired the linked controls; the equations below describe [this JSFX](stagepan.jsfx), not Steinberg’s DSP.
 
-The two automation parameters, **Left destination** `pL` and **Right destination** `pR`, run from −100 (hard left) to +100 (hard right). Input labels travel with the handles, even when they cross.
+The two automation parameters, **Left destination** `pL` and **Right destination** `pR`, run from −100 (hard left) to +100 (hard right). Input labels travel with the handles, even when they cross. Dragging one input horizontally leaves the other input free to follow automation. Both destinations are continuous, so geometric edits keep fractional midpoints rather than rounding to half a point. For example, mono in place at 80L / 19.5L gives 49.75L on both inputs.
 
 ```text
 center       = (pL + pR) / 2
@@ -277,19 +277,19 @@ presets:
 
 A generator would derive the two destinations from each entry (`Left = center − width`, `Right = center + width`), validate bounds and the 0.5 step, and from the same source produce the native REAPER FX preset library (`.RPL`) to import and the illustrated tables. The values would be starting points, not mixing rules. If your library was recorded in place, try full width first.
 
-This is a plan, not a download: no presets are bundled in 0.2.1. The native preset round trip and how the generated `.RPL` would be distributed are still to be verified.
+This is a plan, not a download: no presets are bundled in this release. The native preset round trip and how the generated `.RPL` would be distributed are still to be verified.
 
 ![Illustrative orchestral spans: wider string sections and narrower woodwinds on a common stereo ruler. White diamonds mark midpoints.](orchestral-spans.svg)
 
 ### 2 · Show the energy across the stereo image
 
-The controls would be the same as in 0.2.1, with one addition: an optional display of the estimated input and output energy across the stereo image. What if the diamond is centered, but most of the sound comes from the left? The overlay would show it. It would be a meter, not a measurement of where a listener hears the players.
+The controls would be the same as today, with one addition: an optional display of the estimated input and output energy across the stereo image. What if the diamond is centered, but most of the sound comes from the left? The overlay would show it. It would be a meter, not a measurement of where a listener hears the players.
 
 The design study below holds the pair at **80L / 20L** in three views. **B · Overlay** is the proposed direction: the dashed blue-violet input and solid mint output share a baseline, so you can compare them without looking away from the handles. A shows the controls alone. C separates the curves for comparison.
 
 ![StagePan layout study: A shows the destination span, B overlays simulated input and output curves, and C separates them. All three are centered at 50L with 30% width.](energy-overlay.svg)
 
-Orange would still identify reversed handles. **Freeze** would hold the curves without locking the panner. Analysis would run only on demand, not in the background with the editor closed. None of these analyzer controls are in 0.2.1.
+Orange would still identify reversed handles. **Freeze** would hold the curves without locking the panner. Analysis would run only on demand, not in the background with the editor closed. None of these analyzer controls are in this release.
 
 ### 3 · StageDistance — a separate depth plugin
 

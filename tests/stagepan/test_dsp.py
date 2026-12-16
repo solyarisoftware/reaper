@@ -23,12 +23,38 @@ class Matrix(unittest.TestCase):
         self.assertEqual(mix(-100,-100,1,1),(2,0))
 
     def test_snap(self):
-        self.assertEqual(SOURCE.count('snapped ? 3 : 1.5'), 2)
-        locked = False
-        for raw, alt, expected in [(2,False,2),(.5,False,0),(-3,False,0),
-                                   (-3.5,False,-3.5),(-1,True,-1),(1.5,False,0)]:
-            locked = not alt and abs(raw) <= (3 if locked else 1.5)
-            self.assertEqual(0 if locked else raw, expected)
+        self.assertEqual(SOURCE.count('snapped=snap_target('), 2)
+        self.assertIn('abs(raw)<=3 && (snapped || raw*previous<0)', SOURCE)
+        for sign in (-1, 1):
+            previous, locked = 2 * sign, False
+            for value, alt, expected in [(-2,False,0), (-3,False,0), (-3.5,False,-3.5),
+                                         (2,True,2), (2,False,2), (1.5,False,0), (-5,False,-5)]:
+                raw = value * sign
+                locked = not alt and (abs(raw) <= 1.5 or
+                                      (abs(raw) <= 3 and (locked or raw * previous < 0)))
+                self.assertEqual(0 if locked else raw, expected * sign)
+                previous = raw
+
+    def test_single_input_writes(self):
+        self.assertIn('gesture==1 ? edit_inputs(bound(l0+delta,-100,100),0,1)', SOURCE)
+        self.assertIn('gesture==2 ? edit_inputs(0,bound(r0+delta,-100,100),2)', SOURCE)
+        self.assertIn('mask = inputs &', SOURCE)
+        self.assertIn('mask&1 ? slider1=a;', SOURCE)
+        self.assertIn('mask&2 ? slider2=b;', SOURCE)
+
+    def test_compact_stacking(self):
+        self.assertLess(SOURCE.index('radius=bound(floor(gfx_h/2)-1'),
+                        SOURCE.index('stacked=abs(xl-xr)<=2*(radius+10)'))
+        radius = min(12, 30 // 2 - 1)
+        self.assertLess((800 - 38) * .03, 2 * (radius + 10))
+
+    def test_sample_ramp_contract(self):
+        sample = SOURCE.split('@sample')[1].split('@gfx')[0]
+        for statement in ('a=goal_a=ta; b=goal_b=tb;', 'ta!=goal_a || tb!=goal_b',
+                          'remaining=max(1,floor(srate*0.005+0.5));',
+                          'da=(ta-a)/remaining; db=(tb-b)/remaining;',
+                          'a+=da; b+=db; remaining-=1;', 'remaining==0 ? (a=goal_a; b=goal_b;)'):
+            self.assertIn(statement, sample)
 
     def test_signed_drag(self):
         self.assertIn('raw_span=(r0-l0)/2-dy;', SOURCE)

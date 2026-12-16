@@ -1,5 +1,14 @@
 # StagePan
 
+## 0.2.2 — BETA
+
+- Dragging one input leaves automation on the other input alone.
+- Narrow drags catch mono or center even across the initial drag threshold.
+- Compact handles stack before they overlap the diamond.
+- Continuous destinations retain fractional midpoints without rounding to half a point.
+
+[Mouse controls](README.md#magnetic-snap)
+
 ## 0.2.1 — BETA
 
 - The destination highlight now fades softly into black without vertical guides, and the center line is gone.
