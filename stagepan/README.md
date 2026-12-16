@@ -54,7 +54,7 @@ StagePan is useful whenever a stereo source should sit in a different horizontal
 - **Re-seat a wide library.** A sampled section with a broad, "cinematic" image can be narrowed and moved to where that family sits on the stage: woodwinds near the center, cellos to the right, and so on.
 - **Move a section without losing a microphone.** A stereo string recording keeps both the bow attack and the room reflection; a balance control would fade one of them.
 - **Make room in the center.** Narrow a wide pad, choir, double or room pair and tuck it to one side behind a lead.
-- **Turn a pair around.** Drag through mono to swap the inputs: an antiphonal layout, or a recording captured from the audience.
+- **Turn a pair around.** Drag through mono to swap the inputs: flip a stereo recording or library patch whose left and right are swapped, create an antiphonal layout, or cross two sections. See [Reversing the inputs](#reversing-the-inputs).
 - **Push a wide source to an edge.** A full-width pair cannot sit left of center; narrow it first and the pair stops at the edge instead of squeezing.
 
 Outside the orchestra the same moves apply to stereo drum overheads, doubled guitars, backing vocals, synth layers and room or reverb returns: anywhere the two channels carry different, useful information.
@@ -169,12 +169,20 @@ Width 0% means both destinations meet at the same point, so the output carries o
 - **Centered mono** — both destinations at C. Left and right carry the same level; this is an ordinary mono fold-down.
 - **Off-center mono** — both destinations at, say, 40L. The mono sum leans to that side: 0.70 × (L + R) left and 0.30 × (L + R) right at 40L. The footer reads **OFF-CENTER MONO**.
 
+**Why centered mono.** It gives a stereo source one stable point in the center, and it is the quickest way to hear how a wide, phasey or busy library will translate in mono — listen for cancellation or loss of body. It is also the anchor you drag off center when you want the mono sum placed somewhere else.
+
 Off-center mono is mostly a state you pass through while dragging down into reverse, and a quick way to collapse a wide or phasey pair to its mono sum at the current midpoint. As a final placement it is a niche: it is the mono sum with a level balance, and if you only have a mono source to place, the track pan already does that job.
 
 To set it with the mouse:
 
 - **Off-center mono:** drag the pair to the wanted midpoint (the diamond, the bar, or **Shift** + drag), then **Shift + double-click** the diamond (**MONO IN PLACE**). Dragging straight down until **MONO SNAP** catches does the same. Move the point afterwards with the diamond or **Shift** + drag; dragging one handle would separate the inputs again.
 - **Centered mono:** **double-click** the diamond. It keeps the width and pulls the point to C, so from any state first **Shift + double-click** the diamond (mono in place), then **double-click** it (centered).
+
+### Reversing the inputs
+
+**Reverse** means L sits to the right of R. Drag one handle past the other, or pull the pair down through mono and beyond; the highlight and handles turn orange and the footer reads **REVERSE**. The original Side signal changes sign; its displayed gain magnitude stays `20 × log10(width / 100)`.
+
+It is a placement choice, not an effect. Use it to flip a stereo recording or library patch whose left and right are reversed, to set an antiphonal layout, or to cross two sections or soloists. Drag back up, or drag one handle back across the other, to return to normal. Double-clicking the diamond recenters the span without changing the width or input order.
 
 ## How the sound is mixed
 
