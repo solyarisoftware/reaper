@@ -54,7 +54,7 @@ StagePan is useful whenever a stereo source should sit in a different horizontal
 - **Re-seat a wide library.** A sampled section with a broad, "cinematic" image can be narrowed and moved to where that family sits on the stage: woodwinds near the center, cellos to the right, and so on.
 - **Move a section without losing a microphone.** A stereo string recording keeps both the bow attack and the room reflection; a balance control would fade one of them.
 - **Make room in the center.** Narrow a wide pad, choir, double or room pair and tuck it to one side behind a lead.
-- **Turn a pair around.** Drag through mono to swap the inputs: flip a stereo recording or library patch whose left and right are swapped, create an antiphonal layout, or cross two sections. See [Reversing the inputs](#reversing-the-inputs).
+- **Swap the two inputs (reverse).** If a stereo recording or library patch has left and right reversed, or its two sides carry different content you want mirrored, drag the pair through mono to swap it. Antiphonal seating of separate sections is done by moving each section's span, not by reversing. See [Reversing the inputs](#reversing-the-inputs).
 - **Push a wide source to an edge.** A full-width pair cannot sit left of center; narrow it first and the pair stops at the edge instead of squeezing.
 
 Outside the orchestra the same moves apply to stereo drum overheads, doubled guitars, backing vocals, synth layers and room or reverb returns: anywhere the two channels carry different, useful information.
@@ -182,7 +182,7 @@ To set it with the mouse:
 
 **Reverse** means L sits to the right of R. Drag one handle past the other, or pull the pair down through mono and beyond; the highlight and handles turn orange and the footer reads **REVERSE**. The original Side signal changes sign; its displayed gain magnitude stays `20 × log10(width / 100)`.
 
-It is a placement choice, not an effect. Use it to flip a stereo recording or library patch whose left and right are reversed, to set an antiphonal layout, or to cross two sections or soloists. Drag back up, or drag one handle back across the other, to return to normal. Double-clicking the diamond recenters the span without changing the width or input order.
+It is a placement choice, not an effect. Use it to swap the two inputs of one stereo source — for example, to correct a recording or library patch whose left and right are reversed, or to mirror a pair whose two sides carry different content. Antiphonal seating of separate sections is normally done by moving each section's span, not by reversing. Drag back up, or drag one handle back across the other, to return to normal. Double-clicking the diamond recenters the span without changing the width or input order.
 
 ## How the sound is mixed
 
