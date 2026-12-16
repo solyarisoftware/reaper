@@ -62,11 +62,19 @@ include the OS, DAW version, plug-in format, ysfx version and tool version. See
 
 ## Related repositories
 
-The scale collections are separate projects, each with its own documentation:
+These companion repositories contain `.reascale` files: scale and mode definitions you can
+load in REAPER's MIDI editor to explore the pitch collections used by each composer. They are
+not JSFX plug-ins and are not installed by this ReaPack repository.
 
-- [Claude-Debussy-Scales](https://github.com/solyarisoftware/Claude-Debussy-Scales)
-- [Alexander-Scriabin-Scales](https://github.com/solyarisoftware/Alexander-Scriabin-Scales)
-- [Olivier-Messiaen-Modes](https://github.com/solyarisoftware/Olivier-Messiaen-Modes)
+| Collection | What it contains |
+|---|---|
+| [Claude Debussy's Scales](https://github.com/solyarisoftware/Claude-Debussy-Scales) | Whole-tone, octatonic, pentatonic, diatonic and acoustic collections, with examples from Debussy's music. |
+| [Alexander Scriabin's Scales](https://github.com/solyarisoftware/Alexander-Scriabin-Scales) | The Prometheus (Mystic) scale and related pitch collections, with interval patterns and rotations. |
+| [Olivier Messiaen's Modes](https://github.com/solyarisoftware/Olivier-Messiaen-Modes) | All seven Modes of Limited Transposition, with their distinct rotations and notes on MIDI editing. |
+
+To try a collection, download its `.reascale` file, copy it into `Data/` in your REAPER resource
+folder, and load it from the **Key snap** scale menu in the MIDI editor. Each repository explains
+its scales and how they are organised.
 
 ## Support
 
