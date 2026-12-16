@@ -5,9 +5,9 @@
 **Give each input a place on the same ruler.** Drag sideways to move the pair. Drag down to narrow it. Keep going through mono and the left and right inputs trade places. No mode switch, no second knob.
 
 > [!NOTE]
-> **[BETA](../CONTRIBUTING.md#maturity-levels) · 0.2.0** — Presets and parameter order stay compatible throughout the remaining 0.x releases. Left destination stays first, Right destination second. New parameters will only be appended.
+> **[BETA](../CONTRIBUTING.md#maturity-levels) · 0.2.1** — Presets and parameter order stay compatible throughout the remaining 0.x releases. Left destination stays first, Right destination second. New parameters will only be appended.
 
-![StagePan 0.2.0: the highlighted span runs from 80L to 20L, centered at 50L with 30% width and −10.5 dB original Side gain.](stagepan.svg)
+![StagePan 0.2.1: a soft highlight runs from 80L to 20L and fades into black, centered at 50L with 30% width and −10.5 dB original Side gain.](stagepan.svg)
 
 **[Install](#install)** · [First minute](#first-minute) · [Stereo terms](#stereo-terms-and-panning-approaches) · [Musical uses](#musical-uses) · [Trade-offs](#trade-offs) · [Mouse guide](#mouse-guide) · [How the sound is mixed](#how-the-sound-is-mixed) · [Possible directions](#possible-directions) · [Backstory](#backstory) · [Feedback](#feedback) · [Changelog](CHANGELOG.md)
 
@@ -154,13 +154,27 @@ The catch zone is ±1.5 points. Once caught, the pair stays locked until you mov
 
 ### Reading the display
 
-**Read the plot.** The vertical guides and shaded span mark the two input destinations. Dark areas do not mean silence. L and R travel with their inputs, turning orange in reverse. At mono the handles stack so you can still grab either one. The footer distinguishes centered and off-center mono when space permits.
+**Read the plot.** The soft highlight marks the two input destinations and fades into black outside them; it is a control cue, not measured energy, and dark areas do not mean silence. L and R travel with their inputs, turning orange in reverse. At mono the handles stack so you can still grab either one. The footer distinguishes [centered and off-center mono](#centered-and-off-center-mono) when space permits.
 
 **Read the status line.** Center is the diamond's geometric midpoint, not a measured sound location. Width is the separation as a percentage of the full ruler. Original Side gain is the target gain of the original difference signal: `20 × log10(width / 100)` in dB. At 30% it reads −10.5 dB; at mono it reads `-inf dB`. Reverse changes the sign of that signal, not the displayed magnitude. Narrow windows shorten the readout or omit the gain.
 
 These are control settings, not audio meters. This version does not analyze the signal.
 
-**Short panels.** When the panel is short, the segment, handles and diamond remain on a full-width ruler. Five unlabeled ticks mark 100L, 50L, center, 50R and 100R. All gestures still work, including double-clicking the empty space along the horizontal axis to reset. At very small heights, the handle letters disappear rather than shrink. Increase the height to bring back the guides and readouts.
+**Short panels.** When the panel is short, the segment, handles and diamond remain on a full-width ruler. Five unlabeled ticks mark 100L, 50L, center, 50R and 100R. All gestures still work, including double-clicking the empty space along the horizontal axis to reset. At very small heights, the handle letters disappear rather than shrink. Increase the height to bring back the highlight and readouts.
+
+### Centered and off-center mono
+
+Width 0% means both destinations meet at the same point, so the output carries only the mono sum (`L + R`): the original stereo differences are gone (Side gain −∞ dB). Where that point sits still matters.
+
+- **Centered mono** — both destinations at C. Left and right carry the same level; this is an ordinary mono fold-down.
+- **Off-center mono** — both destinations at, say, 40L. The mono sum leans to that side: 0.70 × (L + R) left and 0.30 × (L + R) right at 40L. The footer reads **OFF-CENTER MONO**.
+
+Off-center mono is mostly a state you pass through while dragging down into reverse, and a quick way to collapse a wide or phasey pair to its mono sum at the current midpoint. As a final placement it is a niche: it is the mono sum with a level balance, and if you only have a mono source to place, the track pan already does that job.
+
+To set it with the mouse:
+
+- **Off-center mono:** drag the pair to the wanted midpoint (the diamond, the bar, or **Shift** + drag), then **Shift + double-click** the diamond (**MONO IN PLACE**). Dragging straight down until **MONO SNAP** catches does the same. Move the point afterwards with the diamond or **Shift** + drag; dragging one handle would separate the inputs again.
+- **Centered mono:** **double-click** the diamond. It keeps the width and pulls the point to C, so from any state first **Shift + double-click** the diamond (mono in place), then **double-click** it (centered).
 
 ## How the sound is mixed
 
@@ -249,19 +263,19 @@ presets:
 
 A generator would derive the two destinations from each entry (`Left = center − width`, `Right = center + width`), validate bounds and the 0.5 step, and from the same source produce the native REAPER FX preset library (`.RPL`) to import and the illustrated tables. The values would be starting points, not mixing rules. If your library was recorded in place, try full width first.
 
-This is a plan, not a download: no presets are bundled in 0.2.0. The native preset round trip and how the generated `.RPL` would be distributed are still to be verified.
+This is a plan, not a download: no presets are bundled in 0.2.1. The native preset round trip and how the generated `.RPL` would be distributed are still to be verified.
 
 ![Illustrative orchestral spans: wider string sections and narrower woodwinds on a common stereo ruler. White diamonds mark midpoints.](orchestral-spans.svg)
 
 ### 2 · Show the energy across the stereo image
 
-The controls would be the same as in 0.2.0, with one addition: an optional display of the estimated input and output energy across the stereo image. What if the diamond is centered, but most of the sound comes from the left? The overlay would show it. It would be a meter, not a measurement of where a listener hears the players.
+The controls would be the same as in 0.2.1, with one addition: an optional display of the estimated input and output energy across the stereo image. What if the diamond is centered, but most of the sound comes from the left? The overlay would show it. It would be a meter, not a measurement of where a listener hears the players.
 
 The design study below holds the pair at **80L / 20L** in three views. **B · Overlay** is the proposed direction: the dashed blue-violet input and solid mint output share a baseline, so you can compare them without looking away from the handles. A shows the controls alone. C separates the curves for comparison.
 
 ![StagePan layout study: A shows the destination span, B overlays simulated input and output curves, and C separates them. All three are centered at 50L with 30% width.](energy-overlay.svg)
 
-Orange would still identify reversed handles. **Freeze** would hold the curves without locking the panner. Analysis would run only on demand, not in the background with the editor closed. None of these analyzer controls are in 0.2.0.
+Orange would still identify reversed handles. **Freeze** would hold the curves without locking the panner. Analysis would run only on demand, not in the background with the editor closed. None of these analyzer controls are in 0.2.1.
 
 ### 3 · StageDistance — a separate depth plugin
 

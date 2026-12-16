@@ -1,6 +1,6 @@
 desc:StagePan
 // @description StagePan
-// @version 0.2.0
+// @version 0.2.1
 // @author solyarisoftware
 // @about
 //   Move both sides of a stereo recording on one ruler. Drag down to narrow,
@@ -8,7 +8,7 @@ desc:StagePan
 //   Drag horizontally to move the pair or drag L and R individually.
 //   Shift forces linked horizontal movement. Alt bypasses magnetic snap.
 //   Double-click the diamond to center, Shift + double-click it for mono
-//   in place, or double-click the empty rail to reset. The shaded span
+//   in place, or double-click the empty rail to reset. The soft highlight
 //   marks destinations, not sound boundaries. Side gain is not a meter.
 //   Below 110 pixels high, the segment stays on an unlabeled ruler.
 //
@@ -18,12 +18,9 @@ desc:StagePan
 //   Documentation https://github.com/solyarisoftware/reaper/tree/master/stagepan
 //   Issues https://github.com/solyarisoftware/reaper/issues
 // @changelog
-//   StagePan enters BETA with an 800 × 220 default panel and a compatibility commitment for 0.x.
-//   See the destination span on the plot and center, width and original Side gain below it.
-//   Shift + double-click the diamond to collapse to mono in place.
-//   Below 110 pixels, the compact view keeps the segment on an unlabeled ruler.
+//   The destination highlight now fades softly into black without vertical guides, and the center line is gone.
 
-version: 0.2.0
+version: 0.2.1
 author: solyarisoftware
 options:no_meter
 slider1:-100<-100,100,0.5>-Left destination (%)
@@ -41,6 +38,12 @@ held = touch = last_click = notice_until = 0;
 
 function bound(x,lo,hi) ( min(hi,max(lo,x)); );
 function paint(r,g,b) ( gfx_r=r; gfx_g=g; gfx_b=b; gfx_a=1; );
+function glow_seg(x,w,h,r,g,b,f0,f1) local(dr,dg,db) (
+  w>0 ? (
+    dr=(f1-f0)*r/w; dg=(f1-f0)*g/w; db=(f1-f0)*b/w;
+    gfx_gradrect(x,0,w,h,f0*r,f0*g,f0*b,1,dr,dg,db,0,0,0,0,0);
+  );
+);
 function label(x,y,s) local(tw,th) (
   gfx_measurestr(s,tw,th);
   gfx_x=x-tw/2; gfx_y=y-th/2; gfx_drawstr(s);
@@ -84,7 +87,7 @@ paint(0,0,0); gfx_rect(0,0,gfx_w,gfx_h);
 // Reserve ruler and status rows before sizing the interactive plot.
 fs=bound(floor(min(gfx_w/19,gfx_h/7)),9,14);
 gfx_setfont(4,"Arial",max(10,fs-3));
-gfx_measurestr("v0.2.0",version_w,version_h);
+gfx_measurestr("v0.2.1",version_w,version_h);
 gfx_setfont(2,"Arial",max(13,fs+1));
 gfx_measurestr("REVERSE",state_w,state_h);
 footer_y=gfx_h-state_h/2-3;
@@ -113,12 +116,28 @@ yl=cy-sep; yr=cy+sep;
 rev=slider1>slider2;
 gfx_setfont(1,"Arial",fs);
 !strip_mode ? (
-  // The guides show destinations, not a gate on the signal.
-  rev ? paint(0.16,0.10,0.07) : paint(0.05,0.13,0.12);
-  gfx_rect(min(xl,xr),0,abs(xr-xl),cy);
-  paint(0.22,0.27,0.30); gfx_rect(floor(gfx_w/2),0,1,cy);
-  rev ? paint(0.78,0.46,0.26) : paint(0.25,0.64,0.55);
-  gfx_rect(floor(xl),0,1,cy); gfx_rect(floor(xr),0,1,cy);
+  // The highlight fades softly outside the destinations; it is a cue, not an energy meter.
+  hr=0.05; hg=0.13; hb=0.12;
+  rev ? (hr=0.16; hg=0.10; hb=0.07;);
+  gfw=bound(0.30*abs(xr-xl)+0.09*length,0.09*length,0.30*length);
+  glo=floor(min(xl,xr)); ghi=max(glo+1,ceil(max(xl,xr)));
+  paint(hr,hg,hb); gfx_rect(glo,0,ghi-glo,cy);
+  gl0=max(0,floor(glo-gfw)); glen=glo-gl0;
+  i=0; loop(5,
+    gx0=gl0+floor(glen*i/5); gx1=gl0+floor(glen*(i+1)/5);
+    u0=i/5; u1=(i+1)/5;
+    f0=u0*u0*(3-2*u0); f1=u1*u1*(3-2*u1);
+    glow_seg(gx0,gx1-gx0,cy,hr,hg,hb,f0,f1);
+    i+=1;
+  );
+  gr1=min(gfx_w,ceil(ghi+gfw)); rlen=gr1-ghi;
+  i=0; loop(5,
+    gx0=ghi+floor(rlen*i/5); gx1=ghi+floor(rlen*(i+1)/5);
+    u0=1-i/5; u1=1-(i+1)/5;
+    f0=u0*u0*(3-2*u0); f1=u1*u1*(3-2*u1);
+    glow_seg(gx0,gx1-gx0,cy,hr,hg,hb,f0,f1);
+    i+=1;
+  );
 );
 // Keep the full stereo reference behind the pair at every height.
 paint(0.32,0.38,0.42);
@@ -159,7 +178,7 @@ gfx_triangle(mid-dot,cy,mid,cy-dot,mid+dot,cy,mid,cy+dot);
   tw>gfx_w-8 ? sprintf(#status,"%s   %g%%",#ct,width_pct);
   paint(0.96,0.98,1); label(gfx_w/2,status_y,#status);
   gfx_setfont(4); paint(0.60,0.66,0.71);
-  label(gfx_w-version_w/2-5,footer_y,"v0.2.0");
+  label(gfx_w-version_w/2-5,footer_y,"v0.2.1");
   gfx_setfont(2);
   rev ? paint(1,0.66,0.42) : paint(0.44,0.88,0.77);
   strcpy(#state,rev ? "REVERSE" : (slider1==slider2 ? "MONO" : "NORMAL"));

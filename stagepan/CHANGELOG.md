@@ -1,5 +1,11 @@
 # StagePan
 
+## 0.2.1 — BETA
+
+- The destination highlight now fades softly into black without vertical guides, and the center line is gone.
+
+[Read the plot](README.md#reading-the-display) · [Centered and off-center mono](README.md#centered-and-off-center-mono)
+
 ## 0.2.0 — BETA
 
 - StagePan enters BETA with an 800 × 220 default panel and a compatibility commitment for 0.x.

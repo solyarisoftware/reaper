@@ -1,22 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="220" viewBox="0 0 800 220" role="img" aria-labelledby="title desc" font-family="Arial,sans-serif" font-size="14" text-anchor="middle" fill="#f5faff">
-  <title id="title">StagePan 0.2.0 — both inputs placed left of center</title>
-  <desc id="desc">The shaded span runs from 80L to 20L. The diamond is at 50L. Width is 30% and original Side gain is −10.5 dB.</desc>
-  <rect width="800" height="220" fill="#030506" rx="8"/>
-  <rect x="95" width="229" height="129" fill="#0d211f"/>
-  <path d="M400 0V129" stroke="#38454c"/>
-  <path d="M95 0V129 M324 0V129" stroke="#40a38c"/>
-  <path d="M19 129H781 M19 122v14 M209.5 122v14 M400 122v14 M590.5 122v14 M781 122v14" stroke="#52616b" stroke-width="2"/>
-  <g fill="#70e0c4">
-    <path d="M95 129H324" stroke="#70e0c4" stroke-width="6"/>
-    <circle cx="95" cy="129" r="12"/><circle cx="324" cy="129" r="12"/>
-    <text x="8" y="212" text-anchor="start">NORMAL</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="220" viewBox="0 0 800 220" role="img" aria-labelledby="title description" font-family="Arial,sans-serif" text-anchor="middle" fill="#f5faff">
+  <title id="title">StagePan 0.2.1 — both inputs placed left of center</title>
+  <desc id="description">A soft highlight runs from 80L to 20L and fades into black. The diamond is at 50L. Width is 30% and original Side gain is −10.5 dB.</desc>
+  <defs>
+    <linearGradient id="glowL" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="95" y2="0">
+      <stop offset="0" stop-color="#0d211f" stop-opacity="0"/>
+      <stop offset=".2" stop-color="#0d211f" stop-opacity=".104"/>
+      <stop offset=".4" stop-color="#0d211f" stop-opacity=".352"/>
+      <stop offset=".6" stop-color="#0d211f" stop-opacity=".648"/>
+      <stop offset=".8" stop-color="#0d211f" stop-opacity=".896"/>
+      <stop offset="1" stop-color="#0d211f"/>
+    </linearGradient>
+    <linearGradient id="glowR" gradientUnits="userSpaceOnUse" x1="462" y1="0" x2="324" y2="0">
+      <stop offset="0" stop-color="#0d211f" stop-opacity="0"/>
+      <stop offset=".2" stop-color="#0d211f" stop-opacity=".104"/>
+      <stop offset=".4" stop-color="#0d211f" stop-opacity=".352"/>
+      <stop offset=".6" stop-color="#0d211f" stop-opacity=".648"/>
+      <stop offset=".8" stop-color="#0d211f" stop-opacity=".896"/>
+      <stop offset="1" stop-color="#0d211f"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="220" rx="8" fill="#000"/>
+  <rect x="0" y="0" width="95" height="122" fill="url(#glowL)"/>
+  <rect x="95" y="0" width="229" height="122" fill="#0d211f"/>
+  <rect x="324" y="0" width="138" height="122" fill="url(#glowR)"/>
+  <path d="M19 122H781 M19 115v14 M209.5 115v14 M400 115v14 M590.5 115v14 M781 115v14" stroke="#52616b" stroke-width="2"/>
+  <path d="M95 122H324" stroke="#70e1c4" stroke-width="6"/>
+  <g fill="#70e1c4">
+    <circle cx="95" cy="122" r="12"/><circle cx="324" cy="122" r="12"/>
   </g>
-  <path d="M209.5 122l7 7-7 7-7-7Z"/>
-  <g fill="#091316"><text x="95" y="134">L</text><text x="324" y="134">R</text></g>
-  <text x="95" y="157">80L</text><text x="324" y="157">20L</text>
-  <g fill="#a0afba" font-size="12">
-    <text x="19" y="179">100L</text><text x="400" y="179">C</text><text x="781" y="179">100R</text>
-    <text x="792" y="212" text-anchor="end">v0.2.0</text>
+  <g fill="#091316" font-size="14"><text x="95" y="127">L</text><text x="324" y="127">R</text></g>
+  <path d="M209.5 116l6 6 -6 6 -6 -6Z" fill="#fff"/>
+  <g fill="#d5dfe5" font-size="13"><text x="95" y="151">80L</text><text x="324" y="151">20L</text></g>
+  <g fill="#99a8b5" font-size="12">
+    <text x="19" y="170">100L</text><text x="400" y="170">C</text><text x="781" y="170">100R</text>
+    <text x="795" y="209" text-anchor="end" font-size="11">v0.2.1</text>
   </g>
-  <text x="400" y="198" xml:space="preserve">Center 50L     Width 30%     Original Side gain -10.5 dB</text>
+  <text x="400" y="189" font-size="13" xml:space="preserve">Center 50L     Width 30%     Original Side gain -10.5 dB</text>
+  <text x="5" y="209" text-anchor="start" font-size="15" fill="#70e1c4">NORMAL</text>
 </svg>
