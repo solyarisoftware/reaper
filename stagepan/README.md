@@ -24,7 +24,7 @@ A wide piano sounds great on its own, but now the singer needs room in the cente
 2. Choose **Synchronize packages**. In **Browse packages**, search for **StagePan**, choose **Install**, then **Apply**.
 3. On a stereo track, add **JS: StagePan** after the instrument or recording.
 
-[No ReaPack? Install manually](#manual-installation) · [Replacing SmartPan?](#migrating-older-projects)
+[No ReaPack? Install manually](#manual-installation)
 
 ## Quick start
 
@@ -60,7 +60,7 @@ Try these by dragging **L** and **R** horizontally, one at a time. **80L** means
 
 ![One possible seating layout. Strings cover broad spans, with first violins on the left and cellos on the right. Woodwinds occupy narrower spans.](orchestral-spans.svg)
 
-Each line represents a **separate track**. The white diamonds are midpoints. These are listening exercises, not bundled presets or seating rules. If a library was recorded in place, compare against the original before changing the whole orchestra.
+Each line represents a **separate track**. The white vertical ticks mark the midpoints. These are listening exercises, not bundled presets or seating rules. If a library was recorded in place, compare against the original before changing the whole orchestra.
 
 ## Mouse guide
 
@@ -124,10 +124,6 @@ Keeping both inputs isn't the same as keeping the original space. Narrowing redu
 ### Manual installation
 
 Without [ReaPack](https://reapack.com/), download [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/stagepan/stagepan.jsfx). Choose **Options → Show REAPER resource path in explorer/finder**, put the file in `Effects/stagepan/` and refresh the FX browser. No companion files required. Use one installation method, not both.
-
-### Migrating older projects
-
-SmartPan 0.1.8 and StagePan 0.1.9 used `smartpan/smartpan.jsfx`. Since 0.1.10 the package uses `stagepan/stagepan.jsfx`. Keep the old file while migrating. Replace each instance in a project copy, match both destinations and check automation. Save and reopen the copy before removing the old file. Keep it if other projects still need it.
 
 ## Background
 

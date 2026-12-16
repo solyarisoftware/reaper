@@ -20,17 +20,25 @@
  <linearGradient id="g3r" gradientUnits="userSpaceOnUse" x1="813" y1="0" x2="688" y2="0">
   <stop offset="0" stop-color="#291a12" stop-opacity="0"/><stop offset=".2" stop-color="#291a12" stop-opacity=".104"/><stop offset=".4" stop-color="#291a12" stop-opacity=".352"/><stop offset=".6" stop-color="#291a12" stop-opacity=".648"/><stop offset=".8" stop-color="#291a12" stop-opacity=".896"/><stop offset="1" stop-color="#291a12"/>
  </linearGradient>
+ <linearGradient id="fade" x2="0%" y2="100%"><stop stop-color="#080c10" stop-opacity="0"/><stop offset="1" stop-color="#080c10"/></linearGradient>
 </defs>
 <rect width="880" height="384" rx="16" fill="#080c10"/>
 <text x="36" y="42" font-size="22" font-weight="bold">Drag down ↓</text>
 <g text-anchor="middle" fill="#acbac2"><text x="298" y="42">100L</text><text x="558" y="42">C</text><text x="818" y="42">100R</text></g>
+<g transform="translate(0 43)">
 <rect x="303" y="55" width="125" height="43" fill="url(#g1l)"/>
 <rect x="428" y="55" width="260" height="43" fill="#0d211f"/>
 <rect x="688" y="55" width="125" height="43" fill="url(#g1r)"/>
-<rect x="511" y="159" width="94" height="43" fill="url(#g2)"/>
+<rect x="303" y="55" width="510" height="43" fill="url(#fade)"/>
+</g>
+<rect x="511" y="202" width="94" height="54" fill="url(#g2)"/>
+<rect x="511" y="202" width="94" height="54" fill="url(#fade)"/>
+<g transform="translate(0 48)">
 <rect x="303" y="274" width="125" height="48" fill="url(#g3l)"/>
 <rect x="428" y="274" width="260" height="48" fill="#291a12"/>
 <rect x="688" y="274" width="125" height="48" fill="url(#g3r)"/>
+<rect x="303" y="274" width="510" height="48" fill="url(#fade)"/>
+</g>
 <path stroke="#24323b" d="M32 144H848 M32 260H848"/>
 <g fill="#70e1c4"><text x="36" y="92">NORMAL</text><text x="36" y="200">CENTERED MONO</text></g>
 <text fill="#ffac72" x="36" y="316">REVERSE</text>
