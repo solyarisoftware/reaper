@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="solyarisoftware reaper" commit="c205e352b87bf2da108ec3ba2e5257a279fccea5">
+<index version="1" name="solyarisoftware reaper" commit="d7aec6a4d981b70b789cae2dbf166d280fe27f7b">
   <category name="bloomscope">
     <reapack name="bloomscope.jsfx" type="effect" desc="BloomScope">
       <metadata>
@@ -1410,7 +1410,7 @@ flush.]]></changelog>
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
-{\pard \ql \f0 \sa180 \li0 \fi0 Move both sides of a stereo recording on one ruler. Drag down to narrow, cross mono and reverse the pair. Drag up to return to normal stereo. Drag horizontally to move the pair or drag L and R individually. Shift forces linked horizontal movement. Alt bypasses magnetic snap. Double-click the diamond to center, Shift + double-click it for mono in place, or double-click the empty rail to reset. The soft highlight marks destinations, not sound boundaries. Side gain is not a meter. Below 110 pixels high, the segment stays on an unlabeled ruler.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Move both sides of a stereo recording on one ruler. Drag down to narrow, cross mono and reverse the pair. Drag up to return to normal stereo. Drag horizontally to move the pair or drag L and R individually. Shift forces linked horizontal movement. Alt bypasses magnetic snap. Right-click for actions. Alt + click the midpoint tick to mirror position. Double-click the tick to center, Shift + double-click it for mono in place, or double-click the empty rail to reset. The soft highlight marks destinations, not sound boundaries. Side gain is not a meter. Below 110 pixels high, the segment stays on an unlabeled ruler.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 BETA: parameter order and preset compatibility are fixed for 0.x. Leave headroom: summing identical channels at one edge can add 6 dB.\par}
 }
 ]]></description>
@@ -1438,6 +1438,11 @@ Narrow drags catch mono or center even across the initial drag threshold.
 Compact handles stack before they overlap the diamond.
 Continuous destinations retain fractional midpoints without rounding to half a point.]]></changelog>
         <source>https://github.com/solyarisoftware/reaper/raw/c205e352b87bf2da108ec3ba2e5257a279fccea5/stagepan/stagepan.jsfx</source>
+      </version>
+      <version name="0.3.0" author="solyarisoftware" time="2026-12-16T17:59:44Z">
+        <changelog><![CDATA[The upper ruler has a midpoint tick, downward fade, in-plot hints and one status row.
+Right-click for actions or Alt + click the tick to mirror position without swapping inputs.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/d7aec6a4d981b70b789cae2dbf166d280fe27f7b/stagepan/stagepan.jsfx</source>
       </version>
     </reapack>
   </category>
