@@ -1,66 +1,64 @@
 # REAPER tools
 
-My public REAPER tools, published as a **ReaPack repository** — install once, and REAPER keeps
-them up to date.
+Open-source JSFX tools for REAPER, distributed through **ReaPack**. Place stereo sources, see
+how sampled instruments respond to MIDI, turn held notes into trills, and inspect MIDI CC.
 
-## Install
-
-In REAPER: *Extensions → ReaPack → Import a repository*, paste this URL, then synchronize:
-
-```
-https://github.com/solyarisoftware/reaper/raw/master/index.xml
-```
-
-Manual install, if you prefer: copy the `.jsfx` **and** its `.jsfx-inc` companions into the same
-folder inside your REAPER resource directory (`Effects/<category>/` on Windows).
+**[Install in REAPER](#install)** · [Use JSFX in another DAW](#use-jsfx-in-another-daw)
 
 ## Packages
 
-| Package | Maturity | ReaPack category | What it does |
-|---|---|---|---|
-| [CCScope](ccscope/) | ![status: BETA](https://img.shields.io/badge/status-BETA-blue) | `ccscope` | Oscilloscope for MIDI CC: scrolling graph and fader bars, per channel, with performance metrics |
-| [PolyTrills](polytrills/) | ![status: ALPHA](https://img.shields.io/badge/status-ALPHA-yellow) | `polytrills` | Turns held notes into trills — one note passes through, four give two parallel trills — with a rate in notes per second and a gesture calibrated on measured performances |
-| [StagePan](stagepan/) | ![status: BETA](https://img.shields.io/badge/status-BETA-blue) | `stagepan` | Place a stereo pair on one ruler. Drag through mono into reverse, with magnetic snap at mono and center. |
-| [BloomScope](bloomscope/) | ![status: ALPHA](https://img.shields.io/badge/status-ALPHA-yellow) | `bloomscope` | The **envelope** of a sampled instrument, not its waveform: stereo Peak/RMS history with the MIDI notes on the same timeline, so a patch's `Onset latency` can be inspected when choosing a timing offset, alongside its `Release time`. The combined sound, not one curve per note |
+| Package | Maturity | What it does |
+|---|---|---|
+| [StagePan](stagepan/README.md) | ![status: BETA](https://img.shields.io/badge/status-BETA-blue) | Narrow and move a stereo source without fading out one of its two inputs. |
+| [BloomScope](bloomscope/README.md) | ![status: ALPHA](https://img.shields.io/badge/status-ALPHA-yellow) | See when a sampled instrument's sound starts and how long it lasts relative to the MIDI notes. |
+| [PolyTrills](polytrills/README.md) | ![status: ALPHA](https://img.shields.io/badge/status-ALPHA-yellow) | Turn the MIDI notes you hold into trills. |
+| [CCScope](ccscope/README.md) | ![status: BETA](https://img.shields.io/badge/status-BETA-blue) | See what your MIDI controller sends, by CC and channel. |
 
-Maturity is a promise bound to the version number — ALPHA `0.0`–`0.1`, BETA `0.2`–`0.9`,
-STABLE `1.0` and above — not a claim of quality: what each level allows you to assume is in
-[CONTRIBUTING.md](CONTRIBUTING.md#maturity-levels). An ALPHA is a preliminary version, so
-**expect bugs**: try it on a project you can throw away, and each package's README lists what
-it does not do and what has not been verified yet.
+Try ALPHA tools in a test project before relying on them. These are [project maturity
+levels](CONTRIBUTING.md#maturity-levels), not ReaPack pre-release flags.
 
-Each package keeps its documentation next to its sources — README, changelog, screenshots:
+## Install
 
-- [`ccscope/`](ccscope/) — [README](ccscope/README.md) · [changelog](ccscope/CHANGELOG.md)
-- [`polytrills/`](polytrills/) — [README](polytrills/README.md) · [changelog](polytrills/CHANGELOG.md) · [gesture corpus](polytrills/corpus/README.md)
-- [`stagepan/`](stagepan/) — [gesture guide](stagepan/README.md) · [changelog](stagepan/CHANGELOG.md)
-- [`bloomscope/`](bloomscope/) — [README](bloomscope/README.md) · [changelog](bloomscope/CHANGELOG.md) · [screenshots](bloomscope/images/) · [loop companion](bloomscope/docs/loop-companion.md)
+Install [ReaPack](https://reapack.com/) first if it is not already in REAPER.
 
-Issues and discussions are the roadmap for each package; no separate roadmap file is kept.
+1. In REAPER, open **Extensions → ReaPack → Import repositories** and paste this URL:
 
-## How this repository is organised
+   ```text
+   https://github.com/solyarisoftware/reaper/raw/master/index.xml
+   ```
 
-This is a ReaPack repository, so **the folder tree is the package taxonomy**: `ccscope/` is
-installed as `Effects/ccscope/<file>` and appears under the *ccscope* category in ReaPack, and a
-file placed in `MIDI/foo/` would land in `Effects/MIDI/foo/` under the *MIDI/foo* category. One
-folder level per category level — not a copy of REAPER's resource tree. The `index.xml` at the
-root is generated from the files' metadata headers by
-[reapack-index](https://github.com/cfillion/reapack-index) running in GitHub Actions — do not
-edit it by hand.
+2. Open **Extensions → ReaPack → Browse packages**. Search for the tool by name, right-click
+   it, choose **Install**, then click **Apply**.
+3. In REAPER's track FX browser, search for the installed tool by name and add it to the track.
 
-Each package lives in its own folder, with everything it needs: the sources, the includes it
-imports (which resolve relative to it), and its own documentation.
+To update installed tools, use **Extensions → ReaPack → Synchronize packages**. For manual
+installation without ReaPack, see the relevant package README above.
+
+## Use JSFX in another DAW
+
+A `.jsfx` file is source code, not a VST3, CLAP or AU plug-in. You can try loading it in another
+DAW with [Joep Vanlier's ysfx fork](https://github.com/JoepVanlier/ysfx). ReaPack is not needed.
+
+1. Download a [ysfx build](https://github.com/JoepVanlier/ysfx/releases) for your OS and a format
+   your DAW supports: VST3, CLAP or AU on macOS. Install it and rescan the DAW's plug-ins if needed.
+2. Save the raw [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/stagepan/stagepan.jsfx)
+   file. StagePan has no companion files. For packages that use `.jsfx-inc` files, download the
+   repository archive and keep those files next to the matching `.jsfx`.
+3. Add **ysfx-s FX** to a stereo audio track. In its window, click **Load** and select `stagepan.jsfx`.
+   Play stereo audio, drag down to narrow the pair, then drag sideways to place it.
+
+Compatibility outside REAPER has not been verified for these tools. MIDI routing depends on the
+DAW and plug-in format; PolyTrills, for example, needs its MIDI output routed to an instrument.
+BloomScope's optional Lua actions are REAPER-only and do not run in ysfx.
 
 ## Feedback and contributions
 
-- **Bug:** open an issue with reproduction steps and expected versus actual behaviour.
-- **Idea or workflow need:** start a discussion in **Ideas**.
-- **Defined feature or change request:** open an enhancement issue with completion criteria.
+- Bugs and defined feature requests: [Issues](https://github.com/solyarisoftware/reaper/issues).
+- Ideas and open design questions: [Ideas](https://github.com/solyarisoftware/reaper/discussions/categories/ideas).
 
-Start titles with the tool name, such as `CCScope - …`. Open topics are not promises of
-implementation or delivery dates. Testing, documentation and code contributions are welcome.
-
-Full guidelines: [CONTRIBUTING.md](CONTRIBUTING.md).
+Start the title with the tool name, such as `CCScope - …`. For a report about another DAW,
+include the OS, DAW version, plug-in format, ysfx version and tool version. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for what to include in a report and how to contribute.
 
 ## Related repositories
 
@@ -72,21 +70,10 @@ The scale collections are separate projects, each with its own documentation:
 
 ## Support
 
-**IF YOU LIKE THE PROJECT, PLEASE ⭐️STAR THIS REPOSITORY TO SHOW YOUR SUPPORT!**
-
-A star costs nothing, and it is the only signal GitHub shows to whoever is looking for a tool
-like this one: the count is what makes a repository look alive.
-
-If you want to go further, there is a donate button in the **Sponsor** menu of this repository:
-
-- **[Donate with PayPal](https://www.paypal.com/donate/?hosted_button_id=AEV3EVJEUFM32)**
-
-Donations are entirely voluntary and help cover investigation, development, testing and
-documentation. You do not need to donate to report a bug, propose an improvement or join a
-discussion. A donation does not guarantee implementation, priority, a delivery date or support.
-It is not a purchase: nothing is unlocked and nothing changes in the license. The minimum is 5 EUR, for a practical reason — below that the
-PayPal fee takes most of it. The same button funds the other open-source work of mine
-(dxconvey, the scale collections), so one pointer covers all of it.
+If these tools are useful to you, you can star the repository or
+[donate via PayPal](https://www.paypal.com/donate/?hosted_button_id=AEV3EVJEUFM32) (minimum 5 EUR).
+Donations are optional and help fund this work. They do not unlock features, change the license
+or guarantee implementation, priority, a delivery date or support.
 
 ## License
 
