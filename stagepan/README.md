@@ -7,17 +7,85 @@
 > [!NOTE]
 > **[BETA](../CONTRIBUTING.md#maturity-levels) · 0.2.0** — Presets and parameter order stay compatible throughout the remaining 0.x releases. Left destination stays first, Right destination second. New parameters will only be appended.
 
-The default drawing area is **800 × 220 px**. Below 110 px high, the ruler and handles stay visible while the readouts disappear. The illustration shows the leftward move in [First minute](#first-minute).
-
 ![StagePan 0.2.0: the highlighted span runs from 80L to 20L, centered at 50L with 30% width and −10.5 dB original Side gain.](stagepan.svg)
 
-**[Install](#install)** · [First minute](#first-minute) · [Stereo image](#what-happens-to-the-original-stereo-image) · [Mouse guide](#mouse-guide) · [Magnetic snap](#magnetic-snap) · [DSP](#behaviour) · [Backstory](#backstory) · [Possible directions](#possible-directions) · [Feedback](#feedback) · [Changelog](CHANGELOG.md)
+**[Install](#install)** · [First minute](#first-minute) · [Stereo terms](#stereo-terms-and-panning-approaches) · [Musical uses](#musical-uses) · [Trade-offs](#trade-offs) · [Mouse guide](#mouse-guide) · [How the sound is mixed](#how-the-sound-is-mixed) · [Possible directions](#possible-directions) · [Backstory](#backstory) · [Feedback](#feedback) · [Changelog](CHANGELOG.md)
 
-## Why move two channels together?
+## What StagePan does
 
-Imagine a stereo string recording with a distinct bow attack on the right and a long room reflection on the left. Turn a conventional balance control all the way left and the bow attack on the right channel disappears. With a combined panner, you can bring that attack to the left **without putting it in the same place as the reflection**.
+A balance control turns one side of a stereo track down. StagePan instead treats the two channels — the **left and right inputs** — as two places on one ruler, and sends each to its own **destination** in the output stereo image. Both inputs stay in the mix. You decide how far apart they sit and where.
 
-**The trade-off is width.** A full-width pair already reaches both edges of the ruler. To move it left, you first have to narrow it. That keeps both inputs in the mix but can make the room sound less spacious. If you like the recorded perspective, start at full width and narrow only as much as the move requires.
+Imagine a stereo string recording with a distinct bow attack on the right and a long room reflection on the left. Turn a conventional balance control all the way left and the bow attack on the right channel disappears. With StagePan you can bring that attack to the left **without putting it in the same place as the reflection**.
+
+The same move solves a common problem with sampled libraries: a section recorded with a very wide, "cinematic" stereo image — a woodwind ensemble, for example — does not sit where that family sits on a classical stage. Drag down to narrow the pair, then sideways to place it in the chosen zone of the stereo image.
+
+> [!TIP]
+> **The trade-off is width.** A full-width pair already reaches both edges of the ruler. To move it left, you first have to narrow it. That keeps both inputs in the mix but can make the room sound less spacious. If you like the recorded perspective, start at full width and narrow only as much as the move requires.
+
+StagePan does not widen a stereo image, add depth or ambience, or change the tone of a recording. [Trade-offs](#trade-offs) lists what does change in the sound.
+
+## Stereo terms and panning approaches
+
+For a musician rather than a mix engineer, these are the words this page uses.
+
+| Control | What it does | What happens to the two inputs |
+|---|---|---|
+| **Balance** | Turns one side down | One input fades; the pair does not move |
+| **[Stereo Pan](https://www.reaper.fm/userguide/ReaperUserGuide786c.pdf)** (REAPER) | Width and balance controls | Width changes and the balance leans the image |
+| **[Dual Pan](https://www.reaper.fm/userguide/ReaperUserGuide786c.pdf)** (REAPER) | Two independent pan controls, one per channel | Each channel can go anywhere; the pair is not linked |
+| **[Stereo Field Manipulator](https://www.reaper.fm/sdk/js/js.php)** (REAPER JSFX) | Rotates and scales the Mid/Side stereo field; width up to 200% | The field changes; the inputs have no destinations on a ruler |
+| **Stereo combined panner** (StagePan) | Two destinations on one ruler | Both inputs stay; the span narrows, moves and can reverse |
+
+> [!IMPORTANT]
+> REAPER's stock tools cover parts of this — a width control, independent pans, a Mid/Side field control — but none offers a **combined panner**: two destinations on one ruler, moved as one object. StagePan fills that gap.
+
+- **Input L / Input R** — the two channels of a stereo track, often two microphones or the two sides of a stereo patch.
+- **Destination** — where an input is sent in the output image, from **100L** (hard left) through **C** (center) to **100R** (hard right).
+- **Center** — the midpoint between the two destinations. A geometric value, not the place where the sound is heard.
+- **Width** — the distance between the two destinations as a percentage of the full ruler: 100% is L at 100L and R at 100R; 50% is L at 50L and R at 50R; 0% means both destinations meet at one point.
+- **Normal, mono, reverse** — the order of the inputs: normal (L left of R), mono (same destination), reverse (L right of R).
+- **Mid and Side** — the two components of a stereo signal: **Mid** `(L + R) / 2` is what the two channels share, **Side** `(L − R) / 2` is what differs between them — room, spatial detail, "air". A mono fold-down keeps Mid only.
+- **Original Side gain** — the gain StagePan applies to Side at the current width, in dB: `20 × log10(width / 100)`. 100% is 0 dB, 50% is −6 dB, 30% is −10.5 dB, mono is −∞. It is a control value, not a meter.
+
+## Musical uses
+
+StagePan is useful whenever a stereo source should sit in a different horizontal place or cover a different span. Orchestral examples:
+
+- **Re-seat a wide library.** A sampled section with a broad, "cinematic" image can be narrowed and moved to where that family sits on the stage: woodwinds near the center, cellos to the right, and so on.
+- **Move a section without losing a microphone.** A stereo string recording keeps both the bow attack and the room reflection; a balance control would fade one of them.
+- **Make room in the center.** Narrow a wide pad, choir, double or room pair and tuck it to one side behind a lead.
+- **Turn a pair around.** Drag through mono to swap the inputs: an antiphonal layout, or a recording captured from the audience.
+- **Push a wide source to an edge.** A full-width pair cannot sit left of center; narrow it first and the pair stops at the edge instead of squeezing.
+
+Outside the orchestra the same moves apply to stereo drum overheads, doubled guitars, backing vocals, synth layers and room or reverb returns: anywhere the two channels carry different, useful information.
+
+### When it is not the right tool
+
+- Leave full width when the source already sits where you want it: full normal is the original recording, unchanged.
+- To fade one side only, use a balance control or the track volume.
+- StagePan never widens past 100%. If you need more stereo width, it is not the tool.
+- It has no depth control. Moving a source back is the separate direction described under [StageDistance](#3--stagedistance--a-separate-depth-plugin).
+- A mono source has no Side: placing it is a pan, not a combined pan.
+
+## Trade-offs
+
+**You gain** a stereo pair that stays whole: both inputs stay in the mix, one drag places or narrows the pair, and the move is continuous through mono into reverse. The mix is a simple linear law — no delay, filtering, artificial widening, dynamics or limiter — and the electrical mono sum `L + R` is preserved.
+
+**You give up** the original stereo image. Narrowing turns the difference signal down; off center the pair also gets a level difference between the outputs and part of Mid enters Side, so the result is a new balance rather than the original image translated. Tone, timing and depth cues do not change, and the ambience already in the recording moves and narrows with the source: no new microphone position is simulated.
+
+> [!WARNING]
+> **Levels can rise.** The law is linear, not constant-power, and there is no limiter: with two identical inputs at one edge the sum can reach +6.02 dB, and opposite-polarity inputs cancel at mono. Check the track meters, leave headroom, and keep the unprocessed source if you print the result. See [What you hear at the limits](#what-you-hear-at-the-limits).
+
+### What happens to the original stereo image
+
+**Keeping both inputs in the mix is not the same as keeping the original stereo image.** StagePan preserves the mono sum (`L + R`). Narrowing turns down the differences between the inputs that can carry room sound and spatial detail. Moving the pair off center also creates a level difference between the outputs, so a strong pull to one side can coexist with very little original stereo detail.
+
+In the two 30% settings of [First minute](#first-minute), the original difference signal contributes **30% of its original amplitude (−10.5 dB)**. That is a gain, not a percentage of information retained or a prediction of perceived size. Two identical inputs have no stereo differences to begin with.
+
+- **Handles apart:** with known gains and exact arithmetic, you can recover both inputs from the two outputs. Near mono, that recovery would also amplify rounding or recording noise. Reversing the handles swaps the orientation; it does not undo narrowing.
+- **Handles together, anywhere:** only the sum remains. You cannot recover the original stereo differences from that output. A sound present with equal amplitude and opposite polarity in the two inputs disappears completely.
+
+Check the track meters as you move the pair: the mono sum stays the same, but individual output peaks can rise. Keep the unprocessed source if you print the result.
 
 ## Install
 
@@ -49,18 +117,9 @@ Listen to the room tail as well as the bow attack. Make one change at a time:
 
 Double-click the empty rail to restore the original stereo image. **Centering** keeps the current width; **resetting** restores full width and normal input order.
 
-## What happens to the original stereo image?
+## Controls
 
-**Keeping both inputs in the mix is not the same as keeping the original stereo image.** StagePan preserves the mono sum (`L + R`). Narrowing turns down the differences between the inputs that can carry room sound and spatial detail. Moving the pair off center also creates a level difference between the outputs, so a strong pull to one side can coexist with very little original stereo detail.
-
-In both 30% settings above, the original difference signal contributes **30% of its original amplitude (−10.5 dB)**. That is a gain, not a percentage of information retained or a prediction of perceived size. Two identical inputs have no stereo differences to begin with.
-
-- **Handles apart:** with known gains and exact arithmetic, you can recover both inputs from the two outputs. Near mono, that recovery would also amplify rounding or recording noise. Reversing the handles swaps the orientation; it does not undo narrowing.
-- **Handles together, anywhere:** only the sum remains. You cannot recover the original stereo differences from that output. A sound present with equal amplitude and opposite polarity in the two inputs disappears completely.
-
-Check the track meters as you move the pair: the mono sum stays the same, but individual output peaks can rise. Keep the unprocessed source if you print the result.
-
-## Mouse guide
+### Mouse guide
 
 ![Gesture diagram: a centered stereo pair at 50% width, both inputs at mono, then the same width with R on the left and L on the right.](gestures.svg)
 
@@ -77,15 +136,7 @@ Check the track meters as you move the pair: the mono sum stays the same, but in
 
 The first four pixels select the drag axis. Release and start a new drag to switch axes. Hover over the controls for hints; hover over the footer for modifiers.
 
-**Read the plot.** The vertical guides and shaded span mark the two input destinations. Dark areas do not mean silence. L and R travel with their inputs, turning orange in reverse. At mono the handles stack so you can still grab either one. The footer distinguishes centered and off-center mono when space permits.
-
-**Read the status line.** Center is the diamond’s geometric midpoint, not a measured sound location. Width is the separation as a percentage of the full ruler. Original Side gain is the target gain of the original difference signal: `20 × log10(width / 100)` in dB. At 30% it reads −10.5 dB; at mono it reads `-inf dB`. Reverse changes the sign of that signal, not the displayed magnitude. Narrow windows shorten the readout or omit the gain.
-
-These are control settings, not audio meters. This version does not analyze the signal.
-
-**Short panels.** Below 110 pixels of JSFX drawing height (excluding REAPER’s window controls), the segment, handles and diamond remain on a full-width ruler. Five unlabeled ticks mark 100L, 50L, center, 50R and 100R. All gestures still work, including double-clicking the empty space along the horizontal axis to reset. At very small heights, the handle letters disappear rather than shrink. Increase the height to bring back the guides and readouts.
-
-## Magnetic snap
+### Magnetic snap
 
 Ever aimed for mono and landed at 0.5%? StagePan catches the last small movement on two axes:
 
@@ -101,7 +152,17 @@ Moving past zero        0    −1    −2    −3     −4
 
 The catch zone is ±1.5 points. Once caught, the pair stays locked until you move beyond ±3 points. This small difference keeps hand tremor from pulling you off zero. Drag steadily through the zone to continue into reverse. Hold **Alt** for **SNAP OFF** if you want a tiny offset. Individual horizontal handle edits and host automation do not snap.
 
-## Behaviour
+### Reading the display
+
+**Read the plot.** The vertical guides and shaded span mark the two input destinations. Dark areas do not mean silence. L and R travel with their inputs, turning orange in reverse. At mono the handles stack so you can still grab either one. The footer distinguishes centered and off-center mono when space permits.
+
+**Read the status line.** Center is the diamond's geometric midpoint, not a measured sound location. Width is the separation as a percentage of the full ruler. Original Side gain is the target gain of the original difference signal: `20 × log10(width / 100)` in dB. At 30% it reads −10.5 dB; at mono it reads `-inf dB`. Reverse changes the sign of that signal, not the displayed magnitude. Narrow windows shorten the readout or omit the gain.
+
+These are control settings, not audio meters. This version does not analyze the signal.
+
+**Short panels.** When the panel is short, the segment, handles and diamond remain on a full-width ruler. Five unlabeled ticks mark 100L, 50L, center, 50R and 100R. All gestures still work, including double-clicking the empty space along the horizontal axis to reset. At very small heights, the handle letters disappear rather than shrink. Increase the height to bring back the guides and readouts.
+
+## How the sound is mixed
 
 ### From the ruler to the samples
 
@@ -162,6 +223,60 @@ At startup the gains take their target values immediately. Each change ramps bot
 
 **Watch the track meters.** At center each input contributes half its amplitude (−6.02 dB) to each speaker. At one edge, two identical inputs can add 6.02 dB on that side. Opposite-polarity inputs can cancel at mono. Because each input’s gains add to one, `outL + outR = L + R` even during a ramp. This preserves the electrical mono sum, not perceived loudness or stereo power. There is no limiter, artificial widening, delay or depth processing.
 
+## Possible directions
+
+I’d like to keep the manual panner useful on its own. These are ideas to explore, not features in the current release or a release schedule.
+
+The sketches below are **concepts**, not screenshots. The positions and curves are illustrative, not measurements.
+
+### 1 · Orchestral starting points
+
+A small set of native REAPER presets could offer a few starting points: **Solo woodwind** for a narrow seat, **First violins** for a wider left-hand span and **Room pair** for a broad, centered image. Each preset would set just the two destinations; center and width are derived from them.
+
+The catalog would live as one editable YAML file per seating layout — the single source for names and values:
+
+```yaml
+schema: 1
+bank: symphonic-modern
+perspective: conductor
+presets:
+  - id: violins-1-section
+    name: Strings - Violins I
+    center: -55
+    width: 35
+    note: Keep the section left of center while leaving room for Violins II.
+```
+
+A generator would derive the two destinations from each entry (`Left = center − width`, `Right = center + width`), validate bounds and the 0.5 step, and from the same source produce the native REAPER FX preset library (`.RPL`) to import and the illustrated tables. The values would be starting points, not mixing rules. If your library was recorded in place, try full width first.
+
+This is a plan, not a download: no presets are bundled in 0.2.0. The native preset round trip and how the generated `.RPL` would be distributed are still to be verified.
+
+![Illustrative orchestral spans: wider string sections and narrower woodwinds on a common stereo ruler. White diamonds mark midpoints.](orchestral-spans.svg)
+
+### 2 · Show the energy across the stereo image
+
+The controls would be the same as in 0.2.0, with one addition: an optional display of the estimated input and output energy across the stereo image. What if the diamond is centered, but most of the sound comes from the left? The overlay would show it. It would be a meter, not a measurement of where a listener hears the players.
+
+The design study below holds the pair at **80L / 20L** in three views. **B · Overlay** is the proposed direction: the dashed blue-violet input and solid mint output share a baseline, so you can compare them without looking away from the handles. A shows the controls alone. C separates the curves for comparison.
+
+![StagePan layout study: A shows the destination span, B overlays simulated input and output curves, and C separates them. All three are centered at 50L with 30% width.](energy-overlay.svg)
+
+Orange would still identify reversed handles. **Freeze** would hold the curves without locking the panner. Analysis would run only on demand, not in the background with the editor closed. None of these analyzer controls are in 0.2.0.
+
+### 3 · StageDistance — a separate depth plugin
+
+StagePan owns the horizontal axis: placing and narrowing a source left to right. Depth is a different axis and would be a separate companion plugin, **StageDistance**, a laboratory prototype not released. It would be a stereo insert that moves one source back by a chosen number of virtual meters using level, high-frequency loss and softer attacks, with an optional static delay off by default. It would process the audio, not the score: no internal reverb, no change in left–right position or width. StagePan and StageDistance would be used in series, with an external room.
+
+![StageDistance concept: a Horns A3 section keeps its 50L to C stereo span on the StagePan X axis while moving 8 m back along the StageDistance depth axis.](stage-distance.svg)
+
+### 4 · StageView — a shared spatial view of your mix
+
+Imagine seeing several StagePan instances from the conductor’s seat. In this proposed companion view, you could drag a section sideways to place it, resize it to set its width, or move it farther back to adjust existing reverb sends.
+
+StageView is a concept, not an available plugin. Depth would be optional. In StagePan itself, dragging vertically changes stereo width, not depth.
+
+![Shared stage concept from the conductor’s perspective: first violins selected at front left, woodwinds in the middle, brass and percussion behind.](shared-stage.svg)
+
 ## Backstory
 
 My thanks to **Ricardo Arzate** of **THE VIRTUAL PODIUM**. Watching [*A Conductor Explains How to Pan Your Orchestra* (3:12)](https://www.youtube.com/watch?v=uZJk7ZtuPzU&t=192s) got me thinking about a practical question: how could I move a whole string section across the stereo field in REAPER without muting either input?
@@ -171,53 +286,6 @@ My starting point was Steinberg’s [Stereo Combined Panner in Cubase](https://w
 REAPER already has Stereo Pan and Dual Pan, and its stock JSFX include Stereo Field Manipulator. What I couldn’t find among the stock JSFX was this particular workflow: grab either input, move the pair together, then drag straight through mono into reverse, all on the same ruler. That’s why I started writing StagePan.
 
 I designed StagePan independently and developed it with the help of an AI coding agent. The design evolved one listening session at a time. When I kept landing at 0.5% instead of mono, for instance, I added magnetic snap. That’s how I plan to keep developing StagePan: one small change at a time, guided by what happens when I use it to make music.
-
-## Possible directions
-
-I’d like to keep the manual panner useful on its own. These are ideas to explore, not features in the current release or a release schedule.
-
-The sketches below are **concepts**, not screenshots. The positions and curves are illustrative, not measurements.
-
-### 1 · Orchestral starting points
-
-A small set of native REAPER presets could offer a few starting points: **Solo woodwind** for a narrow seat, **First violins** for a wider left-hand span and **Room pair** for a broad, centered image. Each profile would set just the two destinations. No presets are bundled in 0.2.0. If your library was recorded in place, try full width first.
-
-![Illustrative orchestral spans: wider string sections and narrower woodwinds on a common stereo ruler. White diamonds mark midpoints.](orchestral-spans.svg)
-
-### 2 · See the recording behind the controls
-
-What if the diamond is centered, but most of the sound comes from the left? An optional overlay could compare estimated input and output energy across the panorama. It would be a meter, not a measurement of where a listener hears the players.
-
-The design study below holds the pair at **80L / 20L** in three views. **B · Overlay** is the proposed direction: the dashed blue-violet input and solid mint output share a baseline, so you can compare them without looking away from the handles. A shows the controls alone. C separates the curves for comparison.
-
-![StagePan layout study: A shows the destination span, B overlays simulated input and output curves, and C separates them. All three are centered at 50L with 30% width.](energy-overlay.svg)
-
-Orange would still identify reversed handles. **Freeze** would hold the curves without locking the panner. Analysis would run only on demand, not in the background with the editor closed. None of these analyzer controls are in 0.2.0.
-
-### 3 · Learn a passage, not every note
-
-Play a representative phrase, audition a proposed adjustment and decide whether to keep it. The result would be a fixed placement. A soloist taking a breath should not move the orchestra.
-
-![Source analysis concept: compare the estimated 42L center and 64% spread with a 25L, 40% target, then preview before applying.](source-analysis.svg)
-
-### 4 · StageView — a shared spatial view of your mix
-
-Imagine seeing several StagePan instances from the conductor’s seat. In this proposed companion view, you could drag a section sideways to place it, resize it to set its width, or move it farther back to adjust existing reverb sends.
-
-```text
-                  STAGE VIEW
-          ┌─────────────────────────┐
-          │          Brass          │
-Depth ↑   │        Woodwinds        │
-  Y   │   │ Violins          Cellos │
-          └─────────────────────────┘
-               ← StagePan X →
-                   Conductor
-```
-
-StageView is a concept, not an available plugin. Depth would be optional. In StagePan itself, dragging vertically changes stereo width, not depth.
-
-![Shared stage concept from the conductor’s perspective: first violins selected at front left, woodwinds in the middle, brass and percussion behind.](shared-stage.svg)
 
 ## Feedback
 

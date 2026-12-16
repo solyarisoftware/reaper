@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="472" viewBox="0 0 880 472" role="img" aria-labelledby="title description" font-family="monospace" font-size="17" fill="#d5dfe5">
+  <title id="title">StageDistance: a stereo pair moved back in depth</title>
+  <desc id="description">One instrument, a Horns A3 section, keeps its 50L to C stereo span and moves 8 meters back from the front line. StagePan sets the horizontal axis and StageDistance sets the depth axis.</desc>
+  <rect x="1" y="1" width="878" height="470" stroke="#81919c" stroke-width="2" fill="#080c10"/>
+  <text x="28" y="36" fill="#70e1c4">DEPTH ↑</text>
+  <text x="852" y="36" text-anchor="end" fill="#a6b6bf">StageDistance · Y</text>
+  <g fill="#a6b6bf" font-size="15" text-anchor="end"><text x="120" y="86">16 m</text><text x="120" y="158">12 m</text><text x="120" y="230">8 m</text><text x="120" y="302">4 m</text><text x="120" y="374">0 m</text></g>
+  <g stroke="#30404b" stroke-dasharray="4 6"><path d="M140 80H840"/><path d="M140 152H840"/><path d="M140 224H840"/><path d="M140 296H840"/><path d="M350 240V360"/><path d="M500 240V360"/></g>
+  <g stroke="#52616b" stroke-width="2"><path d="M200 368H800"/><path d="M200 361V375"/><path d="M350 361V375"/><path d="M425 361V375"/><path d="M500 361V375"/><path d="M650 361V375"/><path d="M800 361V375"/></g>
+  <g text-anchor="middle" fill="#a6b6bf" font-size="15"><text x="200" y="395">100L</text><text x="350" y="395">50L</text><text x="425" y="395" fill="#ffffff">25L</text><text x="500" y="395">C</text><text x="650" y="395">50R</text><text x="800" y="395">100R</text></g>
+  <path d="M425 366V250" stroke="#70e1c4" stroke-width="2"/>
+  <path d="M419 260L425 248L431 260" fill="none" stroke="#70e1c4" stroke-width="2"/>
+  <text x="439" y="312" fill="#70e1c4" font-size="16">8 m back</text>
+  <text x="425" y="190" text-anchor="middle" font-size="16">Horns A3 section</text>
+  <path d="M350 224H500" stroke="#70e1c4" stroke-width="6"/>
+  <circle cx="350" cy="224" r="14" fill="#70e1c4"/><circle cx="500" cy="224" r="14" fill="#70e1c4"/>
+  <g fill="#080c10" font-size="15" text-anchor="middle"><text x="350" y="230">L</text><text x="500" y="230">R</text></g>
+  <path d="M425 217L432 224L425 231L418 224Z" fill="#ffffff"/>
+  <text x="28" y="444" fill="#70e1c4">StagePan · X</text>
+  <text x="470" y="444" text-anchor="middle" fill="#a6b6bf" font-size="15">Span 50L–C unchanged · 8 m deeper</text>
+</svg>

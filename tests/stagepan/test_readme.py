@@ -17,7 +17,7 @@ def test_current_layout_and_gestures():
 def test_concept_diagrams():
     readme = (FOLDER / 'README.md').read_text(encoding='utf-8')
     concepts = readme.split('## Possible directions\n', 1)[1].split('## Feedback', 1)[0]
-    names = ('orchestral-spans.svg', 'energy-overlay.svg', 'source-analysis.svg', 'shared-stage.svg')
+    names = ('orchestral-spans.svg', 'energy-overlay.svg', 'stage-distance.svg', 'shared-stage.svg')
     ns = '{http://www.w3.org/2000/svg}'
     for number, name in enumerate(names, 1):
         section = concepts.split(f'### {number} · ', 1)[1].split('\n### ', 1)[0]
