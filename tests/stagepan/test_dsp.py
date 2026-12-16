@@ -42,6 +42,17 @@ class Matrix(unittest.TestCase):
         self.assertIn('mask&1 ? slider1=a;', SOURCE)
         self.assertIn('mask&2 ? slider2=b;', SOURCE)
 
+    def test_mirror_preserves_signed_width(self):
+        self.assertIn('edit_pair(-slider2,-slider1)', SOURCE)
+        self.assertIn('action==1 ? mirror_position()', SOURCE)
+        self.assertIn('mirror_pending=on_mid && bypass_snap', SOURCE)
+        self.assertIn('max(abs(mouse_x-px),abs(mouse_y-py))<4 ? mirror_position()', SOURCE)
+        for left, right in [(-80, -20), (20, -40), (-49.75, -49.75), (-100, 100)]:
+            ml, mr = -right, -left
+            self.assertEqual(mr - ml, right - left)
+            self.assertEqual(ml + mr, -(left + right))
+            self.assertEqual((-mr, -ml), (left, right))
+
     def test_compact_stacking(self):
         self.assertLess(SOURCE.index('radius=bound(floor(gfx_h/2)-1'),
                         SOURCE.index('stacked=abs(xl-xr)<=2*(radius+10)'))

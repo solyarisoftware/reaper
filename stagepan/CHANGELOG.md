@@ -1,5 +1,10 @@
 # StagePan
 
+## 0.3.0 — BETA
+
+- The upper ruler has a midpoint tick, downward fade, in-plot hints and one status row.
+- Right-click for actions or Alt + click the tick to mirror position without swapping inputs.
+
 ## 0.2.2 — BETA
 
 - Dragging one input leaves automation on the other input alone.

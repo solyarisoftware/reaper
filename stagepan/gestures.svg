@@ -3,7 +3,7 @@
 <desc id="desc">Drag down to narrow the soft highlight, meet at centered mono, then cross the inputs into reverse.</desc>
 <defs>
  <g id="rail" stroke="#53636b" stroke-width="2"><path d="M0 0H520 M0 -8V8 M130 -8V8 M260 -8V8 M390 -8V8 M520 -8V8"/></g>
- <path id="center" d="M260 -9l9 9 -9 9 -9 -9Z" fill="white"/>
+ <rect id="center" x="258" y="-10" width="4" height="20" fill="white" stroke="#081314"/>
  <g id="pair"><path d="M130 0H390" stroke="currentColor" stroke-width="6"/><circle cx="130" r="18"/><circle cx="390" r="18"/></g>
  <linearGradient id="g1l" gradientUnits="userSpaceOnUse" x1="303" y1="0" x2="428" y2="0">
   <stop offset="0" stop-color="#0d211f" stop-opacity="0"/><stop offset=".2" stop-color="#0d211f" stop-opacity=".104"/><stop offset=".4" stop-color="#0d211f" stop-opacity=".352"/><stop offset=".6" stop-color="#0d211f" stop-opacity=".648"/><stop offset=".8" stop-color="#0d211f" stop-opacity=".896"/><stop offset="1" stop-color="#0d211f"/>

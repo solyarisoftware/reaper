@@ -4,14 +4,14 @@
 
 A wide piano sounds great on its own, but now the singer needs room in the center. With StagePan you can narrow the piano and move it left while keeping both sides of the recording in the mix.
 
-![StagePan with both inputs on the left: L at 80L, R at 20L, diamond at 50L and width at 30%.](stagepan.svg)
+![StagePan with both inputs on the left: L at 80L, R at 20L, midpoint tick at 50L and width at 30%.](stagepan.svg)
 
-**Drag down to narrow. Release, then drag the white diamond sideways to move.** Double-click the empty ruler to hear the original again.
+**Drag down to narrow. Release, then drag the white midpoint tick sideways to move.** Double-click the empty ruler to hear the original again.
 
 [Install](#install) · [Quick start](#quick-start) · [Musical examples](#musical-examples) · [Mouse guide](#mouse-guide) · [FAQ](#faq) · [Technical reference](TECHNICAL.md) · [Feedback](#feedback)
 
 > [!NOTE]
-> **[BETA](../CONTRIBUTING.md#maturity-levels) · 0.2.2** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
+> **[BETA](../CONTRIBUTING.md#maturity-levels) · 0.3.0** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
 
 ## Install
 
@@ -31,9 +31,9 @@ A wide piano sounds great on its own, but now the singer needs room in the cente
 Loop a few bars of stereo strings or piano. Center the track pan, set track width to 100% and leave some headroom. Listen first to the attack, then to the room sound between notes.
 
 1. **Narrow.** Drag down in the plot until **Width** reads **30%**. Release the mouse. The two handles should read **30L** and **30R**. Does the room still sound convincing?
-2. **Move.** Drag the white diamond left until **Center** reads **50L**. The handles now read **80L** and **20L**, as in the picture above. Bring the rest of the mix back in. Is the melody easier to follow?
-3. **Compare position.** Double-click the diamond. The pair returns to the center at the **same width**. Listen for what changed when you moved it, rather than when you narrowed it.
-4. **Compare width.** Double-click the horizontal ruler away from the handles and diamond. You're back to the original stereo recording.
+2. **Move.** Drag the white tick left until **Center** reads **50L**. The handles now read **80L** and **20L**, as in the picture above. Bring the rest of the mix back in. Is the melody easier to follow?
+3. **Compare position.** Double-click the tick. The pair returns to the center at the **same width**. Listen for what changed when you moved it, rather than when you narrowed it.
+4. **Compare width.** Double-click the horizontal ruler away from the handles and midpoint tick. You're back to the original stereo recording.
 
 > **Why narrow first?** At full width the handles already touch both edges. A sideways drag keeps the distance between them, so there's nowhere to go. Narrow only as much as the move requires.
 
@@ -50,7 +50,7 @@ Try these by dragging **L** and **R** horizontally, one at a time. **80L** means
 | Source | L handle | R handle | Listen for |
 |---|---:|---:|---|
 | First violins | 90L | 20L | Can you hear the section on the left without losing the spread of the desks? |
-| Cellos | 10R | 70R | Does the low end feel too far right? Try moving the diamond toward C. |
+| Cellos | 10R | 70R | Does the low end feel too far right? Try moving the tick toward C. |
 | Solo flute | 20L | C | Does a wide patch now sound more like a single player? |
 | Stereo piano | 60L | 60R | Can you still follow the movement between registers? |
 | Acoustic guitar, two microphones | 50L | 10L | Do the two microphones still blend naturally beside the vocal? |
@@ -68,12 +68,14 @@ Each line represents a **separate track**. The white diamonds are midpoints. The
 |---|---|
 | Drag down from normal stereo | Narrow toward mono. Keep going to reverse the inputs. |
 | Drag up | From normal stereo, widen. From reverse, pass back through mono first. |
-| Drag the diamond, bar or background sideways | Move both inputs together until one reaches an edge. |
+| Drag the midpoint tick, bar or background sideways | Move both inputs together until one reaches an edge. |
 | Drag L or R sideways | Move just that input. The other can still follow automation. |
 | **Shift** + drag sideways | Move both, even if you grabbed a handle. |
 | Hold **Alt** during a paired or vertical drag | Temporarily bypass magnetic snap. |
-| Double-click the diamond | Center the pair without changing width or input order. |
-| **Shift** + double-click the diamond | Collapse to mono at the current position. Hold Shift for both clicks. |
+| Right-click the plot | Mirror position, center, reverse stereo, collapse to mono or reset. |
+| **Alt** + click the midpoint tick | Mirror position across C, keeping width and input order. |
+| Double-click the tick | Center the pair without changing width or input order. |
+| **Shift** + double-click the tick | Collapse to mono at the current position. Hold Shift for both clicks. |
 | Double-click the empty horizontal ruler | Reset to full width, normal order. |
 
 The first few pixels choose the direction. **Release before switching axes.** Hover over the controls for hints.
@@ -82,7 +84,7 @@ The first few pixels choose the direction. **Release before switching axes.** Ho
 
 ### Reading the display
 
-- **Center** is the white diamond, halfway between the handles. It does not measure where you hear the instrument.
+- **Center** is the white vertical tick, halfway between the handles. It does not measure where you hear the instrument.
 - **Width** is the distance between the handles. The soft highlight shows their span, not where sound starts or stops.
 - **Original Side gain** is **not a volume meter**. At 30% width, −10.5 dB tells you how much the original differences between the channels have been reduced, not how much quieter the track is.
 
@@ -90,15 +92,15 @@ In a short panel, five ticks mark hard left, halfway left, center, halfway right
 
 ### Magnetic snap
 
-Drag vertically to catch **MONO SNAP**, or move the pair sideways to catch **CENTER SNAP**. The control holds briefly around the target so a small hand movement won't pull you away. Hold **Alt** for a tiny offset. Individual horizontal handle edits and host automation don't snap.
+Drag vertically to snap to mono, or move the pair sideways to snap to center. The control holds briefly around the target so a small hand movement won't pull you away. Hold **Alt** for a tiny offset. Individual horizontal handle edits and host automation don't snap.
 
 ### Centered and off-center mono
 
-**Mono describes width, not position.** Shift + double-click the diamond at 50L and both inputs meet at 50L. Drag the diamond to pan that mono sound. Double-click it to hear centered mono. Listen for notes that thin out or disappear when the two channels combine.
+**Mono describes width, not position.** Shift + double-click the tick at 50L and both inputs meet at 50L. Drag the tick to pan that mono sound. Double-click it to hear centered mono. Listen for notes that thin out or disappear when the two channels combine.
 
 ### Reversing the inputs
 
-Orange handles mean **REVERSE**: the right input is now to the left of the left input. Use this to correct swapped channels or deliberately mirror a recording. To move a section across the stage, drag the diamond sideways instead. If you crossed by accident, drag up through mono or reset.
+Orange handles mean **REVERSE**: the right input is now to the left of the left input. Use this to correct swapped channels or deliberately mirror a recording. For antiphonal placement, use **Mirror position** instead: 80L / 20L becomes 20R / 80R. Mirror again to return. A centered pair stays put. If you crossed by accident, drag up through mono or reset.
 
 ## Things to know
 
@@ -111,7 +113,7 @@ Keeping both inputs isn't the same as keeping the original space. Narrowing redu
 
 ## FAQ
 
-**Why does a centered diamond still sound left-heavy?** The two inputs may contain different music or different levels. The diamond shows your settings. Trust your ears when placing the instrument.
+**Why does a centered tick still sound left-heavy?** The two inputs may contain different music or different levels. The tick shows your settings. Trust your ears when placing the instrument.
 
 **Can I make a recording wider or move it farther back?** You can widen a narrowed pair back to its original span at center, but not beyond 100%. Vertical dragging changes width, not depth.
 
