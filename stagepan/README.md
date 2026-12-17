@@ -106,7 +106,9 @@ Orange handles mean **REVERSE**: the right input is now to the left of the left 
 
 ### What happens to the original stereo image
 
-Keeping both inputs isn't the same as keeping the original space. Narrowing reduces differences between the microphones, including some room sound. StagePan adds no filters, delay or reverb, but combining the channels differently can change the perceived tone and spaciousness. Keep the original recording if you print the result.
+Keeping both inputs isn't the same as keeping the original sound. StagePan adds no filters, delay or reverb. But if much of the shimmer of the bows or the sound of the hall comes from differences between the microphones, narrowing a string section can make it sound darker or drier. Keep the original recording if you print the result.
+
+**Try the same position with more width.** Compare **80L / 20L** with **100L / C** at a similar listening level. Both put the tick at **50L**, but the second opens the span from 30% to 50%. Does the detail come back? [Why the tone can change even when the mono sum stays the same](TECHNICAL.md#tone-and-phase).
 
 > [!WARNING]
 > **Watch the track meters.** Sending two identical inputs to one edge can raise the peak by 6 dB. There is no limiter. Signals of opposite polarity can cancel at mono.
@@ -134,5 +136,7 @@ I designed StagePan independently and developed it with the help of an AI coding
 ## Feedback
 
 [Report a bug](https://github.com/solyarisoftware/reaper/issues/new) with your StagePan and REAPER versions, OS, window size, starting positions and the gesture that produced the result.
+
+[What happens to the tone of your ensemble when you narrow it?](https://github.com/solyarisoftware/reaper/discussions/54) Share a listening comparison.
 
 **Ideas under discussion, not released features:** [Orchestral presets](https://github.com/solyarisoftware/reaper/discussions/50) · [Stereo energy overlay](https://github.com/solyarisoftware/reaper/discussions/51) · [StageDistance](https://github.com/solyarisoftware/reaper/discussions/52) · [StageView](https://github.com/solyarisoftware/reaper/discussions/53)

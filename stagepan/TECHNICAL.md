@@ -64,6 +64,19 @@ At **30L / 30R**, output Side is `0.30 × Side in`. At **80L / 20L**, it is `0.3
 
 **Original Side gain** displays `20 × log10(|w|)`. At 100%, 50%, 30% and 0% width this gives 0, −6.02, −10.46 and −∞ dB respectively. Reverse changes the sign, not the displayed magnitude. This is neither a meter of output Side nor a measure of perceived size.
 
+## Tone and phase
+
+At fixed settings, each input path has the same gain at every frequency. StagePan does not delay either input or rotate its phase. But each output mixes the inputs in different proportions. Where the microphones picked up the same sound with a phase difference, their contributions can partially cancel in an output **before** the handles meet.
+
+For example, at **80L / 20L**, the left output is `0.90L + 0.60R`. For a tone of unit amplitude in each input:
+
+- In phase (`R = L`), the left output amplitude is `1.50`.
+- In opposite polarity (`R = −L`), it is `0.30`.
+
+If the phase relationship varies with frequency, the stereo balance of harmonics can change. There is no fixed treble cut. The electrical mono sum still contains exactly the same cancellations as the input sum.
+
+**To check:** take two taps of the same signal, one immediately before StagePan and one immediately after it. Sum each tap to mono with identical gain and no other processing. Invert the polarity of one sum and add them. The result should be silence apart from rounding error. Use level matching for the stereo listening comparison, not for this null test.
+
 ## What you hear at the limits
 
 | Destinations | Left output | Right output |
