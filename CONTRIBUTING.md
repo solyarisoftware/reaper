@@ -177,7 +177,11 @@ using the plugin, not for the person reading the code:
 - **The `@changelog` header holds the current version only.** ReaPack displays whatever the block
   contains, so a full history kept there is displayed in full under every release;
   `reapack-index` preserves previous versions' changelogs on its own. The history belongs in
-  `CHANGELOG.md`, which ReaPack does not publish.
+  `CHANGELOG.md`, which ReaPack does not publish. Aim for one or two short sentences
+  (about 200 characters or fewer) describing user-visible changes, not implementation details.
+- **ReaPack retention:** after indexing, CI keeps the three highest numeric versions per
+  package (current plus up to two downgrades). Older versions remain in Git. Before using
+  prerelease suffixes, update `tools/trim_reapack_index.py` to handle their ordering.
 
 ## Optional support
 
