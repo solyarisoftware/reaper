@@ -1,7 +1,7 @@
 # Mode Explorer
 
 > [!NOTE]
-> **Mode Explorer is in alpha.** The interface may change. [Report an issue](https://github.com/solyarisoftware/reaper/issues) or read the [original feedback thread](https://github.com/solyarisoftware/Olivier-Messiaen-Modes/discussions/10).
+> **Mode Explorer is in alpha.** The interface may change. [Report an issue](https://github.com/solyarisoftware/reaper/issues) or read the [original feedback thread](https://github.com/solyarisoftware/reaper/discussions/55).
 
 [Download Mode Explorer](../README.md#mode-explorer) or open [`mode_explorer.html`](mode_explorer.html) from the same folder in your local copy. The page works offline, with no external dependencies. It displays settings; it does not play audio, record MIDI or control REAPER.
 
