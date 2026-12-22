@@ -28,9 +28,9 @@ REAPER or modify installed Effects:
 
 ```bash
 work=$(mktemp -d)
-python3 tools/ccscope_metrics_probe.py --source ccscope --output "$work/metrics"
-python3 tools/ccscope_metrics_probe.py --source ccscope --benchmark --output "$work/cost"
-python3 tools/ccscope_tooltip_probe.py --source ccscope --output "$work/tooltip"
+python3 tools/ccscope_metrics_probe.py --source jsfx/ccscope --output "$work/metrics"
+python3 tools/ccscope_metrics_probe.py --source jsfx/ccscope --benchmark --output "$work/cost"
+python3 tools/ccscope_tooltip_probe.py --source jsfx/ccscope --output "$work/tooltip"
 ```
 
 An authorized operator must arrange loading of these copies in a disposable native
@@ -90,7 +90,7 @@ package files (read from the plugin's `@provides` block) and instruments the plo
 panel it imports:
 
 ```text
-python3 tools/ccscope_rendering_probe.py --reference <reference.jsfx> --source ccscope --output <resource>/Effects/CCScopeGraphTest
+python3 tools/ccscope_rendering_probe.py --reference <reference.jsfx> --source jsfx/ccscope --output <resource>/Effects/CCScopeGraphTest
 ```
 
 With the operator's permission, load `ccscope_rendering_probe.jsfx` in an empty,
@@ -123,7 +123,7 @@ unmodified probe afterward. Never apply this mutation to production sources.
 Build to a **different** temporary effects directory:
 
 ```text
-python3 tools/ccscope_rendering_probe.py --grid --source ccscope --output <resource>/Effects/CCScopeGridTest
+python3 tools/ccscope_rendering_probe.py --grid --source jsfx/ccscope --output <resource>/Effects/CCScopeGridTest
 ```
 
 Load the generated probe alone and open its UI. It compares cached output against
@@ -146,7 +146,7 @@ must fail. Regenerate the normal probe afterward.
 Build to a **third** temporary effects directory:
 
 ```text
-python3 tools/ccscope_rendering_probe.py --status --source ccscope --output <resource>/Effects/CCScopeStatusTest
+python3 tools/ccscope_rendering_probe.py --status --source jsfx/ccscope --output <resource>/Effects/CCScopeStatusTest
 ```
 
 Load the generated probe alone and open its UI. The status line is a decision before
@@ -178,7 +178,7 @@ case can no longer fit its richest form, and the run must fail. Regenerate after
 Build in a **new temporary Effects subdirectory**, never over an installed plugin:
 
 ```text
-python3 tools/ccscope_tooltip_probe.py --source ccscope --output <sandbox-resource>/Effects/CCScopeTooltip18
+python3 tools/ccscope_tooltip_probe.py --source jsfx/ccscope --output <sandbox-resource>/Effects/CCScopeTooltip18
 ```
 
 This command only builds text files; it does not start REAPER. After explicit operator

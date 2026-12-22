@@ -4,7 +4,7 @@ import unittest
 
 from build_calibration_wrap_host_probe import build
 
-PACKAGE = Path(__file__).resolve().parents[2] / "bloomscope"
+PACKAGE = Path(__file__).resolve().parents[2] / "jsfx" / "bloomscope"
 
 
 def body(source, name):

@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 import unittest
 
-SRC = Path(__file__).resolve().parents[2] / "bloomscope"
+SRC = Path(__file__).resolve().parents[2] / "jsfx" / "bloomscope"
 
 
 class HelpTests(unittest.TestCase):
@@ -47,7 +47,7 @@ class HelpTests(unittest.TestCase):
         self.assertIn("status_hover_span(10, BLOOMSCOPE_VERSION, version_x)", self.plot)
         about = self.help.split("hit == 10 ? (", 1)[1].split(") : hit == 9", 1)[0]
         self.assertIn(r'sprintf(#help_title, "BloomScope\n%s | ALPHA", BLOOMSCOPE_VERSION)', about)
-        self.assertIn(r'#help_compact = "https://github.com/solyarisoftware/reaper/tree/master/bloomscope\nby Giorgio Robino";', about)
+        self.assertIn(r'#help_compact = "https://github.com/solyarisoftware/reaper/tree/master/jsfx/bloomscope\nby Giorgio Robino";', about)
         self.assertIn('strcat(#help_body, #help_compact);', about)
         self.assertIn('#help_current = "";', about)
         self.assertIn('#help_samples = "";', about)

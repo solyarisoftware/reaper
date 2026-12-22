@@ -13,7 +13,7 @@ import argparse
 from pathlib import Path
 import re
 
-SRC = Path(__file__).resolve().parents[2] / 'bloomscope'
+SRC = Path(__file__).resolve().parents[2] / 'jsfx' / 'bloomscope'
 
 PRELUDE = r'''
 @init

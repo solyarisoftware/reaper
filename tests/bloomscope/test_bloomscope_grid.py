@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import unittest
 
-SRC = Path(__file__).resolve().parents[2] / "bloomscope"
+SRC = Path(__file__).resolve().parents[2] / "jsfx" / "bloomscope"
 
 
 def function_body(source, name):

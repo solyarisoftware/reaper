@@ -17,7 +17,7 @@ when their first resource is added; this directory currently contains no dataset
 
 Placement catalogs are a candidate for this directory. Before moving YAML here, separate reusable
 layout information from StagePan-specific Center/Width settings. A shared layout may be input to a
-generator; the resulting StagePan preset libraries remain in `stagepan/presets/`.
+generator; the resulting StagePan preset libraries belong in `jsfx/stagepan/presets/`.
 
 Moving a catalog must preserve its meaning and update its validators, generators, tests and links.
 Generated review files belong outside the source tree unless explicitly required for distribution.

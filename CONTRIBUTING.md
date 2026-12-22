@@ -138,7 +138,7 @@ tail that ends the trill.
 The numbers the defaults sit on are not in the code as magic constants: they are named at the top
 of the `@init` region (`GATE`, `ONSET_SLOW`, `HUMAN_SIGMA`, `DRIFT_STEP`, `BALANCE_SPAN`) with the
 measurement each one comes from, and the corpus and method that produced them are in
-[`polytrills/corpus/`](polytrills/corpus/). Changing one of those names is changing a behavioural
+[`jsfx/polytrills/corpus/`](jsfx/polytrills/corpus/). Changing one of those names is changing a behavioural
 claim, so it needs a measurement or an issue that says why.
 
 An offline model of the engine — a Python transcription of the same schedule, checking offsets,

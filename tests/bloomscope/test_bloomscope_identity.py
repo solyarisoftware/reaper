@@ -8,7 +8,7 @@ import unittest
 from lint_header import check
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGE = ROOT / 'bloomscope'
+PACKAGE = ROOT / 'jsfx' / 'bloomscope'
 TESTS = Path(__file__).resolve().parent
 TAGLINE = "See how your instrument's sound unfolds in relation to MIDI notes."
 

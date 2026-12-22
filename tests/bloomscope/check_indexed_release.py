@@ -7,11 +7,11 @@ import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGE = ROOT / "bloomscope"
+PACKAGE = ROOT / "jsfx" / "bloomscope"
 
 
 def git_blob(commit, filename):
-    return subprocess.check_output(["git", "-C", str(ROOT), "show", f"{commit}:bloomscope/{filename}"])
+    return subprocess.check_output(["git", "-C", str(ROOT), "show", f"{commit}:jsfx/bloomscope/{filename}"])
 
 
 def runtime_bytes(filename, data):
@@ -29,7 +29,7 @@ def check(package=PACKAGE, index_path=ROOT / "index.xml", blob_loader=git_blob):
     expected.add("bloomscope.jsfx")
     expected.update(re.findall(r"^//   \[script main=main\] (\S+)$", main, re.MULTILINE))
     root = ET.parse(index_path).getroot()
-    item = root.find("./category[@name='bloomscope']/reapack[@name='bloomscope.jsfx']")
+    item = root.find("./category[@name='jsfx/bloomscope']/reapack[@name='bloomscope.jsfx']")
     release = item.find(f"./version[@name='{version}']") if item is not None else None
     if release is None:
         return [f"BloomScope {version} is missing from the generated index"]
@@ -42,7 +42,7 @@ def check(package=PACKAGE, index_path=ROOT / "index.xml", blob_loader=git_blob):
         if filename not in expected:
             continue
         match = re.fullmatch(
-            r"https://github\.com/solyarisoftware/reaper/raw/([0-9a-f]{40})/bloomscope/(.+)",
+            r"https://github\.com/solyarisoftware/reaper/raw/([0-9a-f]{40})/jsfx/bloomscope/(.+)",
             source.text or "")
         if not match or match.group(2) != filename:
             errors.append(f"Invalid pinned source URL: {filename}")

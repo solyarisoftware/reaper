@@ -13,4 +13,8 @@ its scale collection. Reusable machine-readable data and schemas belong in
 For a worked application, see [chords in Messiaen’s modes](../scales/messiaen/guides/chords_in_modes.md).
 Browse the [scale collections](../scales/README.md) for patterns, examples and composer-specific sources.
 
+## Installation and migration
+
+- [JSFX package migration](jsfx-package-migration.md) — Recommended clean reinstall, gradual migration and a table explaining the possible Synchronize outcomes.
+
 [Back to REAPER tools](../README.md)

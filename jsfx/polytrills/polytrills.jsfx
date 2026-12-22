@@ -7,6 +7,10 @@ desc: PolyTrills - Polyphonic MIDI Trill Generator
 //   three give a sustained drone plus a trill, four give two parallel trills --
 //   each voice on the MIDI channel it was played on.
 //
+//   The jsfx/polytrills package has a new ReaPack identity, not a new code version.
+//   Existing projects need an explicit migration before old instances are removed:
+//   https://github.com/solyarisoftware/reaper/blob/master/docs/jsfx-package-migration.md
+//
 //   Rate is in notes per second and does not follow the tempo: a trill is a
 //   gesture, not a metrical value. Humanize makes the alternation breathe,
 //   Balance gives one of the two notes a little more time, and Ramp Up / Ramp

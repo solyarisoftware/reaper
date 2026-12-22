@@ -3,7 +3,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 
-FOLDER = Path(__file__).resolve().parents[2] / 'stagepan'
+FOLDER = Path(__file__).resolve().parents[2] / 'jsfx' / 'stagepan'
 
 
 def test_current_layout_and_gestures():

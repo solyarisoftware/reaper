@@ -4,7 +4,7 @@
 > **BETA** — the behaviour is defined and documented, and the parameter numbering is frozen for
 > the `0.x` line: a parameter is appended, never reordered, so presets keep their numbering.
 > Behaviour still changes between releases, and every change is a line in the
-> [changelog](CHANGELOG.md). Maturity levels: [CONTRIBUTING](../CONTRIBUTING.md#maturity-levels).
+> [changelog](CHANGELOG.md). Maturity levels: [CONTRIBUTING](../../CONTRIBUTING.md#maturity-levels).
 
 A JSFX for REAPER 6.37 or newer. It shows what a MIDI controller actually sends: the shape of
 the movement over time, one fader bar per active CC, and how fast and how regularly each CC
@@ -82,7 +82,7 @@ the rows would call it; an empty name reads as `CCnn`.
 
 **Where the file is.** It sits next to `ccscope.jsfx` in the folder REAPER loads the effect
 from — `Effects/<category>/` inside the resource directory, which REAPER opens with *Options →
-Show REAPER resource path in explorer/finder*. A ReaPack install puts it in `Effects/ccscope/`; a
+Show REAPER resource path in explorer/finder*. A ReaPack install puts it in `Effects/solyarisoftware reaper/jsfx/ccscope/`; a
 manual copy can be anywhere under `Effects/`, and if you keep both, REAPER lists both.
 
 **Which line to write.** Three ways to give a CC a colour, in increasing order of how much you
@@ -245,6 +245,11 @@ controller actually send?** That is `Messages` per CC and per channel, and it is
 plugin useful beyond faders — to check a rate limit in a JSFX of your own, for example.
 
 ## Install
+
+> [!IMPORTANT]
+> The `jsfx/ccscope` package has a new ReaPack identity; the code version is unchanged.
+> Use the [recommended clean reinstall](../../docs/jsfx-package-migration.md#recommended-clean-reinstall),
+> preserving customized CC tables and then checking old project instances.
 
 Via ReaPack: *Extensions → ReaPack → Import a repository*, paste
 `https://github.com/solyarisoftware/reaper/raw/master/index.xml`, then synchronize. The package

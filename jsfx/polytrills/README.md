@@ -5,7 +5,7 @@
 > parameter surface may still be redesigned, and nothing here promises that a saved project
 > survives an update. What it does not do is listed under
 > [Requirements and limits](#requirements-and-limits) — read that before relying on it. Maturity
-> levels: [CONTRIBUTING](../CONTRIBUTING.md#maturity-levels).
+> levels: [CONTRIBUTING](../../CONTRIBUTING.md#maturity-levels).
 
 Turns the notes you hold into trills. Hold two keys and they alternate; hold one and it passes
 through untouched; hold three and the lowest becomes a drone; hold four and you get two parallel
@@ -17,13 +17,18 @@ performances, and the defaults are those measurements, not a taste.
 
 ## Install
 
+> [!IMPORTANT]
+> The `jsfx/polytrills` package has a new ReaPack identity; the code version is unchanged.
+> Use the [recommended clean reinstall](../../docs/jsfx-package-migration.md#recommended-clean-reinstall),
+> then check and replace instances in existing projects.
+
 In REAPER: *Extensions → ReaPack → Import a repository*, paste this URL, then synchronize:
 
 ```
 https://github.com/solyarisoftware/reaper/raw/master/index.xml
 ```
 
-The package installs as `Effects/polytrills/polytrills.jsfx` and appears as **PolyTrills** in the
+The package installs as `Effects/solyarisoftware reaper/jsfx/polytrills/polytrills.jsfx` and appears as **PolyTrills** in the
 FX browser. Manual install: copy `polytrills.jsfx` into the same folder inside your REAPER
 resource directory.
 
@@ -92,9 +97,9 @@ to near-off, and `Ramp Down 0.1` with `Ramp Depth 0` reproduces a plain constant
 
 Written and tested against REAPER 7.85 with a sampled piano (Spitfire Audio Intimate Grand
 Piano). No JSFX compiler exists outside the DAW, so what stands behind the arithmetic is a set of
-offline models in [`tests/polytrills/`](../tests/polytrills/) — a Python transcription of the same engine, checking the
+offline models in [`tests/polytrills/`](../../tests/polytrills/) — a Python transcription of the same engine, checking the
 event offsets, the articulation, the rate, the jitter, the drift and both ramps, and run by CI on
-every push. The sound is judged by ear; [`tests/polytrills/test-plan.md`](../tests/polytrills/test-plan.md)
+every push. The sound is judged by ear; [`tests/polytrills/test-plan.md`](../../tests/polytrills/test-plan.md)
 is the list of cases a DAW session has to answer.
 
 - A sampled instrument may not retrigger as fast as the plugin asks. If a trill smears above a

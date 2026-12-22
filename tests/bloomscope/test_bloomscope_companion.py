@@ -4,7 +4,7 @@ import shutil
 import subprocess
 import unittest
 
-SRC = Path(__file__).resolve().parents[2] / 'bloomscope'
+SRC = Path(__file__).resolve().parents[2] / 'jsfx' / 'bloomscope'
 STUB = r'''
 local memory = {}
 local project, track = {}, {}

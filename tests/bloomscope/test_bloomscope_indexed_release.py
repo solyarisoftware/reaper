@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 
 from check_indexed_release import check
 
-PACKAGE = Path(__file__).resolve().parents[2] / "bloomscope"
+PACKAGE = Path(__file__).resolve().parents[2] / "jsfx" / "bloomscope"
 COMMIT = "a" * 40
 
 
@@ -19,14 +19,14 @@ class IndexedReleaseTests(unittest.TestCase):
         names += ["bloomscope.jsfx"]
         names += re.findall(r"^//   \[script main=main\] (\S+)$", main, re.MULTILINE)
         root = ET.Element("index")
-        category = ET.SubElement(root, "category", name="bloomscope")
+        category = ET.SubElement(root, "category", name="jsfx/bloomscope")
         item = ET.SubElement(category, "reapack", name="bloomscope.jsfx")
         release = ET.SubElement(item, "version", name=version)
         for name in names + ([extra] if extra else []) + ([names[0]] if duplicate else []):
             if name == missing:
                 continue
             source = ET.SubElement(release, "source", file=name)
-            source.text = f"https://github.com/solyarisoftware/reaper/raw/{COMMIT}/bloomscope/{name}"
+            source.text = f"https://github.com/solyarisoftware/reaper/raw/{COMMIT}/jsfx/bloomscope/{name}"
 
         def loader(commit, filename):
             self.assertEqual(commit, COMMIT)
@@ -68,7 +68,7 @@ class IndexedReleaseTests(unittest.TestCase):
         self.assertTrue(any("indexed file set differs" in e for e in errors))
 
     def test_guard_runs_after_index_generation_and_before_push(self):
-        workflow = (PACKAGE.parent / ".github/workflows/deploy.yml").read_text()
+        workflow = (PACKAGE.parent.parent / ".github/workflows/deploy.yml").read_text()
         self.assertLess(workflow.index("reapack-index --commit"),
                         workflow.index("python3 tests/bloomscope/check_indexed_release.py"))
         self.assertLess(workflow.index("python3 tests/bloomscope/check_indexed_release.py"),

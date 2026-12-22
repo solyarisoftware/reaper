@@ -31,7 +31,7 @@ def build(source: Path, output: Path) -> Path:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--source', type=Path, default=Path(__file__).resolve().parent.parent / 'ccscope')
+    ap.add_argument('--source', type=Path, default=Path(__file__).resolve().parent.parent / 'jsfx' / 'ccscope')
     ap.add_argument('--output', type=Path, required=True)
     args = ap.parse_args()
     print(build(args.source, args.output))

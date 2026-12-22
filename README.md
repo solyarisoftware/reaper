@@ -10,13 +10,14 @@ Public tools, scale collections and practical guides for composing in REAPER.
 
 Audio processors, MIDI generators and visual tools written in REAPER's JSFX format.
 ReaPack provides installation and updates; manual installation is also available in each plugin's guide.
+Standalone actions are organized separately in [`reascripts/`](reascripts/README.md).
 
 | Plugin | Maturity | What it does |
 |---|---|---|
-| [StagePan](stagepan/README.md) | ![status: BETA](https://img.shields.io/badge/status-BETA-blue) | Narrow and move a stereo source without fading out one of its two inputs. |
-| [BloomScope](bloomscope/README.md) | ![status: ALPHA](https://img.shields.io/badge/status-ALPHA-yellow) | See when a sampled instrument's sound starts and how long it lasts relative to the MIDI notes. |
-| [PolyTrills](polytrills/README.md) | ![status: ALPHA](https://img.shields.io/badge/status-ALPHA-yellow) | Turn the MIDI notes you hold into trills. |
-| [CCScope](ccscope/README.md) | ![status: BETA](https://img.shields.io/badge/status-BETA-blue) | See what your MIDI controller sends, by CC and channel. |
+| [StagePan](jsfx/stagepan/README.md) | ![status: BETA](https://img.shields.io/badge/status-BETA-blue) | Narrow and move a stereo source without fading out one of its two inputs. |
+| [BloomScope](jsfx/bloomscope/README.md) | ![status: ALPHA](https://img.shields.io/badge/status-ALPHA-yellow) | See when a sampled instrument's sound starts and how long it lasts relative to the MIDI notes. |
+| [PolyTrills](jsfx/polytrills/README.md) | ![status: ALPHA](https://img.shields.io/badge/status-ALPHA-yellow) | Turn the MIDI notes you hold into trills. |
+| [CCScope](jsfx/ccscope/README.md) | ![status: BETA](https://img.shields.io/badge/status-BETA-blue) | See what your MIDI controller sends, by CC and channel. |
 
 > [!WARNING]
 > Try ALPHA tools in a test project before relying on them. These are [project maturity
@@ -40,6 +41,11 @@ not through ReaPack.
 <a name="install"></a>
 
 ## Install JSFX plugins
+
+> [!IMPORTANT]
+> **Existing installations: use the [clean reinstall procedure](docs/jsfx-package-migration.md#recommended-clean-reinstall).**
+> The new packages have new paths; synchronization does not replace FX in saved projects.
+> Unsure what Synchronize did? Check the [outcome table](docs/jsfx-package-migration.md#what-if-you-only-synchronize).
 
 Install [ReaPack](https://reapack.com/) first if it is not already in REAPER.
 
@@ -67,7 +73,7 @@ DAW with [Joep Vanlier's ysfx fork](https://github.com/JoepVanlier/ysfx). ReaPac
 
 1. Download a [ysfx build](https://github.com/JoepVanlier/ysfx/releases) for your OS and a format
    your DAW supports: VST3, CLAP or AU on macOS. Install it and rescan the DAW's plug-ins if needed.
-2. Save the raw [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/stagepan/stagepan.jsfx)
+2. Save the raw [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/jsfx/stagepan/stagepan.jsfx)
    file. StagePan has no companion files. For packages that use `.jsfx-inc` files, download the
    repository archive and keep those files next to the matching `.jsfx`.
 3. Add **ysfx-s FX** to a stereo audio track. In its window, click **Load** and select `stagepan.jsfx`.

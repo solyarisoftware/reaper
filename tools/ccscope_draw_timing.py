@@ -130,7 +130,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--source', type=Path,
-                        default=Path(__file__).resolve().parent.parent / 'ccscope')
+                        default=Path(__file__).resolve().parent.parent / 'jsfx' / 'ccscope')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     build(args.source, args.output)

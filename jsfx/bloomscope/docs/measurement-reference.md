@@ -236,4 +236,4 @@ BloomScope measures their combined signal at its input; its threshold-based Rele
 is not an isolated room RT60, separate release-sample duration or sampler ADSR value.
 
 For real-host evidence and its limits, see
-[the test documentation](../../tests/bloomscope/README.md).
+[the test documentation](../../../tests/bloomscope/README.md).

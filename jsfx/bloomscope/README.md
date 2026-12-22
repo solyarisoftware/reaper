@@ -68,6 +68,11 @@ remains an audio-only envelope viewer.
 
 ## Make a first measurement
 
+> [!IMPORTANT]
+> The `jsfx/bloomscope` package has a new ReaPack identity; the code version is unchanged.
+> If BloomScope is already installed, use the [recommended clean reinstall](../../docs/jsfx-package-migration.md#recommended-clean-reinstall)
+> and then check existing instances and actions.
+
 1. Import this ReaPack repository and install **BloomScope**:
 
    https://github.com/solyarisoftware/reaper/raw/master/index.xml
@@ -525,7 +530,7 @@ this page is not a second roadmap.
 Windows 11 / REAPER 7.86 is the tested host; complete rate/buffer, dense/long-history,
 multi-instance, SysEx/nonzero-bus and CPU acceptance remain incomplete. See the
 [measurement reference](docs/measurement-reference.md) for formulas and limits,
-and [tests/bloomscope/README.md](../tests/bloomscope/README.md) for source/model versus
+and [tests/bloomscope/README.md](../../tests/bloomscope/README.md) for source/model versus
 native evidence. Warning absence is not accuracy certification.
 
 - Bugs and defined change requests: https://github.com/solyarisoftware/reaper/issues
@@ -535,7 +540,7 @@ native evidence. Warning absence is not accuracy certification.
 
 Start reports with **BloomScope -** and include version, REAPER/OS, routing, settings,
 expected/actual behavior and reproduction. Stars and donations are voluntary and
-buy no priority or support. MIT licensed; see [LICENSE.md](../LICENSE.md).
+buy no priority or support. MIT licensed; see [LICENSE.md](../../LICENSE.md).
 
 [#37]: https://github.com/solyarisoftware/reaper/issues/37
 [#38]: https://github.com/solyarisoftware/reaper/issues/38

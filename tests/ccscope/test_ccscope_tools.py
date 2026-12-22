@@ -19,7 +19,7 @@ class MemoryMapTests(unittest.TestCase):
         self.source = Path(self.temp.name)
         for name in ('ccscope_utils.jsfx-inc', 'ccscope_metrics.jsfx-inc',
                      'ccscope_controlbar.jsfx-inc'):
-            shutil.copy2(ROOT / 'ccscope' / name, self.source / name)
+            shutil.copy2(ROOT / 'jsfx/ccscope' / name, self.source / name)
 
     def replace(self, old, new):
         path = self.source / 'ccscope_utils.jsfx-inc'
@@ -91,22 +91,22 @@ class HistoryProbeTests(unittest.TestCase):
         module = self.load_tool('ccscope_history_probe')
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / 'new'
-            module.build(ROOT / 'ccscope', output)
+            module.build(ROOT / 'jsfx/ccscope', output)
             text = (output / 'history_checks.jsfx').read_text()
             self.assertIn('function draw_cc_data_lines(', text)
             self.assertIn('event_slot(', text)
             self.assertIn('history_verify(history_dots==1)', text)
             self.assertNotIn('1e20', text)  # Unsupported EEL2 literal caused a native false start.
             self.assertEqual((output / 'ccscope_utils.jsfx-inc').read_bytes(),
-                             (ROOT / 'ccscope/ccscope_utils.jsfx-inc').read_bytes())
+                             (ROOT / 'jsfx/ccscope/ccscope_utils.jsfx-inc').read_bytes())
             with self.assertRaises(ValueError):
-                module.build(ROOT / 'ccscope', output)
+                module.build(ROOT / 'jsfx/ccscope', output)
 
     def test_probe_covers_the_ring_and_the_drawing_budget(self):
         module = self.load_tool('ccscope_history_probe')
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / 'new'
-            module.build(ROOT / 'ccscope', output)
+            module.build(ROOT / 'jsfx/ccscope', output)
             text = (output / 'history_checks.jsfx').read_text()
             self.assertIn(module.CASES, text)
             self.assertIn('history_x1=x1; history_y1=y1;', text)
@@ -131,11 +131,11 @@ class HistoryProbeTests(unittest.TestCase):
     def test_old_exact_event_probe_rejects_temporal_renderer(self):
         module = self.load_tool('ccscope_rendering_probe')
         with self.assertRaisesRegex(ValueError, 'ccscope_history_probe'):
-            module.graph_function((ROOT / 'ccscope/ccscope_plot.jsfx-inc').read_text())
+            module.graph_function((ROOT / 'jsfx/ccscope/ccscope_plot.jsfx-inc').read_text())
 
     def test_acceptance_seed_populates_both_temporal_and_raw_history(self):
         module = self.load_tool('ccscope_acceptance_probe')
-        source = (ROOT / 'ccscope/ccscope.jsfx').read_text()
+        source = (ROOT / 'jsfx/ccscope/ccscope.jsfx').read_text()
         seeded = module.instrument(source, 'candidate')
         self.assertIn('g_clock_sec = 200;', seeded)
         self.assertIn('add_temporal_history(accept_t,', seeded)
@@ -155,16 +155,16 @@ class DrawTimingProbeTests(unittest.TestCase):
         module = self.load_tool('ccscope_draw_timing')
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / 'new'
-            module.build(ROOT / 'ccscope', output)
+            module.build(ROOT / 'jsfx/ccscope', output)
             text = (output / 'draw_timing.jsfx').read_text()
             # the code that ships, not a copy of it
             self.assertIn('function draw_cc_data_lines(', text)
             self.assertIn('time_precise()', text)
             self.assertIn('options:gmem=CCScopeDrawTiming', text)
             self.assertEqual((output / 'ccscope_utils.jsfx-inc').read_bytes(),
-                             (ROOT / 'ccscope/ccscope_utils.jsfx-inc').read_bytes())
+                             (ROOT / 'jsfx/ccscope/ccscope_utils.jsfx-inc').read_bytes())
             with self.assertRaises(ValueError):
-                module.build(ROOT / 'ccscope', output)
+                module.build(ROOT / 'jsfx/ccscope', output)
 
     def test_case_table_and_result_layout_agree_with_the_documented_contract(self):
         module = self.load_tool('ccscope_draw_timing')
@@ -186,7 +186,7 @@ class DrawTimingProbeTests(unittest.TestCase):
         # ring would time a smaller trace than it claims.
         import re
         module = self.load_tool('ccscope_draw_timing')
-        utils = (ROOT / 'ccscope/ccscope_utils.jsfx-inc').read_text()
+        utils = (ROOT / 'jsfx/ccscope/ccscope_utils.jsfx-inc').read_text()
         capacity = int(re.search(r'^EVENT_CAPACITY\s*=\s*(\d+);', utils, re.M).group(1))
         self.assertIn('(c == 1 || c == 2) ? 9600 : 4000', module.CASES)
         self.assertLess(9600, capacity)
@@ -205,7 +205,7 @@ class StatusProbeTests(unittest.TestCase):
         module = self.load_tool('ccscope_rendering_probe')
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / 'status'
-            target = module.build_status(ROOT / 'ccscope', output)
+            target = module.build_status(ROOT / 'jsfx/ccscope', output)
             text = target.read_text()
             # the module arrives through the import, so it is a copied file, not text
             port = (output / 'ccscope_status.jsfx-inc').read_text()
@@ -216,13 +216,13 @@ class StatusProbeTests(unittest.TestCase):
             self.assertIn('desc:CCScope status-line probe', text)
             # the probe drives the real module, not a copy of it
             self.assertEqual((output / 'ccscope_status.jsfx-inc').read_bytes(),
-                             (ROOT / 'ccscope/ccscope_status.jsfx-inc').read_bytes())
+                             (ROOT / 'jsfx/ccscope/ccscope_status.jsfx-inc').read_bytes())
 
     def test_probe_refuses_a_module_that_changed_shape(self):
         module = self.load_tool('ccscope_rendering_probe')
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / 'ccscope'
-            shutil.copytree(ROOT / 'ccscope', source)
+            shutil.copytree(ROOT / 'jsfx/ccscope', source)
             port = source / 'ccscope_status.jsfx-inc'
             port.write_text(port.read_text().replace('function draw_status_info(count)',
                                                       'function draw_status_info(count, extra)'))
@@ -231,7 +231,7 @@ class StatusProbeTests(unittest.TestCase):
 
     def test_driver_only_calls_functions_the_plugin_declares(self):
         driver = (ROOT / 'tools/ccscope_status_probe.txt').read_text()
-        source = ''.join(p.read_text() for p in (ROOT / 'ccscope').glob('ccscope*.jsfx*'))
+        source = ''.join(p.read_text() for p in (ROOT / 'jsfx/ccscope').glob('ccscope*.jsfx*'))
         import re
         for called in set(re.findall(r'\b(status_build|status_measure|draw_status_info)\(', driver)):
             self.assertIn(f'function {called}(', source,
@@ -249,7 +249,7 @@ class StatusProbeTests(unittest.TestCase):
 class PackageLayoutTests(unittest.TestCase):
     def test_every_include_is_provided_present_and_imported(self):
         import importlib.util
-        source = ROOT / 'ccscope'
+        source = ROOT / 'jsfx/ccscope'
         main = (source / 'ccscope.jsfx').read_text()
         spec = importlib.util.spec_from_file_location(
             'ccscope_acceptance_probe', ROOT / 'tools/ccscope_acceptance_probe.py')
@@ -265,7 +265,7 @@ class PackageLayoutTests(unittest.TestCase):
     def test_panels_do_not_call_each_other(self):
         """A panel reads the frame state; it calls no other panel's function."""
         import re
-        source = ROOT / 'ccscope'
+        source = ROOT / 'jsfx/ccscope'
         panels = ['ccscope_layout', 'ccscope_plot', 'ccscope_rows',
                   'ccscope_status', 'ccscope_controlbar']
         owner, bodies = {}, []
@@ -290,7 +290,7 @@ class Eel2OrderTests(unittest.TestCase):
 
     def combined(self):
         import re
-        source = ROOT / 'ccscope'
+        source = ROOT / 'jsfx/ccscope'
         main = (source / 'ccscope.jsfx').read_text()
         order = [line.split()[1] for line in main.splitlines() if line.startswith('import ')]
         parts = [(source / name).read_text() for name in order]
@@ -368,7 +368,7 @@ class Eel2OrderTests(unittest.TestCase):
 
     def test_module_block_fits_the_declared_size(self):
         import re
-        source = ROOT / 'ccscope'
+        source = ROOT / 'jsfx/ccscope'
         module = (source / 'ccscope_controlbar.jsfx-inc').read_text()
         utils = (source / 'ccscope_utils.jsfx-inc').read_text()
         constants = {m.group(1): int(m.group(2)) for m in
@@ -391,7 +391,7 @@ class Eel2OrderTests(unittest.TestCase):
 
     def test_module_never_touches_a_slider(self):
         import re
-        text = (ROOT / 'ccscope/ccscope_controlbar.jsfx-inc').read_text()
+        text = (ROOT / 'jsfx/ccscope/ccscope_controlbar.jsfx-inc').read_text()
         text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
         text = re.sub(r'//[^\n]*', '', text)
         for word in ('slider1', 'slider2', 'slider3', 'slider4', 'slider5',
@@ -404,7 +404,7 @@ class ReleaseMetadataTests(unittest.TestCase):
         """The `// @changelog` block: what ReaPack shows under this version."""
         import re
         lines, inside = [], False
-        for line in (ROOT / 'ccscope/ccscope.jsfx').read_text().splitlines():
+        for line in (ROOT / 'jsfx/ccscope/ccscope.jsfx').read_text().splitlines():
             if re.match(r'^//\s*@changelog\s*$', line):
                 inside = True
                 continue
@@ -418,7 +418,7 @@ class ReleaseMetadataTests(unittest.TestCase):
     def read_changelog_entry(self, version):
         """The bullets of one release in CHANGELOG.md, wrapped lines joined."""
         entries, inside = [], False
-        for line in (ROOT / 'ccscope/CHANGELOG.md').read_text().splitlines():
+        for line in (ROOT / 'jsfx/ccscope/CHANGELOG.md').read_text().splitlines():
             if line.startswith('## '):
                 inside = line.startswith(f'## {version} ')
                 continue
@@ -444,7 +444,7 @@ class ReleaseMetadataTests(unittest.TestCase):
         # the same sentences in two copies, kept in step by this assertion alone.
         import re
         version = re.search(r'^//\s*@version\s+(\S+)',
-                            (ROOT / 'ccscope/ccscope.jsfx').read_text(), re.M).group(1)
+                            (ROOT / 'jsfx/ccscope/ccscope.jsfx').read_text(), re.M).group(1)
         published = self.read_published_changelog()
         self.assertTrue(published, '@changelog must describe this release')
         self.assertEqual([self.words(entry) for entry in self.read_changelog_entry(version)],
@@ -459,14 +459,14 @@ class ReleaseMetadataTests(unittest.TestCase):
 
     def test_reapack_tag_matches_the_jsfx_version(self):
         import re
-        text = (ROOT / 'ccscope/ccscope.jsfx').read_text()
+        text = (ROOT / 'jsfx/ccscope/ccscope.jsfx').read_text()
         tag = re.search(r'^//\s*@version\s+(\S+)', text, re.M)
         meta = re.search(r'^version:\s*(\S+)', text, re.M)
         self.assertIsNotNone(tag, 'ReaPack reads @version, not the JSFX metadata line')
         self.assertIsNotNone(meta)
         self.assertEqual(tag.group(1), meta.group(1),
                          'the tag ReaPack publishes and the plugin version must be the same')
-        changelog = (ROOT / 'ccscope/CHANGELOG.md').read_text()
+        changelog = (ROOT / 'jsfx/ccscope/CHANGELOG.md').read_text()
         self.assertIn(f'## {meta.group(1)} ', changelog,
                       'a released version needs its entry in CHANGELOG.md')
 
@@ -475,7 +475,7 @@ class ReleaseMetadataTests(unittest.TestCase):
         # the file's own @version, so this is a third copy of the number -- and the only
         # thing keeping it honest is this assertion.
         import re
-        text = (ROOT / 'ccscope/ccscope.jsfx').read_text()
+        text = (ROOT / 'jsfx/ccscope/ccscope.jsfx').read_text()
         tag = re.search(r'^//\s*@version\s+(\S+)', text, re.M)
         shown = re.search(r'^CCSCOPE_VERSION\s*=\s*"([^"]+)"', text, re.M)
         self.assertIsNotNone(shown, 'the status line needs a version string to print')
@@ -496,7 +496,7 @@ class CrossSplitProbeTests(unittest.TestCase):
             base = Path(directory) / 'legacy'
             base.mkdir()
             for name in ('ccscope.jsfx', 'ccscope_utils.jsfx-inc', 'ccscope_metrics.jsfx-inc'):
-                shutil.copy2(ROOT / 'ccscope' / name, base / name)
+                shutil.copy2(ROOT / 'jsfx/ccscope' / name, base / name)
             text = (base / 'ccscope.jsfx').read_text()
             built = legacy['instrument'](text, 'baseline', legacy=True)
             self.assertIn('function cbm_cell_x(i)', built)

@@ -491,7 +491,7 @@ def test_moving_average_resets_at_gap_and_uses_finite_window():
 
 def test_capture_source_drops_partial_hops_on_discontinuities():
     from pathlib import Path
-    source = (Path(__file__).resolve().parents[2] / "bloomscope/bloomscope_capture.jsfx-inc").read_text()
+    source = (Path(__file__).resolve().parents[2] / "jsfx/bloomscope/bloomscope_capture.jsfx-inc").read_text()
     assert "expected = cap_last_pp + cap_last_block / srate" in source
     assert re.search(r'abs\(play_position - expected\) > tol \? \(\s*cap_position_jump = 1;\s*capture_drop_hop\(\);', source)
     assert "cap_freeze != cap_prev_freeze ? capture_drop_hop()" in source
@@ -499,7 +499,7 @@ def test_capture_source_drops_partial_hops_on_discontinuities():
 
 def test_detector_visibility_and_resize_hint_status_are_not_stale():
     from pathlib import Path
-    source = (Path(__file__).resolve().parents[2] / "bloomscope/bloomscope_plot.jsfx-inc").read_text()
+    source = (Path(__file__).resolve().parents[2] / "jsfx/bloomscope/bloomscope_plot.jsfx-inc").read_text()
     assert "show_peak = slider4 == 0 || slider4 == 2" in source
     assert "show_rms = slider4 == 1 || slider4 == 2" in source
     hint = source.split("g_panels_fit == 0 ? (", 1)[1].split("draw_split_hint();", 1)[0]
@@ -696,7 +696,7 @@ def test_capture_memory_map_rebuild_keeps_ui_fixed_and_checks_capacity():
 
 def test_capture_source_uses_host_lifecycle_and_fixed_ui_map():
     from pathlib import Path
-    src = Path(__file__).resolve().parents[2] / "bloomscope"
+    src = Path(__file__).resolve().parents[2] / "jsfx/bloomscope"
     main = (src / "bloomscope.jsfx").read_text()
     capture = (src / "bloomscope_capture.jsfx-inc").read_text()
     assert "ext_noinit = 1;" in main
@@ -724,7 +724,7 @@ def test_capture_source_uses_host_lifecycle_and_fixed_ui_map():
 def test_one_monotonic_capture_clock_stamps_audio_midi_and_calibration():
     """Project time restarts on Repeat; the capture clock must not."""
     from pathlib import Path
-    src = Path(__file__).resolve().parents[2] / "bloomscope"
+    src = Path(__file__).resolve().parents[2] / "jsfx/bloomscope"
     capture = (src / "bloomscope_capture.jsfx-inc").read_text()
     midi = (src / "bloomscope_midi.jsfx-inc").read_text()
     cal = (src / "bloomscope_calibration.jsfx-inc").read_text()
@@ -842,7 +842,7 @@ def test_visibility_resets_moving_average_at_skipped_points_and_breaks():
 
 def test_plot_source_clips_before_status_and_smoothing():
     from pathlib import Path
-    source = (Path(__file__).resolve().parents[2] / "bloomscope/bloomscope_plot.jsfx-inc").read_text()
+    source = (Path(__file__).resolve().parents[2] / "jsfx/bloomscope/bloomscope_plot.jsfx-inc").read_text()
     assert "mem[MEM_PLOT_VISIBLE + k] = marked" in source
     assert "marked = vis_intersects(t, t) ? 0 : 1" in source
     assert "mem[MEM_PLOT_VISIBLE + idx] && t <= now_t" in source
@@ -911,7 +911,7 @@ def test_sparse_columns_connect_only_without_breaks():
 
 def test_source_wires_snapshot_smoothing_sparse_lines_and_view_cycle():
     from pathlib import Path
-    src = Path(__file__).resolve().parents[2] / "bloomscope"
+    src = Path(__file__).resolve().parents[2] / "jsfx/bloomscope"
     capture = (src / "bloomscope_capture.jsfx-inc").read_text()
     plot = (src / "bloomscope_plot.jsfx-inc").read_text()
     main = (src / "bloomscope.jsfx").read_text()
@@ -956,7 +956,7 @@ def test_max_window_retains_smoothing_preroll_at_common_rates():
 
 def test_shared_time_axis_and_bounded_historical_beat_grid():
     from pathlib import Path
-    src = Path(__file__).resolve().parents[2] / "bloomscope"
+    src = Path(__file__).resolve().parents[2] / "jsfx/bloomscope"
     main = (src / "bloomscope.jsfx").read_text()
     layout = (src / "bloomscope_layout.jsfx-inc").read_text()
     plot = (src / "bloomscope_plot.jsfx-inc").read_text()
@@ -1023,7 +1023,7 @@ def test_beat_grid_preserves_exact_anchors_and_ignores_duplicate_blocks():
 
 def test_beat_anchor_snapshot_and_empty_hold_wiring():
     from pathlib import Path
-    src = Path(__file__).resolve().parents[2] / "bloomscope"
+    src = Path(__file__).resolve().parents[2] / "jsfx/bloomscope"
     capture = (src / "bloomscope_capture.jsfx-inc").read_text()
     plot = (src / "bloomscope_plot.jsfx-inc").read_text()
     assert "mem[MEM_CAP_BEAT_TIME + cap_head] = cap_beat_t" in capture
@@ -1187,7 +1187,7 @@ def test_visibility_tree_bounds_work_for_many_disjoint_single_hop_segments():
 
 def test_visibility_source_runs_once_per_snapshot_and_allocates_tree():
     from pathlib import Path
-    src = Path(__file__).resolve().parents[2] / "bloomscope"
+    src = Path(__file__).resolve().parents[2] / "jsfx/bloomscope"
     capture = (src / "bloomscope_capture.jsfx-inc").read_text()
     plot = (src / "bloomscope_plot.jsfx-inc").read_text()
     assert plot.count("  plot_visibility();") == 1

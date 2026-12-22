@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import sys
 
-PACKAGE = Path(__file__).resolve().parents[2] / "bloomscope"
+PACKAGE = Path(__file__).resolve().parents[2] / "jsfx" / "bloomscope"
 
 
 def build():

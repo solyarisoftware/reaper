@@ -231,7 +231,7 @@ def build(source: Path, output: Path, benchmark: bool = False) -> Path:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', type=Path, default=Path(__file__).resolve().parent.parent / 'ccscope')
+    parser.add_argument('--source', type=Path, default=Path(__file__).resolve().parent.parent / 'jsfx' / 'ccscope')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--benchmark', action='store_true',
                         help='Build a separate native 1/16/64-pair, 500-event cost probe')

@@ -16,6 +16,8 @@ jobs:
       run:  gem install reapack-index
     - name: Validate packages
       run:  reapack-index --check
+    - name: Check the JSFX package layout and migration guide
+      run: python3 -m unittest discover -s tests -p test_jsfx_layout.py -v
   rendering-tools:
     runs-on: ubuntu-latest
     steps:

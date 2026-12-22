@@ -15,8 +15,12 @@ desc:StagePan
 //
 //   BETA: parameter order and preset compatibility are fixed for 0.x. Leave
 //   headroom: summing identical channels at one edge can add 6 dB.
+//
+//   The jsfx/stagepan package has a new ReaPack identity; the code remains 0.3.0.
+//   See the explicit migration instructions before replacing old instances:
+//   https://github.com/solyarisoftware/reaper/blob/master/docs/jsfx-package-migration.md
 // @link
-//   Documentation https://github.com/solyarisoftware/reaper/tree/master/stagepan
+//   Documentation https://github.com/solyarisoftware/reaper/tree/master/jsfx/stagepan
 //   Issues https://github.com/solyarisoftware/reaper/issues
 // @changelog
 //   The upper ruler has a midpoint tick, downward fade, in-plot hints and one status row.

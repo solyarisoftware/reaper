@@ -154,7 +154,7 @@ function help_status_content(hit) (
     sprintf(#help_title, "BloomScope\n%s | ALPHA", BLOOMSCOPE_VERSION);
     #help_current = "";
     #help_samples = "";
-    #help_compact = "https://github.com/solyarisoftware/reaper/tree/master/bloomscope\nby Giorgio Robino";
+    #help_compact = "https://github.com/solyarisoftware/reaper/tree/master/jsfx/bloomscope\nby Giorgio Robino";
     #help_body = "See how your instrument's sound unfolds in relation to MIDI notes.\n";
     strcat(#help_body, #help_compact);
   ) : hit == 9 && g_cal_selected>=0 ? (

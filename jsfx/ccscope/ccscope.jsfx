@@ -7,6 +7,10 @@ desc:CCScope
 //   time, one fader bar per active CC, and how fast and how regularly each CC
 //   transmits, on each MIDI channel separately.
 //
+//   The jsfx/ccscope package has a new ReaPack identity, not a new code version.
+//   Preserve existing instances and customized tables until migration is verified:
+//   https://github.com/solyarisoftware/reaper/blob/master/docs/jsfx-package-migration.md
+//
 //   Two display modes: a scrolling time graph with a labelled axis (1-30 s
 //   window) and one bar per active CC with its current value. The graph is
 //   literal: every received event has a circle marker in all three DOTS modes,

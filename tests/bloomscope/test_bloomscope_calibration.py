@@ -9,7 +9,7 @@ import unittest
 
 from build_calibration_host_probe import build
 
-SRC = Path(__file__).resolve().parents[2] / "bloomscope"
+SRC = Path(__file__).resolve().parents[2] / "jsfx" / "bloomscope"
 
 
 class CalibrationTests(unittest.TestCase):

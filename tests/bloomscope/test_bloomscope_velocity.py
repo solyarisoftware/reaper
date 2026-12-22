@@ -2,7 +2,7 @@
 from pathlib import Path
 import unittest
 
-SRC = Path(__file__).resolve().parents[2] / "bloomscope"
+SRC = Path(__file__).resolve().parents[2] / "jsfx" / "bloomscope"
 
 
 def velocity_y(value, top, height):

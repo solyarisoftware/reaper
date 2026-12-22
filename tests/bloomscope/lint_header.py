@@ -5,7 +5,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGE = ROOT / 'bloomscope'
+PACKAGE = ROOT / 'jsfx' / 'bloomscope'
 
 
 def check(package=PACKAGE):

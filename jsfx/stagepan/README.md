@@ -11,9 +11,14 @@ A wide piano sounds great on its own, but now the singer needs room in the cente
 [Install](#install) · [Quick start](#quick-start) · [Musical examples](#musical-examples) · [Mouse guide](#mouse-guide) · [FAQ](#faq) · [Technical reference](TECHNICAL.md) · [Feedback](#feedback)
 
 > [!NOTE]
-> **[BETA](../CONTRIBUTING.md#maturity-levels) · 0.3.0** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
+> **[BETA](../../CONTRIBUTING.md#maturity-levels) · 0.3.0** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
 
 ## Install
+
+> [!IMPORTANT]
+> The `jsfx/stagepan` package has a new ReaPack identity; StagePan remains at 0.3.0.
+> Use the [recommended clean reinstall](../../docs/jsfx-package-migration.md#recommended-clean-reinstall),
+> then check and replace instances in existing projects.
 
 1. In REAPER, choose **Extensions → ReaPack → Import a repository** and paste:
 
@@ -126,7 +131,7 @@ Keeping both inputs isn't the same as keeping the original sound. StagePan adds 
 
 ### Manual installation
 
-Without [ReaPack](https://reapack.com/), download [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/stagepan/stagepan.jsfx). Choose **Options → Show REAPER resource path in explorer/finder**, put the file in `Effects/stagepan/` and refresh the FX browser. No companion files required. Use one installation method, not both.
+Without [ReaPack](https://reapack.com/), download [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/jsfx/stagepan/stagepan.jsfx). Choose **Options → Show REAPER resource path in explorer/finder**, put the file in `Effects/jsfx/stagepan/` and refresh the FX browser. No companion files required. Use one installation method, not both.
 
 ## Background
 

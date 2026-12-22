@@ -15,7 +15,7 @@ class MetricsProbeTests(unittest.TestCase):
     def test_generator_copies_actual_production_functions_without_instrumentation(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / 'metrics'
-            target = PROBE.build(ROOT / 'ccscope', output)
+            target = PROBE.build(ROOT / 'jsfx/ccscope', output)
             text = target.read_text()
             self.assertIn('options:gmem=CCScopeMetricsTiming', text)
             self.assertIn('get_timing_cc_channel(0,0);', text)
@@ -28,13 +28,13 @@ class MetricsProbeTests(unittest.TestCase):
             for name in ('utils', 'metrics', 'plot'):
                 filename = f'ccscope_{name}.jsfx-inc'
                 self.assertEqual((output / filename).read_bytes(),
-                                 (ROOT / 'ccscope' / filename).read_bytes())
+                                 (ROOT / 'jsfx/ccscope' / filename).read_bytes())
             with self.assertRaises(ValueError):
-                PROBE.build(ROOT / 'ccscope', output)
+                PROBE.build(ROOT / 'jsfx/ccscope', output)
 
     def test_native_cost_probe_measures_actual_work_for_each_pair_count(self):
         with tempfile.TemporaryDirectory() as directory:
-            target = PROBE.build(ROOT / 'ccscope', Path(directory) / 'cost', benchmark=True)
+            target = PROBE.build(ROOT / 'jsfx/ccscope', Path(directory) / 'cost', benchmark=True)
             text = target.read_text()
             self.assertIn('options:gmem=CCScopeMetricsCost', text)
             self.assertIn('loop(MAX_EVENTS_PER_CC,', text)
@@ -88,7 +88,7 @@ class MetricsProbeTests(unittest.TestCase):
         self.assertIn('g_clock_sec=30; calculate_time_window()', text)
 
     def test_production_uses_bounded_scratch_and_explicit_raw_endpoint_policy(self):
-        text = (ROOT / 'ccscope/ccscope_metrics.jsfx-inc').read_text()
+        text = (ROOT / 'jsfx/ccscope/ccscope_metrics.jsfx-inc').read_text()
         self.assertIn('count = min(mem[base], MAX_EVENTS_PER_CC);', text)
         self.assertIn('time >= 0 && time >= cutoff && time <= g_metrics_now', text)
         self.assertIn('interval >= 0 ?', text)

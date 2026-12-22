@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def test_channel_menu_geometry_and_resize():
-    source = (ROOT / 'ccscope/ccscope_controlbar.jsfx-inc').read_text()
+    source = (ROOT / 'jsfx/ccscope/ccscope_controlbar.jsfx-inc').read_text()
     body = source.split('function cbm_menu_fit_rows(', 1)[1].split('\n);', 1)[0]
     rows_expr = re.search(r'rows = (.*?);', body, re.S).group(1)
     rows_expr = rows_expr.replace('mem[g_cbm_base + CBM_MENU_COUNT]', 'count')
@@ -26,7 +26,7 @@ def test_channel_menu_geometry_and_resize():
 
 
 def test_only_channel_menu_is_refitted_before_input_and_after_opening():
-    main = (ROOT / 'ccscope/ccscope.jsfx').read_text()
+    main = (ROOT / 'jsfx/ccscope/ccscope.jsfx').read_text()
     pipeline = main.split('ctl_layout();', 1)[1].split('ctl_apply_changes();', 1)[0]
     before, after = pipeline.split('cbm_mouse();', 1)
     assert 'cbm_open() == 2 ? ( cbm_menu_fit_rows(17, 0); );' in before

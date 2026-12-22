@@ -28,7 +28,7 @@
 - Shift + double-click the diamond to collapse to mono in place.
 - Below 110 pixels, the compact view keeps the segment on an unlabeled ruler.
 
-[Why the span and Side gain matter](README.md#what-happens-to-the-original-stereo-image) · [Mono, center and compact controls](README.md#mouse-guide) · [BETA compatibility](../CONTRIBUTING.md#maturity-levels)
+[Why the span and Side gain matter](README.md#what-happens-to-the-original-stereo-image) · [Mono, center and compact controls](README.md#mouse-guide) · [BETA compatibility](../../CONTRIBUTING.md#maturity-levels)
 
 ## 0.1.10 — ALPHA
 
