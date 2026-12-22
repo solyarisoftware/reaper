@@ -1,0 +1,109 @@
+schema: 2
+layout: symphonic-modern
+perspective: conductor
+group: choir
+entries:
+- id: choir-sopranos
+  name: Sopranos
+  family: choir
+  role: section
+  source: Soprano section
+  stereo:
+    center: -55
+    half_width: 22
+  rationale: Chosen SATB left-to-right layout behind the orchestra, with overlapping section spans.
+    Other choral arrangements are documented; these percentages are not measured voice-section widths.
+- id: choir-altos
+  name: Altos
+  family: choir
+  role: section
+  source: Alto section
+  stereo:
+    center: -18
+    half_width: 22
+  rationale: Chosen SATB left-to-right layout behind the orchestra, with overlapping section spans.
+    Other choral arrangements are documented; these percentages are not measured voice-section widths.
+- id: choir-tenors
+  name: Tenors
+  family: choir
+  role: section
+  source: Tenor section
+  stereo:
+    center: 18
+    half_width: 22
+  rationale: Chosen SATB left-to-right layout behind the orchestra, with overlapping section spans.
+    Other choral arrangements are documented; these percentages are not measured voice-section widths.
+- id: choir-basses
+  name: Basses
+  family: choir
+  role: section
+  source: Bass vocal section
+  stereo:
+    center: 55
+    half_width: 22
+  rationale: Chosen SATB left-to-right layout behind the orchestra, with overlapping section spans.
+    Other choral arrangements are documented; these percentages are not measured voice-section widths.
+- id: choir-women
+  name: Women's Choir
+  family: choir
+  role: combined-source
+  source: Combined women's choir
+  members:
+  - choir-sopranos
+  - choir-altos
+  stereo:
+    center: -36.5
+    half_width: 40.5
+  rationale: Women here means S+A within the selected accompanying SATB layout, not a universal placement
+    for a standalone SSAA choir. This describes a combined source, not extra processing on a bus of
+    already-placed tracks.
+- id: choir-men
+  name: Men's Choir
+  family: choir
+  role: combined-source
+  source: Combined men's choir
+  members:
+  - choir-tenors
+  - choir-basses
+  stereo:
+    center: 36.5
+    half_width: 40.5
+  rationale: Men here means T+B within the selected accompanying SATB layout, not a universal placement
+    for a standalone TTBB choir. This describes a combined source, not extra processing on a bus of
+    already-placed tracks.
+- id: choir-full
+  name: Full Choir
+  family: choir
+  role: combined-source
+  source: Complete choir patch or track
+  members:
+  - choir-sopranos
+  - choir-altos
+  - choir-tenors
+  - choir-basses
+  stereo:
+    center: 0.0
+    half_width: 77.0
+  rationale: Full Choir means the adult SATB group; children and featured soloists are separate roles,
+    not automatically embedded. This describes a combined source, not extra processing on a bus of
+    already-placed tracks.
+- id: choir-children
+  name: Children's Choir
+  family: choir
+  role: section
+  source: Children's choir
+  stereo:
+    center: 0
+    half_width: 35
+  rationale: Separate central children's block, supported as one documented large-work arrangement.
+    This moderate span is a mix choice, not a measured choir size.
+- id: voice-featured
+  name: Featured Voice
+  family: choir
+  role: featured-soloist
+  source: Featured vocal soloist
+  stereo:
+    center: 0
+    half_width: 8
+  rationale: Featured front-center vocal mix role, not the choir section. A true mono recording has
+    no adjustable native stereo spread; use native track pan and preserve its room independently.

@@ -1,0 +1,238 @@
+schema: 2
+layout: symphonic-modern
+perspective: conductor
+group: percussion
+entries:
+- id: timpani
+  name: Timpani
+  family: percussion
+  role: instrument
+  source: Timpani set
+  stereo:
+    center: 0
+    half_width: 18
+  rationale: Rear-central timpani set; the bank chooses a modest set span, not a measured drum footprint.
+- id: bass-drum
+  name: Bass Drum
+  family: percussion
+  role: instrument
+  source: Concert bass drum
+  stereo:
+    center: -34
+    half_width: 6
+  rationale: Place the bass drum closer to center and near crash cymbals. This is a mix choice, not
+    a prescribed chair.
+- id: snare-drum
+  name: Snare Drum
+  family: percussion
+  role: instrument
+  source: Concert snare drum
+  stereo:
+    center: -26
+    half_width: 6
+  rationale: Keep snare near the small-percussion station, inside the bass drum. Adapt to the actual
+    parts.
+- id: concert-toms
+  name: Concert Toms
+  family: percussion
+  role: instrument
+  source: Concert tom set
+  stereo:
+    center: -52
+    half_width: 18
+  rationale: Selected rear-left percussion station. Instrument-specific positions are an initial layout
+    choice; shared players, score logistics and microphone image may require changes.
+- id: crash-cymbals
+  name: Crash Cymbals
+  family: percussion
+  role: instrument
+  source: Hand-held crash cymbals
+  stereo:
+    center: -38
+    half_width: 6
+  rationale: Selected rear-left percussion station. Instrument-specific positions are an initial layout
+    choice; shared players, score logistics and microphone image may require changes.
+- id: suspended-cymbal
+  name: Suspended Cymbal
+  family: percussion
+  role: instrument
+  source: Suspended cymbal
+  stereo:
+    center: -28
+    half_width: 6
+  rationale: Selected rear-left percussion station. Instrument-specific positions are an initial layout
+    choice; shared players, score logistics and microphone image may require changes.
+- id: tam-tam
+  name: Tam-tam
+  family: percussion
+  role: instrument
+  source: Tam-tam
+  stereo:
+    center: -68
+    half_width: 10
+  rationale: Selected rear-left percussion station. Instrument-specific positions are an initial layout
+    choice; shared players, score logistics and microphone image may require changes.
+- id: triangle
+  name: Triangle
+  family: percussion
+  role: instrument
+  source: Triangle
+  stereo:
+    center: -25
+    half_width: 5
+  rationale: Shared small-percussion reference at one rear-left station; adapt to actual player assignments
+    rather than invent independent chairs.
+- id: tambourine
+  name: Tambourine
+  family: percussion
+  role: instrument
+  source: Tambourine
+  stereo:
+    center: -25
+    half_width: 5
+  rationale: Shared small-percussion reference at one rear-left station; adapt to actual player assignments
+    rather than invent independent chairs.
+- id: tubular-bells
+  name: Tubular Bells
+  family: percussion
+  role: instrument
+  source: Tubular bells
+  stereo:
+    center: -35
+    half_width: 12
+  rationale: Selected rear-left percussion station. Instrument-specific positions are an initial layout
+    choice; shared players, score logistics and microphone image may require changes.
+- id: glockenspiel
+  name: Glockenspiel
+  family: percussion
+  role: instrument
+  source: Glockenspiel
+  stereo:
+    center: -16
+    half_width: 10
+  rationale: Selected rear-left percussion station. Instrument-specific positions are an initial layout
+    choice; shared players, score logistics and microphone image may require changes.
+- id: xylophone
+  name: Xylophone
+  family: percussion
+  role: instrument
+  source: Xylophone
+  stereo:
+    center: -46
+    half_width: 14
+  rationale: Selected rear-left percussion station. Instrument-specific positions are an initial layout
+    choice; shared players, score logistics and microphone image may require changes.
+- id: vibraphone
+  name: Vibraphone
+  family: percussion
+  role: instrument
+  source: Vibraphone
+  stereo:
+    center: -58
+    half_width: 18
+  rationale: Selected rear-left percussion station. Instrument-specific positions are an initial layout
+    choice; shared players, score logistics and microphone image may require changes.
+- id: marimba
+  name: Marimba
+  family: percussion
+  role: instrument
+  source: Marimba
+  stereo:
+    center: -48
+    half_width: 20
+  rationale: Selected rear-left percussion station. Instrument-specific positions are an initial layout
+    choice; shared players, score logistics and microphone image may require changes.
+- id: crotales
+  name: Crotales
+  family: percussion
+  role: instrument
+  source: Crotales set
+  stereo:
+    center: -24
+    half_width: 10
+  rationale: Selected rear-left percussion station. Instrument-specific positions are an initial layout
+    choice; shared players, score logistics and microphone image may require changes.
+- id: wood-block
+  name: Wood Block
+  family: percussion
+  role: instrument
+  source: Wood block
+  stereo:
+    center: -25
+    half_width: 5
+  rationale: Shared small-percussion reference at one rear-left station; adapt to actual player assignments
+    rather than invent independent chairs.
+- id: castanets
+  name: Castanets
+  family: percussion
+  role: instrument
+  source: Concert castanets
+  stereo:
+    center: -25
+    half_width: 5
+  rationale: Shared small-percussion reference at one rear-left station; adapt to actual player assignments
+    rather than invent independent chairs.
+- id: glass-harmonica
+  name: Glass Harmonica
+  family: percussion
+  role: instrument
+  source: Glass Harmonica
+  stereo:
+    center: -20
+    half_width: 14
+  rationale: Optional rubbed glass part near the inner tuned percussion; not a fixed station.
+- id: pitched-percussion
+  name: Pitched Percussion
+  family: percussion
+  role: combined-source
+  source: Combined pitched-percussion patch or track
+  members:
+  - timpani
+  - tubular-bells
+  - glockenspiel
+  - xylophone
+  - vibraphone
+  - marimba
+  - crotales
+  stereo:
+    center: -29.0
+    half_width: 47.0
+  rationale: Pitched includes the timpani set and listed tuned percussion in this bank; it is not
+    a frequency split. This describes a combined source, not extra processing on a bus of already-placed
+    tracks.
+- id: unpitched-percussion
+  name: Unpitched Percussion
+  family: percussion
+  role: combined-source
+  source: Combined unpitched-percussion patch or track
+  members:
+  - bass-drum
+  - snare-drum
+  - concert-toms
+  - crash-cymbals
+  - suspended-cymbal
+  - tam-tam
+  - triangle
+  - tambourine
+  - wood-block
+  - castanets
+  stereo:
+    center: -49.0
+    half_width: 29.0
+  rationale: Unpitched is the listed drums/cymbals/small-percussion source group; no additional player-count
+    assumption. This describes a combined source, not extra processing on a bus of already-placed
+    tracks.
+- id: full-percussion
+  name: Full Percussion
+  family: percussion
+  role: combined-source
+  source: Complete percussion patch or track
+  members:
+  - pitched-percussion
+  - unpitched-percussion
+  stereo:
+    center: -30.0
+    half_width: 48.0
+  rationale: Full is the union of the selected percussion sources, not a single physical instrument
+    or a post-placement bus correction. This describes a combined source, not extra processing on
+    a bus of already-placed tracks.

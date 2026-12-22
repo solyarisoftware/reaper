@@ -10,14 +10,12 @@ General reading material belongs in [`docs/`](../docs/README.md).
 - Schemas defining required fields, units, coordinate conventions and validation rules.
 - A README alongside each dataset explaining its sources, assumptions, limitations and consumers.
 
-Organize resources by subject, such as `placement/`, rather than by file format. Create subdirectories
-when their first resource is added; this directory currently contains no datasets.
+Organize resources by subject rather than by file format.
 
 ## Placement data and StagePan
 
-Placement catalogs are a candidate for this directory. Before moving YAML here, separate reusable
-layout information from StagePan-specific Center/Width settings. A shared layout may be input to a
-generator; the resulting StagePan preset libraries belong in `jsfx/stagepan/presets/`.
+The [placement catalog](placement/README.md) separates source identity and membership from
+stereo mix targets. The StagePan library is generated into `jsfx/stagepan/presets/`.
 
 Moving a catalog must preserve its meaning and update its validators, generators, tests and links.
 Generated review files belong outside the source tree unless explicitly required for distribution.

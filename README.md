@@ -74,7 +74,8 @@ DAW with [Joep Vanlier's ysfx fork](https://github.com/JoepVanlier/ysfx). ReaPac
 1. Download a [ysfx build](https://github.com/JoepVanlier/ysfx/releases) for your OS and a format
    your DAW supports: VST3, CLAP or AU on macOS. Install it and rescan the DAW's plug-ins if needed.
 2. Save the raw [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/jsfx/stagepan/stagepan.jsfx)
-   file. StagePan has no companion files. For packages that use `.jsfx-inc` files, download the
+   file. StagePan needs no companion files to process audio; its optional `.RPL` library is
+   for REAPER's native preset menu. For packages that use `.jsfx-inc` files, download the
    repository archive and keep those files next to the matching `.jsfx`.
 3. Add **ysfx-s FX** to a stereo audio track. In its window, click **Load** and select `stagepan.jsfx`.
    Play stereo audio, drag down to narrow the pair, then drag sideways to place it.

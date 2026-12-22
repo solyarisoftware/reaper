@@ -1,5 +1,12 @@
 # StagePan
 
+## 0.4.0 — BETA
+
+- A slightly brighter glow makes the stereo span easier to see.
+- Import 113 Modern orchestral starting points from one optional preset library included with StagePan.
+
+[Orchestral Starting Points](https://github.com/solyarisoftware/reaper/discussions/50)
+
 ## 0.3.0 — BETA
 
 - The upper ruler has a midpoint tick, downward fade, in-plot hints and one status row.

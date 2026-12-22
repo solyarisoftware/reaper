@@ -1,0 +1,234 @@
+schema: 2
+layout: symphonic-modern
+perspective: conductor
+group: brass
+entries:
+- id: horn-principal
+  name: Horn - Principal
+  family: brass
+  role: principal
+  source: Principal horn
+  stereo:
+    center: -38
+    half_width: 8
+  rationale: Principal within the left-side horn group; not a front-center featured soloist.
+- id: horns-1-2
+  name: Horns 1-2
+  family: brass
+  role: pair
+  source: Horn players 1 and 2
+  stereo:
+    center: -32
+    half_width: 14
+  rationale: Inner part of the selected left-side horn block. Pair numbering does not establish a
+    universal chair order.
+- id: horns-3-4
+  name: Horns 3-4
+  family: brass
+  role: pair
+  source: Horn players 3 and 4
+  stereo:
+    center: -50
+    half_width: 14
+  rationale: Outer part of the selected left-side horn block. This is a provisional distinction between
+    pairs, not a source-prescribed arrangement.
+- id: horns-section
+  name: Horns
+  family: brass
+  role: section
+  source: Full horn section
+  members:
+  - horns-1-2
+  - horns-3-4
+  stereo:
+    center: -41.0
+    half_width: 23.0
+  rationale: Four-horn section reference; additional players are not inferred from the historical
+    five-horn charts. This describes a combined source, not extra processing on a bus of already-placed
+    tracks.
+- id: trumpet-1
+  name: Trumpet 1
+  family: brass
+  role: player
+  source: First trumpet
+  stereo:
+    center: 18
+    half_width: 8
+  rationale: Right-side brass block with overlapping focused spans. Individual numbering and spacing
+    are mix choices; cimbasso/tuba use the selected low-brass area rather than a claimed universal
+    chair.
+- id: trumpet-2
+  name: Trumpet 2
+  family: brass
+  role: player
+  source: Second trumpet
+  stereo:
+    center: 30
+    half_width: 8
+  rationale: Right-side brass block with overlapping focused spans. Individual numbering and spacing
+    are mix choices; cimbasso/tuba use the selected low-brass area rather than a claimed universal
+    chair.
+- id: trumpet-3
+  name: Trumpet 3
+  family: brass
+  role: player
+  source: Third trumpet
+  stereo:
+    center: 42
+    half_width: 8
+  rationale: Right-side brass block with overlapping focused spans. Individual numbering and spacing
+    are mix choices; cimbasso/tuba use the selected low-brass area rather than a claimed universal
+    chair.
+- id: trumpets-section
+  name: Trumpets
+  family: brass
+  role: section
+  source: Full trumpet section
+  members:
+  - trumpet-1
+  - trumpet-2
+  - trumpet-3
+  stereo:
+    center: 30.0
+    half_width: 20.0
+  rationale: Three-trumpet section reference. This describes a combined source, not extra processing
+    on a bus of already-placed tracks.
+- id: trombone-1
+  name: Trombone 1
+  family: brass
+  role: player
+  source: First tenor trombone
+  stereo:
+    center: 30
+    half_width: 8
+  rationale: Right-side brass block with overlapping focused spans. Individual numbering and spacing
+    are mix choices; cimbasso/tuba use the selected low-brass area rather than a claimed universal
+    chair.
+- id: trombone-2
+  name: Trombone 2
+  family: brass
+  role: player
+  source: Second tenor trombone
+  stereo:
+    center: 44
+    half_width: 8
+  rationale: Right-side brass block with overlapping focused spans. Individual numbering and spacing
+    are mix choices; cimbasso/tuba use the selected low-brass area rather than a claimed universal
+    chair.
+- id: bass-trombone
+  name: Bass Trombone
+  family: brass
+  role: player
+  source: Bass trombone
+  stereo:
+    center: 58
+    half_width: 8
+  rationale: Right-side brass block with overlapping focused spans. Individual numbering and spacing
+    are mix choices; cimbasso/tuba use the selected low-brass area rather than a claimed universal
+    chair.
+- id: trombones-section
+  name: Trombones
+  family: brass
+  role: section
+  source: Full trombone section
+  members:
+  - trombone-1
+  - trombone-2
+  - bass-trombone
+  stereo:
+    center: 44.0
+    half_width: 22.0
+  rationale: Tenor and bass trombones remain in the same right-side section. This describes a combined
+    source, not extra processing on a bus of already-placed tracks.
+- id: tuba
+  name: Tuba
+  family: brass
+  role: player
+  source: Orchestral tuba
+  stereo:
+    center: 72
+    half_width: 8
+  rationale: Right-side brass block with overlapping focused spans. Individual numbering and spacing
+    are mix choices; cimbasso/tuba use the selected low-brass area rather than a claimed universal
+    chair.
+- id: cimbasso
+  name: Cimbasso
+  family: brass
+  role: player
+  source: Cimbasso
+  stereo:
+    center: 68
+    half_width: 8
+  rationale: Right-side brass block with overlapping focused spans. Individual numbering and spacing
+    are mix choices; cimbasso/tuba use the selected low-brass area rather than a claimed universal
+    chair.
+- id: euphonium
+  name: Euphonium
+  family: brass
+  role: instrument
+  source: Euphonium
+  stereo:
+    center: 48
+    half_width: 10
+  rationale: Low brass color between tenor and bass trombone.
+- id: wagner-tuba
+  name: Wagner Tuba
+  family: brass
+  role: instrument
+  source: Wagner Tuba
+  stereo:
+    center: -42
+    half_width: 10
+  rationale: Keep near the horns for a doubling player, not at the orchestral tuba seat.
+- id: contrabass-trombone
+  name: Contrabass Trombone
+  family: brass
+  role: instrument
+  source: Contrabass Trombone
+  stereo:
+    center: 66
+    half_width: 8
+  rationale: Outer extension of the trombone line toward the tuba.
+- id: high-brass
+  name: High Brass
+  family: brass
+  role: combined-source
+  source: Combined upper brass patch or track
+  members:
+  - horns-section
+  - trumpets-section
+  stereo:
+    center: -7.0
+    half_width: 57.0
+  rationale: High means horns plus trumpets, a documented composite spanning left and right; do not
+    pan it like trumpets alone. This describes a combined source, not extra processing on a bus of
+    already-placed tracks.
+- id: low-brass
+  name: Low Brass
+  family: brass
+  role: combined-source
+  source: Combined lower brass patch or track
+  members:
+  - trombones-section
+  - tuba
+  - cimbasso
+  stereo:
+    center: 51.0
+    half_width: 29.0
+  rationale: Low means tenor/bass trombones and the tuba/cimbasso alternatives present in the chosen
+    source. Membership differs by product; do not assume both low instruments always play together.
+    This describes a combined source, not extra processing on a bus of already-placed tracks.
+- id: full-brass
+  name: All Brass
+  family: brass
+  role: combined-source
+  source: Complete brass patch or track
+  members:
+  - high-brass
+  - low-brass
+  stereo:
+    center: 8.0
+    half_width: 72.0
+  rationale: All is the union of the selected brass groups, not a second placement stage for their
+    already-positioned child tracks. This describes a combined source, not extra processing on a bus
+    of already-placed tracks.

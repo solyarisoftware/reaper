@@ -1,0 +1,269 @@
+schema: 2
+layout: symphonic-modern
+perspective: conductor
+group: strings
+entries:
+- id: violins-1-section
+  name: Violins I
+  family: strings
+  role: section
+  source: First-violin ensemble
+  stereo:
+    center: -55
+    half_width: 35
+  rationale: 'Modern/American reference: outer-left first violins. Span is a mix choice, not the measured
+    footprint or recorded image.'
+- id: violins-2-section
+  name: Violins II
+  family: strings
+  role: section
+  source: Second-violin ensemble
+  stereo:
+    center: -25
+    half_width: 25
+  rationale: 'Modern/American reference: inner-left second violins. Span is a mix choice, not the
+    measured footprint or recorded image.'
+- id: violas-section
+  name: Violas
+  family: strings
+  role: section
+  source: Viola ensemble
+  stereo:
+    center: 10
+    half_width: 25
+  rationale: 'Modern/American reference: near-center/slightly-right violas. Span is a mix choice,
+    not the measured footprint or recorded image.'
+- id: cellos-section
+  name: Cellos
+  family: strings
+  role: section
+  source: Cello ensemble
+  stereo:
+    center: 45
+    half_width: 30
+  rationale: 'Modern/American reference: right-side cellos. Span is a mix choice, not the measured
+    footprint or recorded image.'
+- id: double-basses-section
+  name: Double Basses
+  family: strings
+  role: section
+  source: Double-bass ensemble
+  stereo:
+    center: 65
+    half_width: 20
+  rationale: 'Modern/American reference: right-side basses behind the cellos. Span is a mix choice,
+    not the measured footprint or recorded image.'
+- id: violins-1-principal
+  name: Violins I - Principal
+  family: strings
+  role: principal
+  source: First-violin principal
+  stereo:
+    center: -55
+    half_width: 10
+  rationale: Keep the principal at the parent section center with a focused direct-source span; not
+    a concert-soloist position.
+- id: violins-2-principal
+  name: Violins II - Principal
+  family: strings
+  role: principal
+  source: Second-violin principal
+  stereo:
+    center: -25
+    half_width: 10
+  rationale: Keep the principal at the parent section center with a focused direct-source span; not
+    a concert-soloist position.
+- id: violas-principal
+  name: Violas - Principal
+  family: strings
+  role: principal
+  source: Principal viola
+  stereo:
+    center: 10
+    half_width: 10
+  rationale: Keep the principal at the parent section center with a focused direct-source span; not
+    a concert-soloist position.
+- id: cellos-principal
+  name: Cellos - Principal
+  family: strings
+  role: principal
+  source: Principal cello
+  stereo:
+    center: 45
+    half_width: 10
+  rationale: Keep the principal at the parent section center with a focused direct-source span; not
+    a concert-soloist position.
+- id: double-basses-principal
+  name: Double Basses - Principal
+  family: strings
+  role: principal
+  source: Principal double bass
+  stereo:
+    center: 65
+    half_width: 8
+  rationale: Keep the principal at the parent section center with a focused direct-source span; not
+    a concert-soloist position.
+- id: violins-1-divisi-a
+  name: Violins I - Divisi A
+  family: strings
+  role: divisi
+  source: First-violin division A
+  stereo:
+    center: -55
+    half_width: 20
+  rationale: Divisi A and B share the parent section center. The modestly narrower span is a trial,
+    not a mechanical half-width or an assumed left/right desk split; inside/outside players may interleave.
+- id: violins-1-divisi-b
+  name: Violins I - Divisi B
+  family: strings
+  role: divisi
+  source: First-violin division B
+  stereo:
+    center: -55
+    half_width: 20
+  rationale: Divisi A and B share the parent section center. The modestly narrower span is a trial,
+    not a mechanical half-width or an assumed left/right desk split; inside/outside players may interleave.
+- id: violins-2-divisi-a
+  name: Violins II - Divisi A
+  family: strings
+  role: divisi
+  source: Second-violin division A
+  stereo:
+    center: -25
+    half_width: 18
+  rationale: Divisi A and B share the parent section center. The modestly narrower span is a trial,
+    not a mechanical half-width or an assumed left/right desk split; inside/outside players may interleave.
+- id: violins-2-divisi-b
+  name: Violins II - Divisi B
+  family: strings
+  role: divisi
+  source: Second-violin division B
+  stereo:
+    center: -25
+    half_width: 18
+  rationale: Divisi A and B share the parent section center. The modestly narrower span is a trial,
+    not a mechanical half-width or an assumed left/right desk split; inside/outside players may interleave.
+- id: violas-divisi-a
+  name: Violas - Divisi A
+  family: strings
+  role: divisi
+  source: Viola division A
+  stereo:
+    center: 10
+    half_width: 18
+  rationale: Divisi A and B share the parent section center. The modestly narrower span is a trial,
+    not a mechanical half-width or an assumed left/right desk split; inside/outside players may interleave.
+- id: violas-divisi-b
+  name: Violas - Divisi B
+  family: strings
+  role: divisi
+  source: Viola division B
+  stereo:
+    center: 10
+    half_width: 18
+  rationale: Divisi A and B share the parent section center. The modestly narrower span is a trial,
+    not a mechanical half-width or an assumed left/right desk split; inside/outside players may interleave.
+- id: cellos-divisi-a
+  name: Cellos - Divisi A
+  family: strings
+  role: divisi
+  source: Cello division A
+  stereo:
+    center: 45
+    half_width: 20
+  rationale: Divisi A and B share the parent section center. The modestly narrower span is a trial,
+    not a mechanical half-width or an assumed left/right desk split; inside/outside players may interleave.
+- id: cellos-divisi-b
+  name: Cellos - Divisi B
+  family: strings
+  role: divisi
+  source: Cello division B
+  stereo:
+    center: 45
+    half_width: 20
+  rationale: Divisi A and B share the parent section center. The modestly narrower span is a trial,
+    not a mechanical half-width or an assumed left/right desk split; inside/outside players may interleave.
+- id: violin-featured
+  name: Featured Violin
+  family: strings
+  role: featured-soloist
+  source: Featured violin
+  stereo:
+    center: 0
+    half_width: 12
+  rationale: Featured front-center mix role, separate from a principal at the section seat. Actual
+    concerto orientation may differ; a true mono source should use native track pan.
+- id: viola-featured
+  name: Featured Viola
+  family: strings
+  role: featured-soloist
+  source: Featured viola
+  stereo:
+    center: 0
+    half_width: 10
+  rationale: Featured front-center mix role, separate from a principal at the section seat. Actual
+    concerto orientation may differ; a true mono source should use native track pan.
+- id: cello-featured
+  name: Featured Cello
+  family: strings
+  role: featured-soloist
+  source: Featured cello
+  stereo:
+    center: 0
+    half_width: 12
+  rationale: Featured front-center mix role, separate from a principal at the section seat. Actual
+    concerto orientation may differ; a true mono source should use native track pan.
+- id: double-bass-featured
+  name: Featured Double Bass
+  family: strings
+  role: featured-soloist
+  source: Featured double bass
+  stereo:
+    center: 0
+    half_width: 8
+  rationale: Featured front-center mix role, separate from a principal at the section seat. Actual
+    concerto orientation may differ; a true mono source should use native track pan.
+- id: high-strings
+  name: High Strings
+  family: strings
+  role: combined-source
+  source: Combined upper strings patch or track
+  members:
+  - violins-1-section
+  - violins-2-section
+  - violas-section
+  stereo:
+    center: -27.5
+    half_width: 62.5
+  rationale: High means both violin sections plus violas in this bank, as in one documented vendor
+    grouping; other products may exclude violas. This describes a combined source, not extra processing
+    on a bus of already-placed tracks.
+- id: low-strings
+  name: Low Strings
+  family: strings
+  role: combined-source
+  source: Combined lower strings patch or track
+  members:
+  - cellos-section
+  - double-basses-section
+  stereo:
+    center: 50.0
+    half_width: 35.0
+  rationale: Low means cellos plus double basses. This describes a combined source, not extra processing
+    on a bus of already-placed tracks.
+- id: full-strings
+  name: All Strings
+  family: strings
+  role: combined-source
+  source: Complete strings patch or track
+  members:
+  - violins-1-section
+  - violins-2-section
+  - violas-section
+  - cellos-section
+  - double-basses-section
+  stereo:
+    center: -2.5
+    half_width: 87.5
+  rationale: All means the five orchestral string sections, not duplicated principals or featured
+    soloists. This describes a combined source, not extra processing on a bus of already-placed tracks.

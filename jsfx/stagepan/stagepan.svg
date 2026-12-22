@@ -3,27 +3,27 @@
   <desc id="description">A soft highlight runs from 80L to 20L and fades into black. The midpoint tick is at 50L. Width is 30% and original Side gain is −10.5 dB.</desc>
   <defs>
     <linearGradient id="glowL" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="95" y2="0">
-      <stop offset="0" stop-color="#0d211f" stop-opacity="0"/>
-      <stop offset=".2" stop-color="#0d211f" stop-opacity=".104"/>
-      <stop offset=".4" stop-color="#0d211f" stop-opacity=".352"/>
-      <stop offset=".6" stop-color="#0d211f" stop-opacity=".648"/>
-      <stop offset=".8" stop-color="#0d211f" stop-opacity=".896"/>
-      <stop offset="1" stop-color="#0d211f"/>
+      <stop offset="0" stop-color="#112c28" stop-opacity="0"/>
+      <stop offset=".2" stop-color="#112c28" stop-opacity=".104"/>
+      <stop offset=".4" stop-color="#112c28" stop-opacity=".352"/>
+      <stop offset=".6" stop-color="#112c28" stop-opacity=".648"/>
+      <stop offset=".8" stop-color="#112c28" stop-opacity=".896"/>
+      <stop offset="1" stop-color="#112c28"/>
     </linearGradient>
     <linearGradient id="glowR" gradientUnits="userSpaceOnUse" x1="462" y1="0" x2="324" y2="0">
-      <stop offset="0" stop-color="#0d211f" stop-opacity="0"/>
-      <stop offset=".2" stop-color="#0d211f" stop-opacity=".104"/>
-      <stop offset=".4" stop-color="#0d211f" stop-opacity=".352"/>
-      <stop offset=".6" stop-color="#0d211f" stop-opacity=".648"/>
-      <stop offset=".8" stop-color="#0d211f" stop-opacity=".896"/>
-      <stop offset="1" stop-color="#0d211f"/>
+      <stop offset="0" stop-color="#112c28" stop-opacity="0"/>
+      <stop offset=".2" stop-color="#112c28" stop-opacity=".104"/>
+      <stop offset=".4" stop-color="#112c28" stop-opacity=".352"/>
+      <stop offset=".6" stop-color="#112c28" stop-opacity=".648"/>
+      <stop offset=".8" stop-color="#112c28" stop-opacity=".896"/>
+      <stop offset="1" stop-color="#112c28"/>
     </linearGradient>
     <linearGradient id="fade" x2="0%" y2="100%"><stop stop-color="black" stop-opacity="0"/><stop offset="1" stop-color="black"/></linearGradient>
   </defs>
   <rect width="800" height="220" rx="8" fill="#000"/>
   <g transform="translate(0 51) scale(1 1.13115)">
   <rect x="0" y="0" width="95" height="122" fill="url(#glowL)"/>
-  <rect x="95" y="0" width="229" height="122" fill="#0d211f"/>
+  <rect x="95" y="0" width="229" height="122" fill="#112c28"/>
   <rect x="324" y="0" width="138" height="122" fill="url(#glowR)"/>
   <rect width="800" height="122" fill="url(#fade)"/>
   </g>

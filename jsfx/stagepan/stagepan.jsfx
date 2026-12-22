@@ -1,7 +1,9 @@
 desc:StagePan
 // @description StagePan
-// @version 0.3.0
+// @version 0.4.0
 // @author solyarisoftware
+// @provides
+//   [effect] presets/StagePan-Orchestra-Modern.RPL
 // @about
 //   Move both sides of a stereo recording on one ruler. Drag down to narrow,
 //   cross mono and reverse the pair. Drag up to return to normal stereo.
@@ -13,20 +15,30 @@ desc:StagePan
 //   marks destinations, not sound boundaries. Side gain is not a meter.
 //   Below 110 pixels high, the segment stays on an unlabeled ruler.
 //
+//   Orchestral Starting Points (0.4.0+): 113 presets in one Modern library.
+//   ReaPack downloads the RPL file; it does not import presets into the preset list.
+//   Under the REAPER resource path, open:
+//   Effects/solyarisoftware reaper/jsfx/stagepan/presets/
+//   Back up user presets with + > Export preset library (.rpl), then use
+//   + > Import preset library (.rpl) to load
+//   StagePan-Orchestra-Modern.RPL.
+//   See the preset guide for charts and downloads. Adjust by ear.
+//
 //   BETA: parameter order and preset compatibility are fixed for 0.x. Leave
 //   headroom: summing identical channels at one edge can add 6 dB.
 //
-//   The jsfx/stagepan package has a new ReaPack identity; the code remains 0.3.0.
+//   The move to jsfx/stagepan changed the ReaPack package identity in 0.3.0.
 //   See the explicit migration instructions before replacing old instances:
 //   https://github.com/solyarisoftware/reaper/blob/master/docs/jsfx-package-migration.md
 // @link
 //   Documentation https://github.com/solyarisoftware/reaper/tree/master/jsfx/stagepan
+//   Preset guide https://github.com/solyarisoftware/reaper/blob/master/jsfx/stagepan/PRESETS.md
 //   Issues https://github.com/solyarisoftware/reaper/issues
 // @changelog
-//   The upper ruler has a midpoint tick, downward fade, in-plot hints and one status row.
-//   Right-click for actions or Alt + click the tick to mirror position without swapping inputs.
+//   A slightly brighter glow makes the stereo span easier to see.
+//   Import 113 Modern orchestral starting points from one optional preset library included with StagePan.
 
-version: 0.3.0
+version: 0.4.0
 author: solyarisoftware
 options:no_meter
 slider1:-100<-100,100,0>-Left destination (%)
@@ -103,7 +115,7 @@ paint(0,0,0); gfx_rect(0,0,gfx_w,gfx_h);
 // Reserve ruler and status rows before sizing the interactive plot.
 fs=bound(floor(min(gfx_w/19,gfx_h/7)),9,14);
 gfx_setfont(4,"Arial",max(10,fs-3));
-gfx_measurestr("v0.3.0",version_w,version_h);
+gfx_measurestr("v0.4.0",version_w,version_h);
 gfx_setfont(3,"Arial",max(10,fs-1));
 gfx_measurestr("100R",scale_w,scale_h);
 status_y=gfx_h-scale_h/2-6;
@@ -132,11 +144,17 @@ rev=slider1>slider2;
 gfx_setfont(1,"Arial",fs);
 !strip_mode ? (
   // The highlight fades softly outside the destinations; it is a cue, not an energy meter.
-  hr=0.05; hg=0.13; hb=0.12;
-  rev ? (hr=0.16; hg=0.10; hb=0.07;);
+  hr=0.076; hg=0.198; hb=0.182;
+  rev ? (hr=0.243; hg=0.152; hb=0.106;);
   gfw=bound(0.30*abs(xr-xl)+0.09*length,0.09*length,0.30*length);
   glo=floor(min(xl,xr)); ghi=max(glo+1,ceil(max(xl,xr)));
-  paint(hr,hg,hb); gfx_rect(glo,cy,ghi-glo,fade_h);
+  // Offset the visual weight of the two handles on wide spans.
+  gmid=floor((glo+ghi)/2);
+  // Reach most of the lift at moderate widths, fading smoothly to zero at mono.
+  glow_width=abs(xr-xl)/length;
+  lift=1+0.48*glow_width/(0.20+glow_width);
+  glow_seg(glo,gmid-glo,fade_h,hr,hg,hb,1,lift);
+  glow_seg(gmid,ghi-gmid,fade_h,hr,hg,hb,lift,1);
   gl0=max(0,floor(glo-gfw)); glen=glo-gl0;
   i=0; loop(5,
     gx0=gl0+floor(glen*i/5); gx1=gl0+floor(glen*(i+1)/5);
@@ -206,7 +224,7 @@ paint(0.96,0.98,1);
   rev ? paint(1,0.66,0.42) : paint(0.44,0.88,0.77);
   label(8+state_w/2,status_y,#state);
   gfx_setfont(4); paint(0.60,0.66,0.71);
-  gfx_w>state_w+version_w+24 ? label(gfx_w-version_w/2-8,status_y,"v0.3.0");
+  gfx_w>state_w+version_w+24 ? label(gfx_w-version_w/2-8,status_y,"v0.4.0");
   gfx_setfont(3);
 );
 // Hit testing stays active even when the status and hints are hidden.

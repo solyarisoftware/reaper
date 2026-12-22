@@ -8,15 +8,15 @@ A wide piano sounds great on its own, but now the singer needs room in the cente
 
 **Drag down to narrow. Release, then drag the white midpoint tick sideways to move.** Double-click the empty ruler to hear the original again.
 
-[Install](#install) · [Quick start](#quick-start) · [Musical examples](#musical-examples) · [Mouse guide](#mouse-guide) · [FAQ](#faq) · [Technical reference](TECHNICAL.md) · [Feedback](#feedback)
+[Install](#install) · [Orchestral presets](#orchestral-starting-points) · [Quick start](#quick-start) · [Musical examples](#musical-examples) · [Mouse guide](#mouse-guide) · [FAQ](#faq) · [Technical reference](TECHNICAL.md) · [Feedback](#feedback)
 
 > [!NOTE]
-> **[BETA](../../CONTRIBUTING.md#maturity-levels) · 0.3.0** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
+> **[BETA](../../CONTRIBUTING.md#maturity-levels) · 0.4.0** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
 
 ## Install
 
 > [!IMPORTANT]
-> The `jsfx/stagepan` package has a new ReaPack identity; StagePan remains at 0.3.0.
+> The `jsfx/stagepan` package has a new ReaPack identity since the 0.3.0 migration.
 > Use the [recommended clean reinstall](../../docs/jsfx-package-migration.md#recommended-clean-reinstall),
 > then check and replace instances in existing projects.
 
@@ -30,6 +30,12 @@ A wide piano sounds great on its own, but now the singer needs room in the cente
 3. On a stereo track, add **JS: StagePan** after the instrument or recording.
 
 [No ReaPack? Install manually](#manual-installation)
+
+## Orchestral Starting Points
+
+StagePan 0.4.0 includes **113 Modern orchestral presets in one optional library**. ReaPack downloads `StagePan-Orchestra-Modern.RPL`. Import it once from the **+** preset menu. Back up your user presets first.
+
+[Get and import presets](PRESETS.md) · [Compare stereo placements](PRESETS.md#stereo-charts) · [Suggest a preset](https://github.com/solyarisoftware/reaper/discussions/50)
 
 ## Quick start
 
@@ -66,7 +72,7 @@ Try these by dragging **L** and **R** horizontally, one at a time. **80L** means
 
 ![One possible seating layout. Strings cover broad spans, with first violins on the left and cellos on the right. Woodwinds occupy narrower spans.](orchestral-spans.svg)
 
-Each line represents a **separate track**. The white vertical ticks mark the midpoints. These are listening exercises, not bundled presets or seating rules. If a library was recorded in place, compare against the original before changing the whole orchestra.
+Each line represents a **separate track**. The white vertical ticks mark the midpoints. These manual examples are listening exercises, not seating rules or a complete preset list. The optional [Orchestral Starting Points](#orchestral-starting-points) library provides named presets. If a library was recorded in place, compare against the original before changing the whole orchestra.
 
 ## Mouse guide
 
@@ -131,7 +137,7 @@ Keeping both inputs isn't the same as keeping the original sound. StagePan adds 
 
 ### Manual installation
 
-Without [ReaPack](https://reapack.com/), download [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/jsfx/stagepan/stagepan.jsfx). Choose **Options → Show REAPER resource path in explorer/finder**, put the file in `Effects/jsfx/stagepan/` and refresh the FX browser. No companion files required. Use one installation method, not both.
+Without [ReaPack](https://reapack.com/), download [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/jsfx/stagepan/stagepan.jsfx). Choose **Options → Show REAPER resource path in explorer/finder**, put the file in `Effects/jsfx/stagepan/` and refresh the FX browser. The panner needs no companion files to process audio. Download the [optional `.RPL` library](PRESETS.md) if you want named orchestral starting points. Use one installation method for the effect, not both.
 
 ## Background
 
@@ -145,4 +151,4 @@ I designed StagePan independently and developed it with the help of an AI coding
 
 [What happens to the tone of your ensemble when you narrow it?](https://github.com/solyarisoftware/reaper/discussions/54) Share a listening comparison.
 
-**Ideas under discussion, not released features:** [Orchestral presets](https://github.com/solyarisoftware/reaper/discussions/50) · [Stereo energy overlay](https://github.com/solyarisoftware/reaper/discussions/51) · [StageDistance](https://github.com/solyarisoftware/reaper/discussions/52) · [StageView](https://github.com/solyarisoftware/reaper/discussions/53)
+**Ideas under discussion, not released features:** [Stereo energy overlay](https://github.com/solyarisoftware/reaper/discussions/51) · [StageDistance](https://github.com/solyarisoftware/reaper/discussions/52) · [StageView](https://github.com/solyarisoftware/reaper/discussions/53)

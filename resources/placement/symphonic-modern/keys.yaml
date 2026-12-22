@@ -1,0 +1,66 @@
+schema: 2
+layout: symphonic-modern
+perspective: conductor
+group: keys
+entries:
+- id: piano-orchestral
+  name: Piano
+  family: keyboards
+  role: instrument
+  source: Orchestral piano
+  stereo:
+    center: -62
+    half_width: 25
+  rationale: Adjacent left-side harp/keyboard cluster, supported as one actual scoring layout; internal
+    recorded stereo width is not the instrument's stage footprint.
+- id: celesta
+  name: Celesta
+  family: keyboards
+  role: instrument
+  source: Celesta
+  stereo:
+    center: -42
+    half_width: 12
+  rationale: Adjacent left-side harp/keyboard cluster, supported as one actual scoring layout; internal
+    recorded stereo width is not the instrument's stage footprint.
+- id: harpsichord
+  name: Harpsichord
+  family: keyboards
+  role: instrument
+  source: Harpsichord
+  stereo:
+    center: -45
+    half_width: 18
+  rationale: Adjacent left-side harp/keyboard cluster, supported as one actual scoring layout; internal
+    recorded stereo width is not the instrument's stage footprint. Modern orchestral-role assumption;
+    continuo/chamber use can require another position.
+- id: organ
+  name: Organ
+  family: keyboards
+  role: instrument
+  source: Organ
+  stereo:
+    center: 0
+    half_width: 100
+  rationale: Identity preserves the recorded organ image because pipe divisions and venue placement
+    are unknown. Console location does not establish the acoustic source position; this is deliberately
+    not arbitrary narrowing.
+- id: accordion
+  name: Accordion
+  family: free-reeds
+  role: instrument
+  source: Accordion
+  stereo:
+    center: -32
+    half_width: 16
+  rationale: Optional free-reed part near keyboards; keep some stereo spread for the two hands.
+- id: piano-featured
+  name: Featured Concert Grand
+  family: keyboards
+  role: featured-soloist
+  source: Featured concert grand piano
+  stereo:
+    center: 0
+    half_width: 45
+  rationale: Featured front-center mix focus with a broader keyboard span; concerto position, piano
+    orientation and microphone setup can differ.

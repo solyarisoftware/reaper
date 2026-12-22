@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="1243" viewBox="0 0 1160 1243" font-family="DejaVu Sans, sans-serif">
+<title>Orchestra at a glance — StagePan</title>
+<rect width="100%" height="100%" fill="#101824"/>
+<text x="26" y="43" fill="#e8eef8" font-size="30" text-anchor="start">Orchestra at a glance</text>
+<text x="1132" y="41" fill="#9db1cd" font-size="15" text-anchor="end">STAGEPAN   /   MODERN • AMERICAN</text>
+<text x="26" y="78" fill="#e8eef8" font-size="17" text-anchor="start">Conductor view   /   Bar = input destinations   •   Dot = midpoint   /   Rows show alternatives, not depth or chairs.</text>
+<rect y="100" width="1160" height="36" fill="#1e2b3c"/>
+<text x="26" y="124" fill="#f6bc74" font-size="16" text-anchor="start">STRINGS</text>
+<text x="1132" y="124" fill="#f6bc74" font-size="14" text-anchor="end">L   /   R</text>
+<text x="340" y="124" fill="#c2d2e8" font-size="14" text-anchor="middle">100L</text>
+<path d="M340 136v163" stroke="#2d4056"/>
+<text x="505" y="124" fill="#c2d2e8" font-size="14" text-anchor="middle">50L</text>
+<path d="M505 136v163" stroke="#2d4056"/>
+<text x="670" y="124" fill="#c2d2e8" font-size="14" text-anchor="middle">C</text>
+<path d="M670 136v163" stroke="#6b829d"/>
+<text x="835" y="124" fill="#c2d2e8" font-size="14" text-anchor="middle">50R</text>
+<path d="M835 136v163" stroke="#2d4056"/>
+<text x="1000" y="124" fill="#c2d2e8" font-size="14" text-anchor="middle">100R</text>
+<path d="M1000 136v163" stroke="#2d4056"/>
+<text x="26" y="160" fill="#e8eef8" font-size="16" text-anchor="start">Violins I</text>
+<path d="M373 154H604" stroke="#f6bc74" stroke-width="8" stroke-linecap="round"/>
+<circle cx="488.5" cy="154" r="5" fill="#101824" stroke="#f6bc74" stroke-width="2"/>
+<text x="1132" y="159" fill="#c2d2e8" font-size="15" text-anchor="end">-90 / -20</text>
+<text x="26" y="191" fill="#e8eef8" font-size="16" text-anchor="start">Violins II</text>
+<path d="M505 185H670" stroke="#f6bc74" stroke-width="8" stroke-linecap="round"/>
+<circle cx="587.5" cy="185" r="5" fill="#101824" stroke="#f6bc74" stroke-width="2"/>
+<text x="1132" y="190" fill="#c2d2e8" font-size="15" text-anchor="end">-50 / 0</text>
+<text x="26" y="222" fill="#e8eef8" font-size="16" text-anchor="start">Violas</text>
+<path d="M620.5 216H785.5" stroke="#f6bc74" stroke-width="8" stroke-linecap="round"/>
+<circle cx="703" cy="216" r="5" fill="#101824" stroke="#f6bc74" stroke-width="2"/>
+<text x="1132" y="221" fill="#c2d2e8" font-size="15" text-anchor="end">-15 / 35</text>
+<text x="26" y="253" fill="#e8eef8" font-size="16" text-anchor="start">Cellos</text>
+<path d="M719.5 247H917.5" stroke="#f6bc74" stroke-width="8" stroke-linecap="round"/>
+<circle cx="818.5" cy="247" r="5" fill="#101824" stroke="#f6bc74" stroke-width="2"/>
+<text x="1132" y="252" fill="#c2d2e8" font-size="15" text-anchor="end">15 / 75</text>
+<text x="26" y="284" fill="#e8eef8" font-size="16" text-anchor="start">Double Basses</text>
+<path d="M818.5 278H950.5" stroke="#f6bc74" stroke-width="8" stroke-linecap="round"/>
+<circle cx="884.5" cy="278" r="5" fill="#101824" stroke="#f6bc74" stroke-width="2"/>
+<text x="1132" y="283" fill="#c2d2e8" font-size="15" text-anchor="end">45 / 85</text>
+<rect y="309" width="1160" height="36" fill="#1e2b3c"/>
+<text x="26" y="333" fill="#5bdbbd" font-size="16" text-anchor="start">WOODWINDS</text>
+<text x="1132" y="333" fill="#5bdbbd" font-size="14" text-anchor="end">L   /   R</text>
+<text x="340" y="333" fill="#c2d2e8" font-size="14" text-anchor="middle">100L</text>
+<path d="M340 345v132" stroke="#2d4056"/>
+<text x="505" y="333" fill="#c2d2e8" font-size="14" text-anchor="middle">50L</text>
+<path d="M505 345v132" stroke="#2d4056"/>
+<text x="670" y="333" fill="#c2d2e8" font-size="14" text-anchor="middle">C</text>
+<path d="M670 345v132" stroke="#6b829d"/>
+<text x="835" y="333" fill="#c2d2e8" font-size="14" text-anchor="middle">50R</text>
+<path d="M835 345v132" stroke="#2d4056"/>
+<text x="1000" y="333" fill="#c2d2e8" font-size="14" text-anchor="middle">100R</text>
+<path d="M1000 345v132" stroke="#2d4056"/>
+<text x="26" y="369" fill="#e8eef8" font-size="16" text-anchor="start">Flutes</text>
+<path d="M584.2 363H663.4" stroke="#5bdbbd" stroke-width="8" stroke-linecap="round"/>
+<circle cx="623.8" cy="363" r="5" fill="#101824" stroke="#5bdbbd" stroke-width="2"/>
+<text x="1132" y="368" fill="#c2d2e8" font-size="15" text-anchor="end">-26 / -2</text>
+<text x="26" y="400" fill="#e8eef8" font-size="16" text-anchor="start">Oboes</text>
+<path d="M676.6 394H755.8" stroke="#5bdbbd" stroke-width="8" stroke-linecap="round"/>
+<circle cx="716.2" cy="394" r="5" fill="#101824" stroke="#5bdbbd" stroke-width="2"/>
+<text x="1132" y="399" fill="#c2d2e8" font-size="15" text-anchor="end">2 / 26</text>
+<text x="26" y="431" fill="#e8eef8" font-size="16" text-anchor="start">Clarinets</text>
+<path d="M584.2 425H663.4" stroke="#5bdbbd" stroke-width="8" stroke-linecap="round"/>
+<circle cx="623.8" cy="425" r="5" fill="#101824" stroke="#5bdbbd" stroke-width="2"/>
+<text x="1132" y="430" fill="#c2d2e8" font-size="15" text-anchor="end">-26 / -2</text>
+<text x="26" y="462" fill="#e8eef8" font-size="16" text-anchor="start">Bassoons</text>
+<path d="M683.2 456H769" stroke="#5bdbbd" stroke-width="8" stroke-linecap="round"/>
+<circle cx="726.1" cy="456" r="5" fill="#101824" stroke="#5bdbbd" stroke-width="2"/>
+<text x="1132" y="461" fill="#c2d2e8" font-size="15" text-anchor="end">4 / 30</text>
+<rect y="487" width="1160" height="36" fill="#1e2b3c"/>
+<text x="26" y="511" fill="#ff907e" font-size="16" text-anchor="start">BRASS</text>
+<text x="1132" y="511" fill="#ff907e" font-size="14" text-anchor="end">L   /   R</text>
+<text x="340" y="511" fill="#c2d2e8" font-size="14" text-anchor="middle">100L</text>
+<path d="M340 523v132" stroke="#2d4056"/>
+<text x="505" y="511" fill="#c2d2e8" font-size="14" text-anchor="middle">50L</text>
+<path d="M505 523v132" stroke="#2d4056"/>
+<text x="670" y="511" fill="#c2d2e8" font-size="14" text-anchor="middle">C</text>
+<path d="M670 523v132" stroke="#6b829d"/>
+<text x="835" y="511" fill="#c2d2e8" font-size="14" text-anchor="middle">50R</text>
+<path d="M835 523v132" stroke="#2d4056"/>
+<text x="1000" y="511" fill="#c2d2e8" font-size="14" text-anchor="middle">100R</text>
+<path d="M1000 523v132" stroke="#2d4056"/>
+<text x="26" y="547" fill="#e8eef8" font-size="16" text-anchor="start">Horns</text>
+<path d="M458.8 541H610.6" stroke="#ff907e" stroke-width="8" stroke-linecap="round"/>
+<circle cx="534.7" cy="541" r="5" fill="#101824" stroke="#ff907e" stroke-width="2"/>
+<text x="1132" y="546" fill="#c2d2e8" font-size="15" text-anchor="end">-64 / -18</text>
+<text x="26" y="578" fill="#e8eef8" font-size="16" text-anchor="start">Trumpets</text>
+<path d="M703 572H835" stroke="#ff907e" stroke-width="8" stroke-linecap="round"/>
+<circle cx="769" cy="572" r="5" fill="#101824" stroke="#ff907e" stroke-width="2"/>
+<text x="1132" y="577" fill="#c2d2e8" font-size="15" text-anchor="end">10 / 50</text>
+<text x="26" y="609" fill="#e8eef8" font-size="16" text-anchor="start">Trombones</text>
+<path d="M742.6 603H887.8" stroke="#ff907e" stroke-width="8" stroke-linecap="round"/>
+<circle cx="815.2" cy="603" r="5" fill="#101824" stroke="#ff907e" stroke-width="2"/>
+<text x="1132" y="608" fill="#c2d2e8" font-size="15" text-anchor="end">22 / 66</text>
+<text x="26" y="640" fill="#e8eef8" font-size="16" text-anchor="start">Tuba</text>
+<path d="M881.2 634H934" stroke="#ff907e" stroke-width="8" stroke-linecap="round"/>
+<circle cx="907.6" cy="634" r="5" fill="#101824" stroke="#ff907e" stroke-width="2"/>
+<text x="1132" y="639" fill="#c2d2e8" font-size="15" text-anchor="end">64 / 80</text>
+<rect y="665" width="1160" height="36" fill="#1e2b3c"/>
+<text x="26" y="689" fill="#b4a1ff" font-size="16" text-anchor="start">PERCUSSION</text>
+<text x="1132" y="689" fill="#b4a1ff" font-size="14" text-anchor="end">L   /   R</text>
+<text x="340" y="689" fill="#c2d2e8" font-size="14" text-anchor="middle">100L</text>
+<path d="M340 701v132" stroke="#2d4056"/>
+<text x="505" y="689" fill="#c2d2e8" font-size="14" text-anchor="middle">50L</text>
+<path d="M505 701v132" stroke="#2d4056"/>
+<text x="670" y="689" fill="#c2d2e8" font-size="14" text-anchor="middle">C</text>
+<path d="M670 701v132" stroke="#6b829d"/>
+<text x="835" y="689" fill="#c2d2e8" font-size="14" text-anchor="middle">50R</text>
+<path d="M835 701v132" stroke="#2d4056"/>
+<text x="1000" y="689" fill="#c2d2e8" font-size="14" text-anchor="middle">100R</text>
+<path d="M1000 701v132" stroke="#2d4056"/>
+<text x="26" y="725" fill="#e8eef8" font-size="16" text-anchor="start">Timpani</text>
+<path d="M610.6 719H729.4" stroke="#b4a1ff" stroke-width="8" stroke-linecap="round"/>
+<circle cx="670" cy="719" r="5" fill="#101824" stroke="#b4a1ff" stroke-width="2"/>
+<text x="1132" y="724" fill="#c2d2e8" font-size="15" text-anchor="end">-18 / 18</text>
+<text x="26" y="756" fill="#e8eef8" font-size="16" text-anchor="start">Bass Drum</text>
+<path d="M538 750H577.6" stroke="#b4a1ff" stroke-width="8" stroke-linecap="round"/>
+<circle cx="557.8" cy="750" r="5" fill="#101824" stroke="#b4a1ff" stroke-width="2"/>
+<text x="1132" y="755" fill="#c2d2e8" font-size="15" text-anchor="end">-40 / -28</text>
+<text x="26" y="787" fill="#e8eef8" font-size="16" text-anchor="start">Snare Drum</text>
+<path d="M564.4 781H604" stroke="#b4a1ff" stroke-width="8" stroke-linecap="round"/>
+<circle cx="584.2" cy="781" r="5" fill="#101824" stroke="#b4a1ff" stroke-width="2"/>
+<text x="1132" y="786" fill="#c2d2e8" font-size="15" text-anchor="end">-32 / -20</text>
+<text x="26" y="818" fill="#e8eef8" font-size="16" text-anchor="start">Crash Cymbals</text>
+<path d="M524.8 812H564.4" stroke="#b4a1ff" stroke-width="8" stroke-linecap="round"/>
+<circle cx="544.6" cy="812" r="5" fill="#101824" stroke="#b4a1ff" stroke-width="2"/>
+<text x="1132" y="817" fill="#c2d2e8" font-size="15" text-anchor="end">-44 / -32</text>
+<rect y="843" width="1160" height="36" fill="#1e2b3c"/>
+<text x="26" y="867" fill="#8ecbff" font-size="16" text-anchor="start">KEYS</text>
+<text x="1132" y="867" fill="#8ecbff" font-size="14" text-anchor="end">L   /   R</text>
+<text x="340" y="867" fill="#c2d2e8" font-size="14" text-anchor="middle">100L</text>
+<path d="M340 879v39" stroke="#2d4056"/>
+<text x="505" y="867" fill="#c2d2e8" font-size="14" text-anchor="middle">50L</text>
+<path d="M505 879v39" stroke="#2d4056"/>
+<text x="670" y="867" fill="#c2d2e8" font-size="14" text-anchor="middle">C</text>
+<path d="M670 879v39" stroke="#6b829d"/>
+<text x="835" y="867" fill="#c2d2e8" font-size="14" text-anchor="middle">50R</text>
+<path d="M835 879v39" stroke="#2d4056"/>
+<text x="1000" y="867" fill="#c2d2e8" font-size="14" text-anchor="middle">100R</text>
+<path d="M1000 879v39" stroke="#2d4056"/>
+<text x="26" y="903" fill="#e8eef8" font-size="16" text-anchor="start">Piano</text>
+<path d="M382.9 897H547.9" stroke="#8ecbff" stroke-width="8" stroke-linecap="round"/>
+<circle cx="465.4" cy="897" r="5" fill="#101824" stroke="#8ecbff" stroke-width="2"/>
+<text x="1132" y="902" fill="#c2d2e8" font-size="15" text-anchor="end">-87 / -37</text>
+<rect y="928" width="1160" height="36" fill="#1e2b3c"/>
+<text x="26" y="952" fill="#e7dc85" font-size="16" text-anchor="start">PLUCKED</text>
+<text x="1132" y="952" fill="#e7dc85" font-size="14" text-anchor="end">L   /   R</text>
+<text x="340" y="952" fill="#c2d2e8" font-size="14" text-anchor="middle">100L</text>
+<path d="M340 964v39" stroke="#2d4056"/>
+<text x="505" y="952" fill="#c2d2e8" font-size="14" text-anchor="middle">50L</text>
+<path d="M505 964v39" stroke="#2d4056"/>
+<text x="670" y="952" fill="#c2d2e8" font-size="14" text-anchor="middle">C</text>
+<path d="M670 964v39" stroke="#6b829d"/>
+<text x="835" y="952" fill="#c2d2e8" font-size="14" text-anchor="middle">50R</text>
+<path d="M835 964v39" stroke="#2d4056"/>
+<text x="1000" y="952" fill="#c2d2e8" font-size="14" text-anchor="middle">100R</text>
+<path d="M1000 964v39" stroke="#2d4056"/>
+<text x="26" y="988" fill="#e8eef8" font-size="16" text-anchor="start">Harps</text>
+<path d="M406 982H554.5" stroke="#e7dc85" stroke-width="8" stroke-linecap="round"/>
+<circle cx="480.25" cy="982" r="5" fill="#101824" stroke="#e7dc85" stroke-width="2"/>
+<text x="1132" y="987" fill="#c2d2e8" font-size="15" text-anchor="end">-80 / -35</text>
+<rect y="1013" width="1160" height="36" fill="#1e2b3c"/>
+<text x="26" y="1037" fill="#fdacd3" font-size="16" text-anchor="start">CHOIR</text>
+<text x="1132" y="1037" fill="#fdacd3" font-size="14" text-anchor="end">L   /   R</text>
+<text x="340" y="1037" fill="#c2d2e8" font-size="14" text-anchor="middle">100L</text>
+<path d="M340 1049v132" stroke="#2d4056"/>
+<text x="505" y="1037" fill="#c2d2e8" font-size="14" text-anchor="middle">50L</text>
+<path d="M505 1049v132" stroke="#2d4056"/>
+<text x="670" y="1037" fill="#c2d2e8" font-size="14" text-anchor="middle">C</text>
+<path d="M670 1049v132" stroke="#6b829d"/>
+<text x="835" y="1037" fill="#c2d2e8" font-size="14" text-anchor="middle">50R</text>
+<path d="M835 1049v132" stroke="#2d4056"/>
+<text x="1000" y="1037" fill="#c2d2e8" font-size="14" text-anchor="middle">100R</text>
+<path d="M1000 1049v132" stroke="#2d4056"/>
+<text x="26" y="1073" fill="#e8eef8" font-size="16" text-anchor="start">Sopranos</text>
+<path d="M415.9 1067H561.1" stroke="#fdacd3" stroke-width="8" stroke-linecap="round"/>
+<circle cx="488.5" cy="1067" r="5" fill="#101824" stroke="#fdacd3" stroke-width="2"/>
+<text x="1132" y="1072" fill="#c2d2e8" font-size="15" text-anchor="end">-77 / -33</text>
+<text x="26" y="1104" fill="#e8eef8" font-size="16" text-anchor="start">Altos</text>
+<path d="M538 1098H683.2" stroke="#fdacd3" stroke-width="8" stroke-linecap="round"/>
+<circle cx="610.6" cy="1098" r="5" fill="#101824" stroke="#fdacd3" stroke-width="2"/>
+<text x="1132" y="1103" fill="#c2d2e8" font-size="15" text-anchor="end">-40 / 4</text>
+<text x="26" y="1135" fill="#e8eef8" font-size="16" text-anchor="start">Tenors</text>
+<path d="M656.8 1129H802" stroke="#fdacd3" stroke-width="8" stroke-linecap="round"/>
+<circle cx="729.4" cy="1129" r="5" fill="#101824" stroke="#fdacd3" stroke-width="2"/>
+<text x="1132" y="1134" fill="#c2d2e8" font-size="15" text-anchor="end">-4 / 40</text>
+<text x="26" y="1166" fill="#e8eef8" font-size="16" text-anchor="start">Basses</text>
+<path d="M778.9 1160H924.1" stroke="#fdacd3" stroke-width="8" stroke-linecap="round"/>
+<circle cx="851.5" cy="1160" r="5" fill="#101824" stroke="#fdacd3" stroke-width="2"/>
+<text x="1132" y="1165" fill="#c2d2e8" font-size="15" text-anchor="end">33 / 77</text>
+<text x="26" y="1210" fill="#9db1cd" font-size="15" text-anchor="start">Stereo targets only   /   Compare with bypass before repositioning recorded ensembles.</text>
+</svg>

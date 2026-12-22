@@ -1,0 +1,76 @@
+schema: 2
+layout: symphonic-modern
+perspective: conductor
+group: plucked
+entries:
+- id: harp-1
+  name: Harp 1
+  family: harps
+  role: player
+  source: First orchestral harp
+  stereo:
+    center: -65
+    half_width: 15
+  rationale: Adjacent left-side harp/keyboard cluster, supported as one actual scoring layout; internal
+    recorded stereo width is not the instrument's stage footprint.
+- id: harp-2
+  name: Harp 2
+  family: harps
+  role: player
+  source: Second orchestral harp
+  stereo:
+    center: -50
+    half_width: 15
+  rationale: Adjacent left-side harp/keyboard cluster, supported as one actual scoring layout; internal
+    recorded stereo width is not the instrument's stage footprint.
+- id: harps-section
+  name: Harps
+  family: harps
+  role: pair
+  source: Combined orchestral harps
+  members:
+  - harp-1
+  - harp-2
+  stereo:
+    center: -57.5
+    half_width: 22.5
+  rationale: Two adjacent orchestral harps, not opposite-stage stereo channels. This describes a combined
+    source, not extra processing on a bus of already-placed tracks.
+- id: mandolin
+  name: Mandolin
+  family: mandolins
+  role: instrument
+  source: Mandolin
+  stereo:
+    center: -36
+    half_width: 10
+  rationale: Focused plucked part inside the harp cluster, not a featured soloist.
+- id: lute
+  name: Lute
+  family: lutes
+  role: instrument
+  source: Lute
+  stereo:
+    center: -22
+    half_width: 12
+  rationale: Continuo option near the inner strings; follow the actual continuo group.
+- id: harp-featured
+  name: Featured Harp
+  family: harps
+  role: featured-soloist
+  source: Featured harp
+  stereo:
+    center: 0
+    half_width: 25
+  rationale: Featured front-center mix focus, distinct from the left-side orchestral harp station;
+    microphone image determines whether this trial span is useful.
+- id: classical-guitar-featured
+  name: Featured Classical Guitar
+  family: guitars
+  role: featured-soloist
+  source: Classical guitar soloist
+  stereo:
+    center: 0
+    half_width: 12
+  rationale: Centered concerto soloist with a focused direct stereo image. Not a fixed seat in the
+    orchestra.

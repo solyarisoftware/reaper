@@ -1,0 +1,294 @@
+schema: 2
+layout: symphonic-modern
+perspective: conductor
+group: woodwinds
+entries:
+- id: piccolo
+  name: Piccolo
+  family: woodwinds
+  role: player
+  source: Piccolo
+  stereo:
+    center: -28
+    half_width: 8
+  rationale: Use the flute/piccolo family reference, left for flutes/clarinets and right for oboes/bassoons.
+    Individual offsets are design choices, not fixed chairs. If this is a doubling instrument of the
+    same player, keep that player's center instead.
+- id: flute-1
+  name: Flute 1
+  family: woodwinds
+  role: player
+  source: First flute
+  stereo:
+    center: -18
+    half_width: 8
+  rationale: Use the flute/piccolo family reference, left for flutes/clarinets and right for oboes/bassoons.
+    Individual offsets are design choices, not fixed chairs. If this is a doubling instrument of the
+    same player, keep that player's center instead.
+- id: flute-2
+  name: Flute 2
+  family: woodwinds
+  role: player
+  source: Second flute
+  stereo:
+    center: -10
+    half_width: 8
+  rationale: Use the flute/piccolo family reference, left for flutes/clarinets and right for oboes/bassoons.
+    Individual offsets are design choices, not fixed chairs. If this is a doubling instrument of the
+    same player, keep that player's center instead.
+- id: flutes-section
+  name: Flutes
+  family: woodwinds
+  role: section
+  source: Combined flute players
+  members:
+  - flute-1
+  - flute-2
+  stereo:
+    center: -14.0
+    half_width: 12.0
+  rationale: Two-player section reference; no auxiliary player is silently included. This describes
+    a combined source, not extra processing on a bus of already-placed tracks.
+- id: alto-flute
+  name: Alto Flute
+  family: woodwinds
+  role: player
+  source: Alto flute
+  stereo:
+    center: -22
+    half_width: 8
+  rationale: Use the flute/piccolo family reference, left for flutes/clarinets and right for oboes/bassoons.
+    Individual offsets are design choices, not fixed chairs. If this is a doubling instrument of the
+    same player, keep that player's center instead.
+- id: oboe-1
+  name: Oboe 1
+  family: woodwinds
+  role: player
+  source: First oboe
+  stereo:
+    center: 10
+    half_width: 8
+  rationale: Use the oboe/English-horn family reference, left for flutes/clarinets and right for oboes/bassoons.
+    Individual offsets are design choices, not fixed chairs. If this is a doubling instrument of the
+    same player, keep that player's center instead.
+- id: oboe-2
+  name: Oboe 2
+  family: woodwinds
+  role: player
+  source: Second oboe
+  stereo:
+    center: 18
+    half_width: 8
+  rationale: Use the oboe/English-horn family reference, left for flutes/clarinets and right for oboes/bassoons.
+    Individual offsets are design choices, not fixed chairs. If this is a doubling instrument of the
+    same player, keep that player's center instead.
+- id: oboes-section
+  name: Oboes
+  family: woodwinds
+  role: section
+  source: Combined oboe players
+  members:
+  - oboe-1
+  - oboe-2
+  stereo:
+    center: 14.0
+    half_width: 12.0
+  rationale: Two-player section reference; no auxiliary player is silently included. This describes
+    a combined source, not extra processing on a bus of already-placed tracks.
+- id: english-horn
+  name: English Horn
+  family: woodwinds
+  role: player
+  source: English horn
+  stereo:
+    center: 28
+    half_width: 8
+  rationale: Use the oboe/English-horn family reference, left for flutes/clarinets and right for oboes/bassoons.
+    Individual offsets are design choices, not fixed chairs. If this is a doubling instrument of the
+    same player, keep that player's center instead.
+- id: clarinet-1
+  name: Clarinet 1
+  family: woodwinds
+  role: player
+  source: First clarinet
+  stereo:
+    center: -18
+    half_width: 8
+  rationale: Use the clarinet family reference, left for flutes/clarinets and right for oboes/bassoons.
+    Individual offsets are design choices, not fixed chairs. If this is a doubling instrument of the
+    same player, keep that player's center instead.
+- id: clarinet-2
+  name: Clarinet 2
+  family: woodwinds
+  role: player
+  source: Second clarinet
+  stereo:
+    center: -10
+    half_width: 8
+  rationale: Use the clarinet family reference, left for flutes/clarinets and right for oboes/bassoons.
+    Individual offsets are design choices, not fixed chairs. If this is a doubling instrument of the
+    same player, keep that player's center instead.
+- id: clarinets-section
+  name: Clarinets
+  family: woodwinds
+  role: section
+  source: Combined clarinet players
+  members:
+  - clarinet-1
+  - clarinet-2
+  stereo:
+    center: -14.0
+    half_width: 12.0
+  rationale: Two-player section reference; no auxiliary player is silently included. This describes
+    a combined source, not extra processing on a bus of already-placed tracks.
+- id: bass-clarinet
+  name: Bass Clarinet
+  family: woodwinds
+  role: player
+  source: Bass clarinet
+  stereo:
+    center: -28
+    half_width: 8
+  rationale: Use the clarinet family reference, left for flutes/clarinets and right for oboes/bassoons.
+    Individual offsets are design choices, not fixed chairs. If this is a doubling instrument of the
+    same player, keep that player's center instead.
+- id: bassoon-1
+  name: Bassoon 1
+  family: woodwinds
+  role: player
+  source: First bassoon
+  stereo:
+    center: 12
+    half_width: 8
+  rationale: Use the bassoon family reference, left for flutes/clarinets and right for oboes/bassoons.
+    Individual offsets are design choices, not fixed chairs. If this is a doubling instrument of the
+    same player, keep that player's center instead.
+- id: bassoon-2
+  name: Bassoon 2
+  family: woodwinds
+  role: player
+  source: Second bassoon
+  stereo:
+    center: 22
+    half_width: 8
+  rationale: Use the bassoon family reference, left for flutes/clarinets and right for oboes/bassoons.
+    Individual offsets are design choices, not fixed chairs. If this is a doubling instrument of the
+    same player, keep that player's center instead.
+- id: bassoons-section
+  name: Bassoons
+  family: woodwinds
+  role: section
+  source: Combined bassoon players
+  members:
+  - bassoon-1
+  - bassoon-2
+  stereo:
+    center: 17.0
+    half_width: 13.0
+  rationale: Two-player section reference; no auxiliary player is silently included. This describes
+    a combined source, not extra processing on a bus of already-placed tracks.
+- id: contrabassoon
+  name: Contrabassoon
+  family: woodwinds
+  role: player
+  source: Contrabassoon
+  stereo:
+    center: 32
+    half_width: 8
+  rationale: Use the bassoon family reference, left for flutes/clarinets and right for oboes/bassoons.
+    Individual offsets are design choices, not fixed chairs. If this is a doubling instrument of the
+    same player, keep that player's center instead.
+- id: e-flat-clarinet
+  name: E-flat Clarinet
+  family: woodwinds
+  role: instrument
+  source: E-flat Clarinet
+  stereo:
+    center: -24
+    half_width: 8
+  rationale: Outer clarinet chair; match the doubling player if known.
+- id: alto-saxophone
+  name: Alto Saxophone
+  family: woodwinds
+  role: instrument
+  source: Alto Saxophone
+  stereo:
+    center: -8
+    half_width: 8
+  rationale: Optional reed voice just left of center, inside the clarinets.
+- id: tenor-saxophone
+  name: Tenor Saxophone
+  family: woodwinds
+  role: instrument
+  source: Tenor Saxophone
+  stereo:
+    center: 4
+    half_width: 8
+  rationale: Optional reed voice just right of center, adjacent to alto saxophone.
+- id: high-woodwinds
+  name: High Woodwinds
+  family: woodwinds
+  role: combined-source
+  source: Combined upper woodwind patch or track
+  members:
+  - piccolo
+  - flutes-section
+  - alto-flute
+  - oboes-section
+  - english-horn
+  - clarinets-section
+  stereo:
+    center: 0.0
+    half_width: 36.0
+  rationale: Chosen High membership includes piccolo/flutes, alto flute, oboes/English horn and clarinets.
+    English horn and alto flute are explicit bank choices; vendor inventories differ. This describes
+    a combined source, not extra processing on a bus of already-placed tracks.
+- id: low-woodwinds
+  name: Low Woodwinds
+  family: woodwinds
+  role: combined-source
+  source: Combined lower woodwind patch or track
+  members:
+  - bass-clarinet
+  - bassoons-section
+  - contrabassoon
+  stereo:
+    center: 2.0
+    half_width: 38.0
+  rationale: Low means bass clarinet, bassoons and contrabassoon; low register is not a far-right
+    spatial rule. This describes a combined source, not extra processing on a bus of already-placed
+    tracks.
+- id: full-woodwinds
+  name: All Woodwinds
+  family: woodwinds
+  role: combined-source
+  source: Complete woodwind patch or track
+  members:
+  - high-woodwinds
+  - low-woodwinds
+  stereo:
+    center: 2.0
+    half_width: 38.0
+  rationale: All is the union of this bank's defined wind groups; the same extrema as Low do not mean
+    identical content. This describes a combined source, not extra processing on a bus of already-placed
+    tracks.
+- id: flute-featured
+  name: Featured Flute
+  family: woodwinds
+  role: featured-soloist
+  source: Featured flute
+  stereo:
+    center: 0
+    half_width: 10
+  rationale: Featured front-center mix role rather than the normal woodwind row. Preserve diffuse
+    room sound separately when available; mono sources need no stereo-width preset.
+- id: clarinet-featured
+  name: Featured Clarinet
+  family: woodwinds
+  role: featured-soloist
+  source: Featured clarinet
+  stereo:
+    center: 0
+    half_width: 10
+  rationale: Featured front-center mix role rather than the normal woodwind row. Preserve diffuse
+    room sound separately when available; mono sources need no stereo-width preset.
