@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="solyarisoftware reaper" commit="d7aec6a4d981b70b789cae2dbf166d280fe27f7b">
-  <category name="bloomscope">
+<index version="1" name="solyarisoftware reaper" commit="e8045bfb1b6c462b48ae8a71b55b6b421d56f75f">
+  <category name="jsfx/bloomscope">
     <reapack name="bloomscope.jsfx" type="effect" desc="BloomScope">
       <metadata>
         <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
@@ -8,6 +8,7 @@
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 See how your instrument's sound unfolds in relation to MIDI notes.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 The jsfx/bloomscope package has a new ReaPack identity, not a new code version. Existing project instances and actions need an explicit migration: https://github.com/solyarisoftware/reaper/blob/master/docs/jsfx-package-migration.md\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 {\b ALPHA}: a preliminary version \u8212- expect bugs, and try it on a disposable project before relying on it. Parameters, file layout and saved-project compatibility may change without a migration path. A star on the repository is the cheapest way to support the project, and donations are welcome: both are voluntary and buy no priority. Bug reports and ideas are welcome too \u8212- an issue with the complete text (version, REAPER and OS, routing, expected and actual behaviour, reproduction) can be acted on. Defined change requests belong in issues; open design questions belong in the Ideas discussions.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 BloomScope is an occasional measurement tool for a sample-based instrument's combined audio output. Its starting question is how a sound blooms: Peak and RMS traces reveal the amplitude envelope rather than individual waveform oscillations. Place it after the instrument and upstream FX to compare that output with received MIDI Note On/Off references, then return to composing.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Typical subjects include orchestral patches in Kontakt, SINEplayer or another sample engine. Attack latency (Onset latency in the interface) is the observed first-on-to-Onset interval; it does not diagnose disk/RAM streaming or separate internal sampler delays. Release time observes an eligible final-off-to-Quiet tail, which can include recorded room sound, release samples and upstream FX. It is not a room RT60 or a sampler release setting. Begin with one articulation per comparison track and consistent velocity, controller and microphone settings.\par}
@@ -21,33 +22,34 @@
 }
 ]]></description>
         <link rel="website" href="https://github.com/solyarisoftware/reaper">GitHub</link>
-        <link rel="website" href="https://github.com/solyarisoftware/reaper/tree/master/bloomscope">Documentation</link>
+        <link rel="website" href="https://github.com/solyarisoftware/reaper/tree/master/jsfx/bloomscope">Documentation</link>
         <link rel="website" href="https://github.com/solyarisoftware/reaper/issues">Issues</link>
         <link rel="website" href="https://github.com/solyarisoftware/reaper/discussions">Discussions</link>
         <link rel="screenshot">https://raw.githubusercontent.com/solyarisoftware/reaper/4e9d458b8e48b7e81b09b7cb9817c366bfed5bf4/bloomscope/images/bloomscope-0112-overview.png</link>
       </metadata>
-      <version name="0.1.20" author="Giorgio Robino" time="2026-12-10T17:31:43Z">
-        <changelog><![CDATA[New instances default to Gesture analysis. Single-note mode is now called Isolated notes.]]></changelog>
-        <source>https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope.jsfx</source>
-        <source file="bloomscope_midi.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_midi.jsfx-inc</source>
-        <source file="bloomscope_capture.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_capture.jsfx-inc</source>
-        <source file="bloomscope_calibration.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_calibration.jsfx-inc</source>
-        <source file="bloomscope_loop.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_loop.jsfx-inc</source>
-        <source file="bloomscope_layout.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_layout.jsfx-inc</source>
-        <source file="bloomscope_notes.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_notes.jsfx-inc</source>
-        <source file="bloomscope_palette.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_palette.jsfx-inc</source>
-        <source file="bloomscope_velocity.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_velocity.jsfx-inc</source>
-        <source file="bloomscope_timing.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_timing.jsfx-inc</source>
-        <source file="bloomscope_plot.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_plot.jsfx-inc</source>
-        <source file="bloomscope_controlbar.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_controlbar.jsfx-inc</source>
-        <source file="bloomscope_tooltip.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_tooltip.jsfx-inc</source>
-        <source file="bloomscope_help.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_help.jsfx-inc</source>
-        <source main="main" type="script" file="bloomscope_loop_companion.lua">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_loop_companion.lua</source>
-        <source main="main" type="script" file="bloomscope_track_context.lua">https://github.com/solyarisoftware/reaper/raw/1d8abfcb7d7b4bf3584a316ba406e6f61262a418/bloomscope/bloomscope_track_context.lua</source>
+      <version name="0.1.20" author="Giorgio Robino" time="2026-12-22T14:57:59Z">
+        <changelog><![CDATA[Default new instances to Gesture analysis and name the single-note mode Isolated notes.
+Remove the redundant Gesture Timing caption beside the timing lane.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope.jsfx</source>
+        <source file="bloomscope_midi.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_midi.jsfx-inc</source>
+        <source file="bloomscope_capture.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_capture.jsfx-inc</source>
+        <source file="bloomscope_calibration.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_calibration.jsfx-inc</source>
+        <source file="bloomscope_loop.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_loop.jsfx-inc</source>
+        <source file="bloomscope_layout.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_layout.jsfx-inc</source>
+        <source file="bloomscope_notes.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_notes.jsfx-inc</source>
+        <source file="bloomscope_palette.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_palette.jsfx-inc</source>
+        <source file="bloomscope_velocity.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_velocity.jsfx-inc</source>
+        <source file="bloomscope_timing.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_timing.jsfx-inc</source>
+        <source file="bloomscope_plot.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_plot.jsfx-inc</source>
+        <source file="bloomscope_controlbar.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_controlbar.jsfx-inc</source>
+        <source file="bloomscope_tooltip.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_tooltip.jsfx-inc</source>
+        <source file="bloomscope_help.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_help.jsfx-inc</source>
+        <source main="main" type="script" file="bloomscope_loop_companion.lua">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_loop_companion.lua</source>
+        <source main="main" type="script" file="bloomscope_track_context.lua">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/bloomscope/bloomscope_track_context.lua</source>
       </version>
     </reapack>
   </category>
-  <category name="ccscope">
+  <category name="jsfx/ccscope">
     <reapack name="ccscope.jsfx" type="effect" desc="CCScope">
       <metadata>
         <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
@@ -55,6 +57,7 @@
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 Shows what a MIDI controller actually sends: the shape of the movement over time, one fader bar per active CC, and how fast and how regularly each CC transmits, on each MIDI channel separately.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 The jsfx/ccscope package has a new ReaPack identity, not a new code version. Preserve existing instances and customized tables until migration is verified: https://github.com/solyarisoftware/reaper/blob/master/docs/jsfx-package-migration.md\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Two display modes: a scrolling time graph with a labelled axis (1-30 s window) and one bar per active CC with its current value. The graph is literal: every received event has a circle marker in all three DOTS modes, even in dense streams. The line between two events is the value the controller HOLDS, drawn as a step -- never an interpolation through values that were never sent. After the last event the held value continues dashed, because there it is an inference rather than a measurement. The same CC on different channels is a separate row, with the same hue and a different shade, and the CC and channel filters combine. Three numbers per row are measured over exactly the last second: Messages (how often the controller sends, including repeats), Motion (absolute MIDI value travel, in CC units/s) and Timing (raw message-interval p50/p95 in ms, with interval count n). Resting on a visible metric explains its reading and descriptive scale; the row label explains CC/channel/color and the colored bar/value its 0-127 range. Timing keeps zeros and long gaps; help adds min/max, coincident timestamp percentage and secondary gap-filtered jitter. Quantiles use nearest rank: sorted rank ceil(p*n). Both endpoints must be inside [now-1s, now]; negative timestamps/out-of-window events break adjacency, backwards intervals are skipped with the current event as next endpoint. Timestamp zero is valid. No interval means n/a; one is shown, but small n is weak evidence. Coincident means equal host timestamps, not physical simultaneity. Secondary jitter is population SD after keeping intervals <=4x raw minimum, needs 4 intervals; a zero minimum keeps only zeros, even when raw intervals include long gaps. Metrics use one second independent of WIN; Freeze keeps the displayed instant.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 The pair list sits below the plot or beside it, for windows that are wide and short. Freeze stops the acquisition while MIDI keeps passing through; Clear wipes history and metrics. Colour and name of every CC come from ccscope_cc_table.jsfx-inc -- the file you edit; there is no palette to pick, and the channels of one CC stay four shades of its colour. The parameters form a control bar instead of REAPER sliders and stay automatable, in presets and under Param.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 These describe MIDI output, not physical speed, value resolution or hardware quality. Timing is not latency or a guaranteed bound; no data is not stability. Written for REAPER 6.37 or newer.\par}
@@ -66,22 +69,22 @@
         <link rel="website" href="https://github.com/solyarisoftware/reaper/discussions">Discussions</link>
         <link rel="screenshot">https://raw.githubusercontent.com/solyarisoftware/reaper/bcac9c94e01af41378e1a2d861c9fb301c16b876/ccscope/ccscope_switch.png</link>
       </metadata>
-      <version name="0.17.0" author="Giorgio Robino" time="2026-11-10T12:30:03Z">
-        <changelog><![CDATA[Timing now shows median and p95 message intervals instead of a quality rating. Hover for details.]]></changelog>
-        <source>https://github.com/solyarisoftware/reaper/raw/2c2a7238ad6068ce9ae4824b45f37d820b3ab1e6/ccscope/ccscope.jsfx</source>
-        <source file="ccscope_utils.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/2c2a7238ad6068ce9ae4824b45f37d820b3ab1e6/ccscope/ccscope_utils.jsfx-inc</source>
-        <source file="ccscope_metrics.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/2c2a7238ad6068ce9ae4824b45f37d820b3ab1e6/ccscope/ccscope_metrics.jsfx-inc</source>
-        <source file="ccscope_layout.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/2c2a7238ad6068ce9ae4824b45f37d820b3ab1e6/ccscope/ccscope_layout.jsfx-inc</source>
-        <source file="ccscope_plot.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/2c2a7238ad6068ce9ae4824b45f37d820b3ab1e6/ccscope/ccscope_plot.jsfx-inc</source>
-        <source file="ccscope_rows.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/2c2a7238ad6068ce9ae4824b45f37d820b3ab1e6/ccscope/ccscope_rows.jsfx-inc</source>
-        <source file="ccscope_status.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/2c2a7238ad6068ce9ae4824b45f37d820b3ab1e6/ccscope/ccscope_status.jsfx-inc</source>
-        <source file="ccscope_cc_table.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/2c2a7238ad6068ce9ae4824b45f37d820b3ab1e6/ccscope/ccscope_cc_table.jsfx-inc</source>
-        <source file="ccscope_controlbar.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/2c2a7238ad6068ce9ae4824b45f37d820b3ab1e6/ccscope/ccscope_controlbar.jsfx-inc</source>
-        <source file="ccscope_tooltip.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/2c2a7238ad6068ce9ae4824b45f37d820b3ab1e6/ccscope/ccscope_tooltip.jsfx-inc</source>
+      <version name="0.17.0" author="Giorgio Robino" time="2026-12-22T14:57:59Z">
+        <changelog><![CDATA[**The third column now describes delivery timing instead of guessing at quality.** Timing shows raw p50/p95 message intervals in ms with the interval count n: coincident timestamps and long pauses both stay, so a burst-and-pause stream is visible instead of being summarised as steady. Resting on it adds min/max, the coincident-timestamp percentage and a secondary gap-filtered jitter, labelled as filtered. Quality words and the old single jitter number are gone; Messages and Motion are unchanged. [#30](https://github.com/solyarisoftware/reaper/discussions/30)]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/ccscope/ccscope.jsfx</source>
+        <source file="ccscope_utils.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/ccscope/ccscope_utils.jsfx-inc</source>
+        <source file="ccscope_metrics.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/ccscope/ccscope_metrics.jsfx-inc</source>
+        <source file="ccscope_layout.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/ccscope/ccscope_layout.jsfx-inc</source>
+        <source file="ccscope_plot.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/ccscope/ccscope_plot.jsfx-inc</source>
+        <source file="ccscope_rows.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/ccscope/ccscope_rows.jsfx-inc</source>
+        <source file="ccscope_status.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/ccscope/ccscope_status.jsfx-inc</source>
+        <source file="ccscope_cc_table.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/ccscope/ccscope_cc_table.jsfx-inc</source>
+        <source file="ccscope_controlbar.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/ccscope/ccscope_controlbar.jsfx-inc</source>
+        <source file="ccscope_tooltip.jsfx-inc">https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/ccscope/ccscope_tooltip.jsfx-inc</source>
       </version>
     </reapack>
   </category>
-  <category name="polytrills">
+  <category name="jsfx/polytrills">
     <reapack name="polytrills.jsfx" type="effect" desc="PolyTrills - Polyphonic MIDI Trill Generator">
       <metadata>
         <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
@@ -89,18 +92,21 @@
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 Turns the notes you hold into trills. One key passes through, two alternate, three give a sustained drone plus a trill, four give two parallel trills -- each voice on the MIDI channel it was played on.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 The jsfx/polytrills package has a new ReaPack identity, not a new code version. Existing projects need an explicit migration before old instances are removed: https://github.com/solyarisoftware/reaper/blob/master/docs/jsfx-package-migration.md\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Rate is in notes per second and does not follow the tempo: a trill is a gesture, not a metrical value. Humanize makes the alternation breathe, Balance gives one of the two notes a little more time, and Ramp Up / Ramp Down let the trill lean in and die away.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 The defaults are not a taste: they come from measuring recorded piano performances -- about 12 notes a second, an alternation that is uneven by roughly 20%, and every note ending slightly {\i before} the next attack instead of on top of it. The corpus, the instrument that measures it, the method and the reference values are published in corpus/.\par}
 }
 ]]></description>
       </metadata>
-      <version name="0.1.0" author="Giorgio Robino" time="2026-11-07T17:26:44Z">
-        <changelog><![CDATA[Initial release: two parallel trills with drone, humanize and ramp controls.]]></changelog>
-        <source>https://github.com/solyarisoftware/reaper/raw/864d7490caa5af89f807f0c5f6d67d1c416159bd/polytrills/polytrills.jsfx</source>
+      <version name="0.1.0" author="Giorgio Robino" time="2026-12-22T14:57:59Z">
+        <changelog><![CDATA[0.1.0 -- First release. Rate in notes per second, Humanize, Balance, Ramp
+Up / Ramp Down / Ramp Depth, drone and two parallel trills, transport-stop
+flush.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/polytrills/polytrills.jsfx</source>
       </version>
     </reapack>
   </category>
-  <category name="stagepan">
+  <category name="jsfx/stagepan">
     <reapack name="stagepan.jsfx" type="effect" desc="StagePan">
       <metadata>
         <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
@@ -109,14 +115,16 @@
 
 {\pard \ql \f0 \sa180 \li0 \fi0 Move both sides of a stereo recording on one ruler. Drag down to narrow, cross mono and reverse the pair. Drag up to return to normal stereo. Drag horizontally to move the pair or drag L and R individually. Shift forces linked horizontal movement. Alt bypasses magnetic snap. Right-click for actions. Alt + click the midpoint tick to mirror position. Double-click the tick to center, Shift + double-click it for mono in place, or double-click the empty rail to reset. The soft highlight marks destinations, not sound boundaries. Side gain is not a meter. Below 110 pixels high, the segment stays on an unlabeled ruler.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 BETA: parameter order and preset compatibility are fixed for 0.x. Leave headroom: summing identical channels at one edge can add 6 dB.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 The jsfx/stagepan package has a new ReaPack identity; the code remains 0.3.0. See the explicit migration instructions before replacing old instances: https://github.com/solyarisoftware/reaper/blob/master/docs/jsfx-package-migration.md\par}
 }
 ]]></description>
-        <link rel="website" href="https://github.com/solyarisoftware/reaper/tree/master/stagepan">Documentation</link>
+        <link rel="website" href="https://github.com/solyarisoftware/reaper/tree/master/jsfx/stagepan">Documentation</link>
         <link rel="website" href="https://github.com/solyarisoftware/reaper/issues">Issues</link>
       </metadata>
-      <version name="0.3.0" author="solyarisoftware" time="2026-12-16T17:59:44Z">
-        <changelog><![CDATA[Alt-click the new midpoint tick to mirror position without swapping inputs. Right-click for actions.]]></changelog>
-        <source>https://github.com/solyarisoftware/reaper/raw/d7aec6a4d981b70b789cae2dbf166d280fe27f7b/stagepan/stagepan.jsfx</source>
+      <version name="0.3.0" author="solyarisoftware" time="2026-12-22T14:57:59Z">
+        <changelog><![CDATA[The upper ruler has a midpoint tick, downward fade, in-plot hints and one status row.
+Right-click for actions or Alt + click the tick to mirror position without swapping inputs.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/stagepan/stagepan.jsfx</source>
       </version>
     </reapack>
   </category>
