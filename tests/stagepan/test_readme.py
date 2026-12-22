@@ -16,7 +16,12 @@ def test_current_layout_and_gestures():
 
 def test_concept_diagrams():
     readme = (FOLDER / 'README.md').read_text(encoding='utf-8')
-    assert '](orchestral-spans.svg)' in readme
+    examples = readme.split('## Musical examples\n')[1].split('\n## ')[0]
+    assert '](PRESETS.md#stereo-charts)' in examples
+    assert '](orchestral-spans.svg)' not in readme
+    assert '## Stereo charts' in (FOLDER / 'PRESETS.md').read_text(encoding='utf-8')
+    version = (FOLDER / 'stagepan.jsfx').read_text().split('// @version ')[1].splitlines()[0]
+    assert f'>v{version}</text>' in (FOLDER / 'stagepan.svg').read_text()
     assert '](TECHNICAL.md)' in readme and (FOLDER / 'TECHNICAL.md').is_file()
     names = ('orchestral-spans.svg', 'energy-overlay.svg', 'stage-distance.svg', 'shared-stage.svg')
     ns = '{http://www.w3.org/2000/svg}'

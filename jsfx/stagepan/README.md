@@ -62,17 +62,17 @@ Try these by dragging **L** and **R** horizontally, one at a time. **80L** means
 | Source | L handle | R handle | Listen for |
 |---|---:|---:|---|
 | First violins | 90L | 20L | Can you hear the section on the left without losing the spread of the desks? |
-| Cellos | 10R | 70R | Does the low end feel too far right? Try moving the tick toward C. |
+| Cellos | 15R | 75R | Does the low end feel too far right? Try moving the tick toward C. |
 | Solo flute | 20L | C | Does a wide patch now sound more like a single player? |
 | Stereo piano | 60L | 60R | Can you still follow the movement between registers? |
 | Acoustic guitar, two microphones | 50L | 10L | Do the two microphones still blend naturally beside the vocal? |
 | Synth pad | 40R | 90R | Is there room for a second part on the left? |
-| Choir | 75L | 75R | Can you hear the words without losing the hall? |
+| Full choir | 77L | 77R | Can you hear the words without losing the hall? |
 | Room microphones | 100L | 100R | Start unaltered. Does narrowing help or just make the room smaller? |
 
-![One possible seating layout. Strings cover broad spans, with first violins on the left and cellos on the right. Woodwinds occupy narrower spans.](orchestral-spans.svg)
+**[Compare all 113 Modern presets in the stereo charts](PRESETS.md#stereo-charts)** · [Download and import the library](PRESETS.md)
 
-Each line represents a **separate track**. The white vertical ticks mark the midpoints. These manual examples are listening exercises, not seating rules or a complete preset list. The optional [Orchestral Starting Points](#orchestral-starting-points) library provides named presets. If a library was recorded in place, compare against the original before changing the whole orchestra.
+Try `Modern - Strings - Violins I` and `Modern - Strings - Cellos` on separate tracks to hear the first two examples together. The table also includes manual exercises, not just presets. If a recording already has a convincing stereo image, compare with bypass before changing it.
 
 ## Mouse guide
 
