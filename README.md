@@ -2,11 +2,16 @@
 
 Public tools, scale collections and practical guides for composing in REAPER.
 
-**[Install tools with ReaPack](#install)** · [Browse scale collections](scales/README.md) · [Shared references](docs/README.md) · [Shared resources](resources/README.md) · [Use JSFX outside REAPER](#use-jsfx-outside-reaper)
+**[JSFX plugins](#jsfx-plugins)** · **[Scale collections](#scale-collections)** · [Install plugins](#install-jsfx-plugins) · [Shared references](docs/README.md) · [Shared resources](resources/README.md)
 
-## Packages
+<a name="packages"></a>
 
-| Package | Maturity | What it does |
+## JSFX plugins
+
+Audio processors, MIDI generators and visual tools written in REAPER's JSFX format.
+ReaPack provides installation and updates; manual installation is also available in each plugin's guide.
+
+| Plugin | Maturity | What it does |
 |---|---|---|
 | [StagePan](stagepan/README.md) | ![status: BETA](https://img.shields.io/badge/status-BETA-blue) | Narrow and move a stereo source without fading out one of its two inputs. |
 | [BloomScope](bloomscope/README.md) | ![status: ALPHA](https://img.shields.io/badge/status-ALPHA-yellow) | See when a sampled instrument's sound starts and how long it lasts relative to the MIDI notes. |
@@ -17,7 +22,24 @@ Public tools, scale collections and practical guides for composing in REAPER.
 > Try ALPHA tools in a test project before relying on them. These are [project maturity
 > levels](CONTRIBUTING.md#maturity-levels), not ReaPack pre-release flags.
 
-## Install
+<a name="related-repositories"></a>
+
+## Scale collections
+
+Pitch-collection definitions for MIDI editing and note filtering, not JSFX plugins.
+
+| Composer | What the collection contains |
+|---|---|
+| [Olivier Messiaen](scales/messiaen/README.md) | All seven modes of limited transposition, with their distinct rotations, `.reascale` and `ix_scales` files, and Mode Explorer. |
+| [Alexander Scriabin](scales/scriabin/README.md) | Whole-tone, octatonic, Prometheus (Mystic), acoustic and augmented hexatonic collections, with interval patterns and rotations. |
+| [Claude Debussy](scales/debussy/README.md) | Whole-tone, octatonic, pentatonic, diatonic and acoustic collections, with examples from Debussy’s music. |
+
+See [scale downloads and installation](scales/README.md). The scale files are installed manually,
+not through ReaPack.
+
+<a name="install"></a>
+
+## Install JSFX plugins
 
 Install [ReaPack](https://reapack.com/) first if it is not already in REAPER.
 
@@ -32,11 +54,13 @@ Install [ReaPack](https://reapack.com/) first if it is not already in REAPER.
 3. In REAPER's track FX browser, search for the installed tool by name and add it to the track.
 
 To update installed tools, use **Extensions → ReaPack → Synchronize packages**. For manual
-installation without ReaPack, see the relevant package README above.
+installation without ReaPack, see the relevant plugin README above.
 
 <a name="use-jsfx-in-another-daw"></a>
+<a name="use-jsfx-outside-reaper"></a>
 
-## Use JSFX outside REAPER
+<details>
+<summary>Use JSFX outside REAPER (optional)</summary>
 
 A `.jsfx` file is source code, not a VST3, CLAP or AU plug-in. You can try loading it in another
 DAW with [Joep Vanlier's ysfx fork](https://github.com/JoepVanlier/ysfx). ReaPack is not needed.
@@ -49,23 +73,11 @@ DAW with [Joep Vanlier's ysfx fork](https://github.com/JoepVanlier/ysfx). ReaPac
 3. Add **ysfx-s FX** to a stereo audio track. In its window, click **Load** and select `stagepan.jsfx`.
    Play stereo audio, drag down to narrow the pair, then drag sideways to place it.
 
-> [!NOTE]
-> Compatibility outside REAPER has not been verified for these tools. MIDI routing depends on the
-> DAW and plug-in format; PolyTrills, for example, needs its MIDI output routed to an instrument.
-> BloomScope's optional Lua actions are REAPER-only and do not run in ysfx.
+**Compatibility outside REAPER has not been verified for these tools.** MIDI routing depends on the
+DAW and plug-in format; PolyTrills, for example, needs its MIDI output routed to an instrument.
+BloomScope's optional Lua actions are REAPER-only and do not run in ysfx.
 
-<a name="related-repositories"></a>
-
-## Scale collections
-
-| Composer | What the collection contains |
-|---|---|
-| [Olivier Messiaen](scales/messiaen/README.md) | All seven modes of limited transposition, with their distinct rotations, `.reascale` and `ix_scales` files, and Mode Explorer. |
-| [Alexander Scriabin](scales/scriabin/README.md) | Whole-tone, octatonic, Prometheus (Mystic), acoustic and augmented hexatonic collections, with interval patterns and rotations. |
-| [Claude Debussy](scales/debussy/README.md) | Whole-tone, octatonic, pentatonic, diatonic and acoustic collections, with examples from Debussy’s music. |
-
-See [scale downloads and installation](scales/README.md). The scale files are installed manually,
-not through ReaPack.
+</details>
 
 ## Support
 
