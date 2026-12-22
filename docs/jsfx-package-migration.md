@@ -61,6 +61,10 @@ Do not delete your project or backup folders.
 3. Search for the tool, check its **`jsfx/<tool>` category**, choose **Install**, then **Apply**.
    Repeat for each tool you want. If your configuration already installed it during import,
    check that it is the new-category package rather than installing another copy.
+4. Open the FX browser (**View → FX browser**) and use **FX → Scan for new plugins (F5)**.
+   Its cached list may still contain removed files and omit the newly installed JSFX.
+   Close the browser with **Esc** without adding an effect: project replacement happens in Step 4.
+   A full plugin-cache clear is not required for this migration.
 
 | Tool | Category to select | Code version |
 |---|---|---|
@@ -81,7 +85,8 @@ If you only use new projects, installation is complete. If you have old projects
 2. In the track’s FX chain, select the old instance and choose **FX → Replace FX…**
    (`Ctrl+R` with the default shortcuts). Select the intended new `jsfx/` copy.
    Enable the FX browser’s JSFX filename display if the names are ambiguous.
-3. Restore the saved settings. Select the saved preset; import its library first if needed.
+3. **Restore the saved settings; do not rely on Replace FX to copy them.** Select the saved
+   preset; import its library first if needed.
 4. Check the result against the table below, then save the migrated copy under a distinct name.
    Repeat for other affected instances and projects.
 
@@ -97,6 +102,12 @@ If you only use new projects, installation is complete. If you have old projects
 
 REAPER documents that **Replace FX preserves routing**. Treat settings, presets and automation
 as checks to perform, not as an automatic-preservation guarantee.
+
+A native REAPER 7.86 check replaced manual StagePan 0.3.0 with the new ReaPack 0.3.0 copy:
+**L/R −12.125 / 8.25 reset to −100 / 100**. After restoring the settings, saving and reopening
+retained the new path and values. That check had no automation envelopes or nonempty named
+preset under test, so it does not establish their automatic transfer.
+
 BloomScope’s included actions are now under `Scripts/solyarisoftware reaper/jsfx/bloomscope/`.
 Follow the [BloomScope guide](../jsfx/bloomscope/README.md): the loop companion requires exactly
 one BloomScope on the selected track. Its user color file in `Data/bloomscope/colors.txt` is not moved.

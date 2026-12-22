@@ -44,6 +44,8 @@ class JsfxLayoutTests(unittest.TestCase):
         self.assertIn('## Alternative: gradual migration', guide)
         self.assertIn('Install new packages when synchronizing', guide)
         self.assertIn('Prompt to uninstall obsolete packages', guide)
+        self.assertIn('FX → Scan for new plugins (F5)', guide)
+        self.assertIn('do not rely on Replace FX to copy them', guide)
         for setting in ('Off', 'On'):
             for choice in ('Keep', 'Remove'):
                 self.assertIn(f'| {setting} | {choice} |', guide)
