@@ -89,4 +89,5 @@ If the phase relationship varies with frequency, the stereo balance of harmonics
 
 Each input's gains add to one, so `outL + outR = L + R` even during a ramp. This preserves the electrical mono sum, not perceived loudness or stereo power. The law is linear, not constant-power. Identical inputs at one edge can raise the peak by 6.02 dB relative to one input. Equal and opposite inputs cancel at mono. There is no limiter.
 
-With separate destinations and known settled gains, the matrix can be inverted in exact arithmetic. Near mono this can amplify rounding or recording noise. At mono only the sum remains, wherever the midpoint tick sits. Keep the unprocessed source if you print the result.
+> [!IMPORTANT]
+> With separate destinations and known settled gains, the matrix can be inverted in exact arithmetic. Near mono this can amplify rounding or recording noise. At mono only the sum remains, wherever the midpoint tick sits. Keep the unprocessed source if you print the result.

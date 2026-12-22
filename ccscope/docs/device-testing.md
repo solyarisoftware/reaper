@@ -1,7 +1,8 @@
 # Device testing with CCScope
 
-**Status: Proposal — not implemented.** Updated: 2026-11-02.
-Feedback: https://github.com/solyarisoftware/reaper/discussions/11
+> [!NOTE]
+> **Status: Proposal — not implemented.** Updated: 2026-11-02.
+> Feedback: https://github.com/solyarisoftware/reaper/discussions/11
 
 No release date or implementation commitment. This document separates current capabilities
 from possible extensions to evaluate in the roadmap.

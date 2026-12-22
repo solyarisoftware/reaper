@@ -78,8 +78,12 @@ real-time safety, memory publication guarantees or CPU performance.
 
 The actual-source regression probe is generated from
 `tests/bloomscope/build_loop_host_probe.py`; it is not part of the installed package.
-Its tests reserve slot 63, so run it only in an explicitly isolated host setup,
-never alongside a working companion session. Results use `gmem[10000..10004]`:
+
+> [!WARNING]
+> Its tests reserve slot 63, so run it only in an explicitly isolated host setup,
+> never alongside a working companion session.
+
+Results use `gmem[10000..10004]`:
 completion magic 9173, assertion count, failure count, last failed assertion and clock.
 
 The joint calibration regression is generated separately:

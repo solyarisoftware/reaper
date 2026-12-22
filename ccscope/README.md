@@ -102,12 +102,13 @@ is floored at relative luminance 0.12 (contrast 3.4 on black), so it is lifted t
 can come out *brighter* than the base. When the exact colour of a channel matters, write it with
 `cc_entry_ch()` rather than relying on a shade.
 
-**Updating the plugin.** ReaPack reinstalls a package's files on every update and does not notice
-that one of them was edited — the request for per-file protection is still open at
-[cfillion/reapack#48](https://codeberg.org/cfillion/reapack/issues/48) — so a table edited inside
-a ReaPack-managed folder is replaced by the next update. Keep your tuned copy in your own folder
-under `Effects/`: the ten files (the effect and its nine includes), in a folder ReaPack does not
-own. That table survives every update, and the stock one stays free to change.
+> [!IMPORTANT]
+> **Updating the plugin.** ReaPack reinstalls a package's files on every update and does not notice
+> that one of them was edited — the request for per-file protection is still open at
+> [cfillion/reapack#48](https://codeberg.org/cfillion/reapack/issues/48) — so a table edited inside
+> a ReaPack-managed folder is replaced by the next update. Keep your tuned copy in your own folder
+> under `Effects/`: the ten files (the effect and its nine includes), in a folder ReaPack does not
+> own. That table survives every update, and the stock one stays free to change.
 
 ### The status line
 

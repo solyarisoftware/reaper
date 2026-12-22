@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Mode Explorer (Alpha) — Olivier Messiaen Modes</title>
+<style>
+  :root {
+    --bg: #f4f2ec;
+    --surface: #fffdf8;
+    --surface-2: #ece8df;
+    --border: #d7d1c4;
+    --ink: #18222c;
+    --muted: #55606d;
+    --accent: #0c6b66;
+    --accent-strong: #084c49;
+    --accent-soft: #cfe8e4;
+    --accent-contrast: #ffffff;
+    --root-ring: #c77b16;
+    --note-allowed: #54c7bd;
+    --note-allowed-ink: #04211e;
+    --note-outside: #4c5259;
+    --note-outside-ink: #f1f4f6;
+    --note-outside-border: #32373c;
+    --shadow: 0 10px 30px rgba(24, 34, 44, 0.08);
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10161c;
+      --surface: #171f28;
+      --surface-2: #1e2934;
+      --border: #334250;
+      --ink: #edf2f5;
+      --muted: #a6b3bf;
+      --accent: #63c9c0;
+      --accent-strong: #9be4de;
+      --accent-soft: #1b4544;
+      --accent-contrast: #071417;
+      --root-ring: #f0b45c;
+      --note-allowed: #63c9c0;
+      --note-allowed-ink: #071417;
+      --note-outside: #2c333a;
+      --note-outside-ink: #d9e0e5;
+      --note-outside-border: #1a1f24;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+  }
+  * { box-sizing: border-box; }
+  :root {color-scheme:light dark}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+  main{max-width:1180px;width:95%;margin:auto;padding:16px 0 32px}
+  header,.row,.legend,.choices,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  header,.row{justify-content:space-between}
+  h1,h2,p{margin:0} h1,h2{font: bold 32px/1.2 Georgia,serif} h2{font-size:21px}
+  small,footer,.hint,.legend{color:var(--muted);font-size:13px}
+  .label{font-size:11px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--accent-strong)}
+  button,select,summary{font:inherit;color:inherit;cursor:pointer}
+  button,select{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-weight:600}
+  button:hover,select:hover{border-color:var(--accent)}
+  button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-contrast)}
+  :focus-visible{outline:3px solid var(--root-ring);outline-offset:2px}
+  button span{display:block;font:13px/1.4 ui-monospace,monospace;white-space:nowrap;margin-top:3px}
+  .tip-term{background:none;border:0;text-decoration:underline dotted;text-underline-offset:4px;padding:0;cursor:help;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}
+  .tooltip{position:fixed;z-index:5;pointer-events:none;background:#17202a;color:#fff;padding:10px;border:1px solid #536474;max-width:min(310px,94vw);border-radius:8px;font-size:13px;box-shadow:var(--shadow)}
+  section,details,.panel{margin-top:12px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:13px;min-width:0}
+  #modes{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:14px}
+  #modes button{padding:9px 2px;background:var(--surface)}
+  #modes button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-strong);box-shadow:inset 0 -3px var(--accent)}
+  #modes span{font-size:14px;letter-spacing:.05em} #modes small{display:block;font-weight:400;margin-top:3px} #modes [aria-pressed=true] small{color:inherit}
+  header .choices button{flex:none;padding:6px 12px;white-space:nowrap}
+  button:disabled{opacity:.45;cursor:default}
+  .inputs{display:grid;grid-template-columns:1fr 3fr 2.5fr;gap:16px}
+  .inputs .label{display:block;margin-bottom:8px}.choices{gap:5px}.choices button{flex:1;padding:5px 3px;min-width:46px}
+  #root{width:100%;height:55px;font-size:19px}.inputs>div:last-child{border-left:1px solid var(--border);padding-left:16px}
+  #status{font-size:14px;color:var(--accent-strong);font-weight:600}
+  .scroll{overflow:auto;padding:4px}svg{display:block;width:100%;font:600 14px system-ui;fill:var(--ink)}
+  #strip svg{min-width:635px;max-height:150px}#strip{margin:3px -6px}
+  .views{display:grid;grid-template-columns:1.75fr 1fr;gap:12px}
+  #piano svg{min-width:380px}#piano{margin:12px 0 4px}#circle svg{height:224px;width:100%}
+  .legend{gap:10px 18px} .legend i{display:inline-block;width:12px;height:12px;background:var(--note-allowed);border-radius:3px;vertical-align:-1px;margin-right:5px}
+  .legend .outside{background:var(--note-outside)}.legend .outline{outline:2px solid var(--root-ring);outline-offset:1px}
+  .actions{margin-top:12px;gap:7px 16px}.actions>div{display:flex;gap:5px;align-items:center;font-size:13px}.actions button{padding:4px 10px;font-size:16px}
+  summary{font-weight:650}details p{margin:10px 0}table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:6px;border-bottom:1px solid var(--border)}td button,th button{margin:2px;padding:5px 10px}tr.current{background:var(--accent-soft)}footer{margin-top:14px}
+  input{accent-color:var(--accent)}.link{color:var(--accent-strong)}
+  .match{cursor:pointer;outline:none}.match .tag{fill:var(--surface);stroke:var(--accent);stroke-width:1.2}
+  .match[aria-pressed=true] .tag{stroke:var(--root-ring);stroke-width:3}
+  .match:hover .tag,.match:focus-visible .tag{fill:var(--accent-soft);stroke:var(--root-ring);stroke-width:3}
+  .match:hover .pitch,.match:focus-visible .pitch{fill:var(--accent-strong);text-decoration:underline}
+  #strip.matching svg{max-height:172px;min-width:730px}
+  #matchHint{margin-top:5px;color:var(--accent-strong)}
+  #geometry{font-size:13px;padding:4px;width:auto}
+  @media(min-width:941px) and (max-height:850px){#strip.matching svg{max-height:148px}}
+  @media(min-width:941px) and (max-height:850px){
+    main{padding-top:7px} h1{font-size:26px} h2{font-size:19px}
+    #modes,section,.panel,.actions{margin-top:7px}#modes button{padding:4px 2px}
+    section,.panel{padding:9px 14px}.inputs .label{margin-bottom:4px}
+    #strip svg{max-height:122px}#circle svg{height:184px}#piano svg{max-height:148px}
+    #piano{margin:5px 0}.scroll{padding:2px}
+  }
+  @media(max-width:940px){.inputs{grid-template-columns:1fr 4fr}.inputs>div:last-child{grid-column:1/-1;border:none;padding:0}.views{grid-template-columns:1.45fr 1fr}#modes span{font-size:12px}}
+  @media(max-width:740px){.views{grid-template-columns:1fr}#modes{grid-template-columns:repeat(4,1fr);gap:5px}main{width:96%}section,.panel,details{padding:12px}h1{font-size:25px}.inputs{gap:10px;grid-template-columns:84px 1fr}.choices button{min-width:60px}.inputs .label{letter-spacing:.04em}.row{align-items:flex-start}header .label{font-size:10px}}
+  @media(max-width:460px){#modes span{letter-spacing:0;font-size:11px}#modes button{font-size:13px}header{gap:5px}header button{padding:6px 8px;font-size:13px}.inputs{grid-template-columns:1fr}.inputs>div:first-child{display:flex;gap:12px;align-items:center}#root{width:90px;height:40px}.choices button{min-width:43px}.choices span{font-size:10px;white-space:normal}}
+</style></head>
+<body><main>
+<header><div><div class="label">Olivier Messiaen · Modes of limited transposition</div><h1>Mode Explorer <small class="label">Alpha</small></h1></div><div class="choices"><button id="guide" aria-expanded="false" aria-controls="help">Guide</button><button id="reset">↺ Reset</button></div></header>
+<section hidden id="help"><h2>Try Mode 2</h2><p>Reset to C / 2.1 before each experiment. Change the preset to 2.2: you get III. Change only the root to D♭: you get II. Step to the next degree instead: the keys stay the same, but the pattern now starts on D♭.</p><p>Mode cards show the reference group (.1). Changing mode keeps your root and selects .1. Selecting a Roman numeral keeps your preset and moves to the nearest matching root, upwards in a tie. The + numbers count semitones from I, not from your last selection.</p><p>In REAPER, use the displayed root and preset in the MIDI Editor with Key Snap, or choose Root Note and the matching Scale File in JS: MIDI Snap To Key. Hover, focus or tap underlined terms for help.</p></section>
+<div id="modes" role="group" aria-label="Mode and reference group"></div>
+<section class="inputs">
+<div><div class="label"><button class="tip-term" data-tip-key="root">REAPER root</button></div><select id="root" aria-label="REAPER root"></select></div>
+<div><div class="label"><button class="tip-term" data-tip-key="preset">Preset / Rotation</button></div><div class="choices" id="presets" role="group" aria-label="Preset"></div></div>
+<div><div class="label"><button class="tip-term" data-tip-key="transposition">Messiaen transposition</button></div><div class="choices" id="trans" role="group" aria-label="Transposition"></div></div>
+</section>
+<section><div class="row"><h2><button class="tip-term" data-tip-key="group">Symmetrical groups</button></h2><div id="status" role="status"></div></div>
+<div class="scroll" id="strip"></div><div class="row"><label class="hint"><input type="checkbox" id="matching" checked> Show matching REAPER presets</label><div class="hint" id="math"></div><small>◆ Shared endpoint · Steps in semitones</small></div>
+<p id="matchHint" class="hint"></p></section>
+<div class="views"><div class="panel"><div class="row"><h2><button class="tip-term" data-tip-key="keyboard">Keyboard</button></h2><small id="sequence"></small></div><div class="scroll" id="piano"></div>
+<div class="legend"><span><i></i>Allowed</span><span><i class="outline"></i>Root</span><span><i class="outside"></i>Outside</span><span>◆ Group boundary</span></div></div>
+<div class="panel"><div class="row"><h2><button class="tip-term" data-tip-key="circle">Chromatic circle</button></h2><select id="geometry" aria-label="Chromatic circle symmetry"><option value="current">Current group starts</option><option value="all">All presets</option><option value="none">Notes only</option></select></div><div id="circle"></div></div></div>
+<div class="actions"><div>Starting degree <button data-move="degree" data-d="-1" aria-label="Previous degree">−</button><button data-move="degree" data-d="1" aria-label="Next degree">+</button></div><div>Rotate pattern <button data-move="rotation" data-d="-1" aria-label="Previous rotation">−</button><button data-move="rotation" data-d="1" aria-label="Next rotation">+</button></div><div>Transpose <button data-move="transpose" data-d="-1">−1 st</button><button data-move="transpose" data-d="1">+1 st</button></div></div>
+<details><summary id="eqTitle"></summary><p class="hint" id="eqHint"></p><div id="same" class="scroll"></div></details>
+<details><summary id="allTitle"></summary><p class="hint">Each row is a different collection. The buttons are possible REAPER roots, not chords. Select a root under its preset, or select a Roman numeral to keep your preset and change transposition.</p><div id="matrix" class="scroll"></div></details>
+<footer id="checks"></footer></main><div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+<script>
+(function () {
+  "use strict";
+
+  const NOTE_NAMES = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+  const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
+
+  const TIPS = {
+    mode: "One of Messiaen’s seven modes of limited transposition. The number 1–7 identifies the family; each mode repeats a short group of intervals inside the octave.",
+    preset: "A rotation of the mode’s shortest interval group. .1 is the reference pattern; each later preset moves one more interval from the start to the end. The suffix is not a transposition number.",
+    root: "REAPER’s reference note. It places the interval pattern on the keyboard; it does not decide the tonal centre or the note a melody must start on.",
+    transposition: "One of the limited versions of a mode obtained by shifting every pitch by the same interval. Roman numerals I, II, … label them. The number depends on both root and preset; .1 on C is I.",
+    collection: "The actual set of allowed pitches for one mode and transposition. There are 33 collections across the seven modes; octaves and enharmonic spellings count as one note.",
+    notesCount: "Number of distinct pitches in the collection in one octave, after octaves and enharmonic spellings are collapsed to the same pitch class.",
+    rotation: "The interval pattern selected by the preset. A rotation changes where you begin reading the repeating cycle; it is not a new mode.",
+    symmetry: "The collection repeats after this many semitones. The shortest interval group sums to this period and repeats 12 ÷ period times per octave.",
+    ascending: "The allowed pitches climbing from the selected reference note through one octave, ending on the root an octave higher.",
+    steps: "The number of semitones between consecutive ascending notes, including the final step back to the octave root. These are interval steps, not scale-degree labels.",
+    group: "The shortest repeating group of interval steps. The mode repeats this group to fill the octave; rotating it gives the presets.",
+    keyboard: "One octave from C to B. Filled keys belong to the current collection; the outlined key is the selected REAPER reference note. Labels identify every key.",
+    circle: "The same twelve pitch classes arranged around a circle. Labels and colour show the allowed notes and the reference note."
+  };
+
+  const MODES = [
+    { num: 1, title: "Whole-tone", group: [2], description: "Whole-tone scale." },
+    { num: 2, title: "Octatonic", group: [1, 2], description: "Octatonic, alternating half and whole steps." },
+    { num: 3, title: "", group: [2, 1, 1], description: "Three groups of a whole step and two half steps." },
+    { num: 4, title: "", group: [1, 1, 3, 1], description: "A four-step group with a larger leap." },
+    { num: 5, title: "", group: [1, 4, 1], description: "Two groups, each a major third between two half steps." },
+    { num: 6, title: "", group: [2, 2, 1, 1], description: "Pairs of whole steps followed by pairs of half steps." },
+    { num: 7, title: "", group: [1, 1, 1, 2, 1], description: "Ten notes; two notes a tritone apart are omitted." }
+  ];
+
+  function sum(values) {
+    return values.reduce((a, b) => a + b, 0);
+  }
+
+  function mod(value, modulus) {
+    return ((value % modulus) + modulus) % modulus;
+  }
+
+  function repeat(values, times) {
+    const out = [];
+    for (let i = 0; i < times; i++) out.push(...values);
+    return out;
+  }
+
+  function rotateLeft(values, shift) {
+    return values.slice(shift).concat(values.slice(0, shift));
+  }
+
+  function prepareModes() {
+    MODES.forEach((mode) => {
+      mode.period = sum(mode.group);
+      mode.rotationsCount = mode.group.length;
+      mode.repetitions = 12 / mode.period;
+      mode.notesCount = (12 * mode.rotationsCount) / mode.period;
+      mode.rotations = [];
+      for (let j = 0; j < mode.rotationsCount; j++) {
+        const rotatedGroup = rotateLeft(mode.group, j);
+        const steps = repeat(rotatedGroup, mode.repetitions);
+        const offsets = [0];
+        let acc = 0;
+        for (let i = 0; i < steps.length - 1; i++) {
+          acc += steps[i];
+          offsets.push(acc);
+        }
+        mode.rotations.push({
+          index: j,
+          id: mode.num + "." + (j + 1),
+          group: rotatedGroup,
+          groupString: rotatedGroup.join(" "),
+          steps: steps,
+          offsets: offsets
+        });
+      }
+    });
+  }
+
+  function transpositionIndex(modeIdx, rootPc, rotationIdx) {
+    const mode = MODES[modeIdx];
+    const shift = sum(mode.group.slice(0, rotationIdx));
+    return mod(rootPc - shift, mode.period);
+  }
+
+  function notesForSetting(modeIdx, rootPc, rotationIdx) {
+    const rotation = MODES[modeIdx].rotations[rotationIdx];
+    return rotation.offsets.map((offset) => mod(rootPc + offset, 12));
+  }
+
+  function collectionNotes(modeIdx, qIdx) {
+    const mode = MODES[modeIdx];
+    const rootPc = mod(qIdx, mode.period);
+    const notes = notesForSetting(modeIdx, rootPc, 0);
+    return notes.slice().sort((a, b) => a - b);
+  }
+
+  function equivalentSettings(modeIdx, qIdx) {
+    const mode = MODES[modeIdx];
+    const settings = [];
+    for (let rotationIdx = 0; rotationIdx < mode.rotationsCount; rotationIdx++) {
+      const shift = sum(mode.group.slice(0, rotationIdx));
+      const residue = mod(shift + qIdx, mode.period);
+      for (let rootPc = residue; rootPc < 12; rootPc += mode.period) {
+        settings.push({ modeIdx: modeIdx, rotationIdx: rotationIdx, rootPc: rootPc });
+      }
+    }
+    return settings;
+  }
+
+  function validateData() {
+    const collectionsByRoot = [];
+    const allCollections = new Set();
+    let totalRotations = 0;
+    let totalSettings = 0;
+    MODES.forEach((mode, modeIdx) => {
+      totalRotations += mode.rotationsCount;
+      for (let qIdx = 0; qIdx < mode.period; qIdx++) {
+        const eq = equivalentSettings(modeIdx, qIdx);
+        const expectedNotes = mode.notesCount;
+        const distinctRoots = new Set(eq.map((s) => s.rootPc));
+        if (eq.length !== expectedNotes || distinctRoots.size !== expectedNotes) {
+          throw new Error("Equivalent-setting count mismatch for Mode " + mode.num + ", " + ROMAN[qIdx]);
+        }
+        eq.forEach((setting) => {
+          const qCheck = transpositionIndex(setting.modeIdx, setting.rootPc, setting.rotationIdx);
+          if (qCheck !== qIdx) throw new Error("Transposition mismatch");
+          const notesKey = notesForSetting(setting.modeIdx, setting.rootPc, setting.rotationIdx)
+            .slice().sort((a, b) => a - b).join(",");
+          const collectionKey = collectionNotes(modeIdx, qIdx).join(",");
+          if (notesKey !== collectionKey) throw new Error("Collection mismatch");
+        });
+        allCollections.add(collectionNotes(modeIdx, qIdx).join(","));
+      }
+      const seenSettings = new Set();
+      for (let qIdx = 0; qIdx < mode.period; qIdx++) {
+        equivalentSettings(modeIdx, qIdx).forEach((setting) => {
+          const key = setting.rootPc + ":" + setting.rotationIdx;
+          if (seenSettings.has(key)) throw new Error("Duplicate equivalent setting");
+          seenSettings.add(key);
+        });
+      }
+      if (seenSettings.size !== mode.rotationsCount * 12) {
+        throw new Error("Reverse lookup did not cover every setting");
+      }
+    });
+    for (let rootPc = 0; rootPc < 12; rootPc++) {
+      const set = new Set();
+      MODES.forEach((mode, modeIdx) => {
+        mode.rotations.forEach((rotation) => {
+          totalSettings++;
+          set.add(notesForSetting(modeIdx, rootPc, rotation.index).slice().sort((a, b) => a - b).join(","));
+        });
+      });
+      collectionsByRoot.push(set.size);
+    }
+    if (totalRotations !== 22 || totalSettings !== 264 || allCollections.size !== 33 || collectionsByRoot.some((n) => n !== 22)) {
+      throw new Error("Explorer data failed its self-check.");
+    }
+    return { rotations: totalRotations, settings: totalSettings, collections: allCollections.size };
+  }
+
+  prepareModes();
+  const validation = validateData();
+
+  if (typeof globalThis !== "undefined") {
+    globalThis.ModeExplorerData = {
+      MODES: MODES,
+      NOTE_NAMES: NOTE_NAMES,
+      ROMAN: ROMAN,
+      transpositionIndex: transpositionIndex,
+      equivalentSettings: equivalentSettings,
+      notesForSetting: notesForSetting,
+      collectionNotes: collectionNotes,
+      validateData: validateData,
+      validation: validation
+    };
+  }
+
+  // --- Browser UI ---------------------------------------------------------
+
+  if (typeof document === "undefined") return;
+
+  TIPS.group = 'Each group covers the same distance. The last note of one group starts the next. The gaps here are proportional to the number of semitones.';
+  TIPS.keyboard = 'C to the next C. The amber outline marks the reference note, not a tonal centre. Diamonds mark the beginning of each group.';
+  TIPS.circle = 'The same twelve keys wrapped around an octave. The lines connect group starts, equally spaced around the circle.';
+  function prepareStaticTips() {
+    document.querySelectorAll(".tip-term[data-tip-key]").forEach((term) => {
+      const text = TIPS[term.dataset.tipKey] || "";
+      term.dataset.tip = text;
+      term.setAttribute("aria-label", term.textContent + ": " + text);
+    });
+  }
+
+  function setupTooltips() {
+    const tooltip = document.getElementById("tooltip");
+    let target = null;
+    function position(button) {
+      const rect = button.getBoundingClientRect();
+      const margin = 8;
+      const tipRect = tooltip.getBoundingClientRect();
+      let left = rect.left + rect.width / 2 - tipRect.width / 2;
+      let top = rect.bottom + 8;
+      if (top + tipRect.height > window.innerHeight - margin) {
+        top = rect.top - tipRect.height - 8;
+      }
+      left = Math.max(margin, Math.min(left, window.innerWidth - tipRect.width - margin));
+      top = Math.max(margin, Math.min(top, window.innerHeight - tipRect.height - margin));
+      tooltip.style.left = left + "px";
+      tooltip.style.top = top + "px";
+    }
+    function show(button) {
+      if (!button) return;
+      const text = button.dataset.tip || TIPS[button.dataset.tipKey] || "";
+      if (!text) return;
+      target = button;
+      tooltip.textContent = text;
+      tooltip.hidden = false;
+      position(button);
+    }
+    function hide() {
+      target = null;
+      tooltip.hidden = true;
+    }
+    document.addEventListener("mouseover", (event) => {
+      const term = event.target.closest(".tip-term");
+      if (term) show(term);
+    });
+    document.addEventListener("mouseout", (event) => {
+      const term = event.target.closest(".tip-term");
+      if (term && !term.contains(event.relatedTarget)) hide();
+    });
+    document.addEventListener("focusin", (event) => {
+      const term = event.target.closest(".tip-term");
+      if (term) show(term);
+    });
+    document.addEventListener("focusout", (event) => {
+      if (event.target.closest(".tip-term")) hide();
+    });
+    document.addEventListener("click", (event) => {
+      const term = event.target.closest(".tip-term");
+      if (term) show(term);
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (!event.target.closest(".tip-term")) hide();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") hide();
+    });
+    window.addEventListener("resize", hide);
+    window.addEventListener("scroll", hide, true);
+  }
+  const $ = id => document.getElementById(id);
+  const n = pc => NOTE_NAMES[mod(pc,12)];
+  const ink='var(--ink)', muted='var(--muted)', teal='var(--note-allowed)', amber='var(--root-ring)', edge='var(--border)';
+  const text=(x,y,t,fill=ink,size=14)=>`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" fill="${fill}" style="font-size:${size}px">${t}</text>`;
+  const line=(x,y,X,Y,color,w=1)=>`<line x1="${x}" y1="${y}" x2="${X}" y2="${Y}" stroke="${color}" stroke-width="${w}"/>`;
+  const svg=(w,h,desc,body)=>`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${desc}">${body}</svg>`;
+  let m=1, r=0, root=0;
+  function strip(mode,rot){
+    const x=i=>36+76*i;
+    const matching=$('matching').checked;
+    const axis=matching?34:0;
+    let body='';
+    for(let i=0;i<mode.repetitions;i++){
+      const a=i*mode.period,b=a+mode.period;
+      body+=`<rect x="${x(a)+2}" y="5" width="${x(b)-x(a)-4}" height="100" rx="8" fill="var(--accent-soft)" opacity="${i%2?.35:.7}"/>`;
+      body+=text((x(a)+x(b))/2,20,`Group ${i+1}`,'var(--accent-strong)',13);
+    }
+    body+=line(x(0),64,x(12),64,teal,2);
+    for(let i=0;i<=12;i++){
+      body+=line(x(i),105+axis,x(i),111+axis,muted)+text(x(i),123+axis,i,muted,12);
+      if(!rot.offsets.includes(i)&&i!==12) body+=line(x(i),60,x(i),68,muted);
+    }
+    [...rot.offsets,12].forEach((i,j)=>{
+      if(i<12) body+=text(x(i+rot.steps[j]/2),45,rot.steps[j]);
+      const color=i%12===0?amber:teal;
+      body+=i%mode.period===0?`<path d="M${x(i)} 55l9 9 -9 9 -9 -9Z" fill="${color}"/>`:`<circle cx="${x(i)}" cy="64" r="5" fill="${color}"/>`;
+      const pc=mod(root+i,12), k=(r+j)%mode.rotationsCount;
+      if(!matching){body+=text(x(i),88,n(pc),ink,16);return}
+      const id=mode.rotations[k].id;
+      const label=`${n(pc)} / ${id}${i===12?' (octave)':''} — same notes`;
+      body+=`<g class="match" role="button" tabindex="${i===12?-1:0}" data-setting="${pc},${k}" data-focus="pitch${pc}" aria-pressed="${pc===root}" aria-label="${label}">
+        <title>${label}</title><rect x="${x(i)-31}" y="54" width="62" height="80" fill="transparent"/>
+        <g class="pitch">${text(x(i),88,n(pc),'inherit',16)}</g>
+        <rect class="tag" x="${x(i)-24}" y="103" width="48" height="26" rx="7"/>
+        ${text(x(i),116,id,'var(--accent-strong)',15)}</g>`;
+    });
+    const desc=`${rot.groupString} semitones repeated ${mode.repetitions} times. ${[...rot.offsets,12].map(i=>n(root+i)).join(' ')}`;
+    $('strip').classList.toggle('matching',matching);
+    $('strip').innerHTML=svg(984,135+axis,desc,body);
+    if(matching)$('strip').firstChild.setAttribute('role','group');
+    $('matchHint').hidden=!matching;
+    const next=mode.rotations[(r+1)%mode.rotationsCount];
+    $('matchHint').textContent=`Same notes, new root: select ${n(root+rot.steps[0])} to switch to ${n(root+rot.steps[0])} / ${next.id}. The last ${n(root)} repeats the first an octave higher.`;
+  }
+  function diagrams(mode,notes){
+    const boundary=i=>mod(i-root,mode.period)===0;
+    const fill=i=>notes.includes(i)?teal:'var(--note-outside)';
+    const fg=i=>notes.includes(i)?'var(--note-allowed-ink)':'var(--note-outside-ink)';
+    let piano='';
+    function key(i,x,w,h){
+      const pc=i%12,active=pc===root;
+      piano+=`<rect x="${x+1}" y="2" width="${w-2}" height="${h}" rx="5" fill="${fill(pc)}" stroke="${active?amber:'var(--note-outside-border)'}" stroke-width="${active?4:1.5}"/>`;
+      piano+=text(x+w/2,h-16,n(i),fg(pc),15);
+      if(boundary(i)) piano+=text(x+w/2,h-36,'◆',fg(pc),12);
+    }
+    [0,2,4,5,7,9,11,12].forEach((pc,i)=>key(pc,2+i*80,80,164));
+    [1,3,6,8,10].forEach((pc,i)=>key(pc,2+[1,2,4,5,6][i]*80-23,46,99));
+    const caption=`Root ${n(root)}. Allowed: ${notes.map(n).join(' ')}. Boundaries: ${notes.filter(boundary).map(n).join(' ')}`;
+    $('piano').innerHTML=svg(644,170,caption,piano);
+    const point=i=>[120+98*Math.sin(i*Math.PI/6),120-98*Math.cos(i*Math.PI/6)];
+    let circle=`<circle cx="120" cy="120" r="98" fill="none" stroke="${edge}" stroke-width="2"/>`;
+    if($('geometry').value!=='none'){
+      const shape=mode.repetitions===2?'polyline':'polygon';
+      mode.rotations.forEach(a=>{
+        const active=a.index===r;
+        if(!active&&$('geometry').value!=='all')return;
+        const vertices=notes.filter((pc,j)=>(r+j)%mode.rotationsCount===a.index);
+        circle+=`<${shape} points="${vertices.map(point).join(' ')}" stroke="${active?'var(--accent)':muted}" stroke-width="${active?2.5:1.5}" stroke-dasharray="${active?'none':'4 3'}" fill="none"><title>Preset ${a.id}: ${vertices.map(n).join(' ')}</title></${shape}>`;
+      });
+    }
+    NOTE_NAMES.forEach((name,i)=>{
+      const [x,y]=point(i);
+      if(i===root) circle+=`<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="${amber}" stroke-width="3"/>`;
+      circle+=`<circle cx="${x}" cy="${y}" r="17" fill="${fill(i)}"/>`+text(x,y,name,fg(i));
+      if(boundary(i))circle+=text(x,y-13,'◆',fg(i),7);
+    });
+    $('circle').innerHTML=svg(240,240,caption,circle);
+  }
+  function choice(key,value,active,label,sub,extra=''){
+    return `<button data-${key}="${value}" aria-pressed="${active}">${label}<span>${sub}</span>${extra}</button>`;
+  }
+  function render(){
+    const focus=document.activeElement.dataset.focus;
+    const mode=MODES[m],rot=mode.rotations[r],q=transpositionIndex(m,root,r),notes=notesForSetting(m,root,r);
+    $('root').value=root;
+    $('modes').innerHTML=MODES.map((a,i)=>choice('mode',i,i===m,'Mode '+a.num,a.group.join(' '),`<small>${a.notesCount} notes</small>`)).join('');
+    $('presets').innerHTML=mode.rotations.map((a,i)=>choice('preset',i,i===r,a.id,a.groupString)).join('');
+    $('trans').innerHTML=ROMAN.slice(0,mode.period).map((a,i)=>choice('trans',i,q===i,a,'+'+i)).join('');
+    $('status').textContent=`${n(root)} / ${rot.id} → Mode ${m+1}${mode.title?' · '+mode.title:''} · Transposition ${ROMAN[q]}`;
+    $('math').textContent=`[ ${rot.groupString} ] × ${mode.repetitions} groups · ${mode.period} semitones per group · ${notes.length} notes`;
+    $('sequence').textContent=[...notes,root].map(n).join('  ·  ');
+    strip(mode,rot);diagrams(mode,notes);
+    $('eqTitle').textContent=`Same notes, different REAPER settings (${notes.length}) · Transposition ${ROMAN[q]}`;
+    $('allTitle').textContent=`All ${12*mode.rotationsCount} REAPER settings for Mode ${m+1} · ${mode.period} transpositions`;
+    $('eqHint').textContent=`Each of the ${mode.repetitions} groups contributes one possible root per preset. Choose just one root below. All ${notes.length} notes remain available.`;
+    const eqNow=equivalentSettings(m,q);
+    $('same').innerHTML='<table><thead><tr><th>Preset</th><th>Repeating group</th><th>Choose a REAPER root</th></tr></thead><tbody>'+mode.rotations.map(a=>{
+      const buttons=eqNow.filter(s=>s.rotationIdx===a.index).map(s=>`<button data-setting="${s.rootPc},${a.index}" aria-label="${n(s.rootPc)} / ${a.id}" aria-pressed="${s.rootPc===root&&r===a.index}">${n(s.rootPc)}</button>`).join('');
+      return `<tr><th scope="row">${a.id}</th><td>${a.groupString}</td><td>${buttons}</td></tr>`;
+    }).join('')+'</tbody></table>';
+    let table='<table><thead><tr><th>Transposition</th>'+mode.rotations.map(a=>`<th scope="col">${a.id}</th>`).join('')+'</tr></thead><tbody>';
+    for(let i=0;i<mode.period;i++){
+      table+=`<tr class="${q===i?'current':''}"><th scope="row"><button data-trans="${i}" aria-pressed="${q===i}">${ROMAN[i]}</button></th>`;
+      const eq=equivalentSettings(m,i);
+      for(const a of mode.rotations){
+        table+='<td>'+eq.filter(s=>s.rotationIdx===a.index).map(s=>`<button data-setting="${s.rootPc},${a.index}" aria-label="${n(s.rootPc)} / ${a.id}, transposition ${ROMAN[i]}" aria-pressed="${s.rootPc===root&&r===a.index}">${n(s.rootPc)}</button>`).join('')+'</td>';
+      }
+      table+='</tr>';
+    }
+    $('matrix').innerHTML=table+'</tbody></table>';
+    if(focus?.startsWith('pitch')){
+      $('strip').scrollLeft=0;
+      $('strip').querySelector('.match')?.focus({preventScroll:true});
+    }
+    for(const id of ['modes','presets','trans','same','matrix']) $(id).querySelectorAll('button').forEach((button,i)=>{
+      button.dataset.focus=id+i;
+      if(focus===id+i)button.focus({preventScroll:true});
+    });
+    document.querySelectorAll('[data-move="rotation"]').forEach(b=>b.disabled=mode.rotationsCount===1);
+  }
+  $('root').innerHTML=NOTE_NAMES.map((a,i)=>`<option value="${i}">${a}</option>`).join('');
+  $('root').onchange=e=>{root=Number(e.target.value);render()};
+  $('geometry').onchange=render;
+  $('matching').onchange=render;
+  $('strip').addEventListener('keydown',e=>{
+    if(e.target.matches('.match')&&['Enter',' '].includes(e.key)){
+      e.preventDefault();if(!e.repeat)e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    }
+  });
+  $('guide').onclick=()=>{$('help').hidden=!$('help').hidden;$('guide').setAttribute('aria-expanded',!$('help').hidden)};
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('button,.match');if(!b)return;
+    const d=b.dataset,mode=MODES[m];
+    if(b.id==='reset'){m=1;r=root=0;$('geometry').value='current';$('matching').checked=true}
+    else if('mode' in d){if(m===+d.mode)return;m=+d.mode;r=0}
+    else if('preset' in d)r=+d.preset;
+    else if('trans' in d){
+      let shift=mod(+d.trans-transpositionIndex(m,root,r),mode.period);
+      if(shift>mode.period/2)shift-=mode.period;
+      root=mod(root+shift,12);
+    }else if(d.setting)[root,r]=d.setting.split(',').map(Number);
+    else if(d.move){
+      const delta=+d.d;
+      if(d.move==='transpose')root=mod(root+delta,12);
+      else{
+        const next=mod(r+delta,mode.rotationsCount);
+        if(d.move==='degree')root=mod(root+delta*mode.rotations[delta>0?r:next].group[0],12);
+        r=next;
+      }
+    }else return;
+    render();
+  });
+  $('checks').textContent=`Offline · ${validation.rotations} presets · ${validation.collections} collections · ${validation.settings} settings verified`;
+  prepareStaticTips();setupTooltips();render();
+})();
+</script></body></html>

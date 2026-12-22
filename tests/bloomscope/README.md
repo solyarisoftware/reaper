@@ -1,5 +1,9 @@
 # BloomScope tests
 
+> [!NOTE]
+> Native results below apply to the stated versions and setups, not automatically to
+> the current release. Keep source/model checks distinct from host acceptance.
+
 ## Optional MIDI strip ([#38](https://github.com/solyarisoftware/reaper/issues/38))
 
 The `build_timing_host_probe.py` synthetic fixture verifies that hiding the strip

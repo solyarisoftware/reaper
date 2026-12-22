@@ -1,0 +1,291 @@
+# ==================================================================
+# Alexander Scriabin - Scales and Pitch Collections
+# ==================================================================
+#
+# Alexander Scriabin (1872–1915) was a Russian composer whose late
+# harmonic language moved progressively away from traditional
+# tonality toward a personal system of synthetic scales and chords.
+# His pitch world revolves around five key collections included here,
+# arranged from the most symmetric/simple to the most complex:
+#
+#   1. Whole-tone scale       — 6 notes, 1 mode,  2 transpositions
+#   2. Octatonic scale        — 8 notes, 2 modes, 3 transpositions
+#   3. Prometheus/Mystic      — 6 notes, 6 modes, 6 transpositions
+#   4. Acoustic/Lydian dom.   — 7 notes, 7 modes, 12 transpositions
+#   5. Augmented Hexatonic    — 6 notes, 2 modes, 4 transpositions
+#
+# The whole-tone and octatonic scales form the two "poles" of
+# Scriabin's harmonic universe (Matthew Bengtson: "the mystic chord
+# acts as a mediator, hovering between the whole-tone and octatonic
+# harmonic worlds"). The Prometheus scale is his signature
+# collection. The Acoustic scale is its 7-note parent. The
+# Augmented Hexatonic is a related symmetric color bridging
+# Scriabin's world and Olivier Messiaen's Mode 3.
+#
+# References:
+#   - Wikipedia (Mystic chord):
+#     https://en.wikipedia.org/wiki/Mystic_chord
+#   - Wikipedia (Acoustic scale):
+#     https://en.wikipedia.org/wiki/Lydian_dominant_scale
+#   - Wikipedia (Augmented scale):
+#     https://en.wikipedia.org/wiki/Augmented_scale
+#   - Wikipedia (Modes of Limited Transposition):
+#     https://en.wikipedia.org/wiki/Mode_of_limited_transposition
+#   - Olivier Messiaen Modes (companion reascale repository):
+#     https://github.com/solyarisoftware/Olivier-Messiaen-Modes
+#
+# File author: [your name here]
+# Format: REAPER .reascale
+# ==================================================================
+#
+# Interval notation reminder:
+#   The 12-digit sequence maps semitones 0..11 from the root (C).
+#   Non-zero digits = scale degrees (1=root, 2..N=successive degrees).
+#   Zero = note not in the scale.
+#
+# ==================================================================
+
+
+# ------------------------------------------------------------------
+# 1. WHOLE-TONE SCALE
+# ------------------------------------------------------------------
+# Intervals: 2-2-2-2-2-2  |  6 notes  |  2 transpositions  |  1 mode
+#
+# One of Scriabin's primary background harmonies, used throughout
+# his late works. The scale is maximally symmetric: rotating it
+# produces the same interval sequence, so there is only 1 mode.
+# It is also Messiaen's Mode 1 (Mode of Limited Transposition).
+# Closely related to the Prometheus scale: the Prometheus collection
+# is a whole-tone scale with one pitch raised a semitone (A# → A),
+# which disrupts the symmetry but dramatically expands harmonic
+# resources across transpositions.
+#
+# Notes from C: C  D  E  F#  Ab  Bb  (sharp notation: G#, A#)
+
+2 "Scriabin - Whole-tone"
+
+0 "Whole-tone  2-2-2-2-2-2"              102030405060
+
+-2
+
+
+# ------------------------------------------------------------------
+# 2. OCTATONIC SCALE
+# ------------------------------------------------------------------
+# Intervals: 1-2-1-2-1-2-1-2 (and rotation)
+# 8 notes  |  3 transpositions  |  2 modes
+#
+# The other fundamental pole of Scriabin's harmonic language.
+# Also known as the diminished scale, half-whole scale, or
+# Messiaen's Mode 2. Its two modes (half-whole and whole-half)
+# are both included. The scale's symmetry every minor third means
+# only 3 distinct transpositions exist before cycling back.
+# Scriabin used octatonic collections extensively alongside
+# whole-tone passages, creating a tension between the two worlds.
+
+2 "Scriabin - Octatonic"
+
+# Mode 2.1: half-whole  1-2-1-2-1-2-1-2
+# Notes: C  C#  Eb  E  F#  G  A  Bb
+0 "Octatonic  1-2-1-2-1-2-1-2  (half-whole)"   110230450660
+
+-1
+
+# Mode 2.2: whole-half  2-1-2-1-2-1-2-1
+# Notes: C  D  Eb  F  F#  Ab  A  B
+0 "Octatonic  2-1-2-1-2-1-2-1  (whole-half)"   102204405607
+
+-2
+
+
+# ------------------------------------------------------------------
+# 3. PROMETHEUS / MYSTIC SCALE
+# ------------------------------------------------------------------
+# Intervals: 2-2-2-3-1-2  |  6 notes  |  6 transpositions  |  6 modes
+#
+# Scriabin's signature hexatonic collection, also known as the
+# "Mystic chord" when voiced as ascending fourths: C-F#-Bb-E-A-D.
+# Scriabin called it the "chord of the pleroma." From C the scale
+# gives: C D E F# A Bb  (degrees: 1-2-3-#4-6-b7).
+#
+# RELATION TO WHOLE-TONE AND ACOUSTIC SCALES:
+# The Prometheus scale is a whole-tone scale with one note raised
+# a semitone (A# → A, breaking the symmetry). It is also the
+# Acoustic / Lydian dominant scale (see section 4) with the
+# perfect fifth (G) omitted. Scriabin removed that fifth to
+# exploit the resulting tonal ambiguity.
+#
+# RELATION TO OCTATONIC:
+# The Prometheus collection acts as a "mediator" between the
+# whole-tone and octatonic harmonic worlds — it shares subsets
+# with both.
+#
+# Being an asymmetric hexatonic scale, all 5 rotations below
+# produce genuinely distinct interval sequences.
+
+2 "Scriabin - Prometheus / Mystic"
+
+# Base: 2-2-2-3-1-2
+# Notes: C  D  E  F#  A  Bb
+0 "Prometheus  2-2-2-3-1-2"                     102030400560
+
+-1
+
+# Rotation 1: 2-2-3-1-2-2
+# Notes: C  D  E  G  Ab  Bb
+0 "Prometheus Rot.1  2-2-3-1-2-2"               102030045060
+
+-1
+
+# Rotation 2: 2-3-1-2-2-2
+# Notes: C  D  F  F#  Ab  Bb
+0 "Prometheus Rot.2  2-3-1-2-2-2"               102003405060
+
+-1
+
+# Rotation 3: 3-1-2-2-2-2
+# Notes: C  Eb  E  F#  Ab  Bb
+0 "Prometheus Rot.3  3-1-2-2-2-2"               100230405060
+
+-1
+
+# Rotation 4: 1-2-2-2-2-3
+# Notes: C  C#  Eb  F  G  A
+0 "Prometheus Rot.4  1-2-2-2-2-3"               120304050600
+
+-1
+
+# Rotation 5: 2-2-2-2-3-1
+# Notes: C  D  E  F#  Ab  B
+0 "Prometheus Rot.5  2-2-2-2-3-1"               102030405006
+
+-2
+
+
+# ------------------------------------------------------------------
+# 4. ACOUSTIC SCALE / LYDIAN DOMINANT
+# ------------------------------------------------------------------
+# Intervals: 2-2-2-1-2-1-2  |  7 notes  |  12 transpositions  |  7 modes
+#
+# Also known as: Overtone scale, Lydian b7, Mixolydian #4,
+# Bartók scale. From C: C D E F# G A Bb
+# (degrees: 1-2-3-#4-5-6-b7)
+#
+# SCRIABIN CONNECTION — THE PARENT SCALE OF THE PROMETHEUS SCALE:
+# The Acoustic scale is the 7-note "parent" of Prometheus. Adding
+# back the missing perfect fifth (G) to the Prometheus scale gives
+# exactly the Acoustic scale: C D E F# [G] A Bb. Scriabin's
+# documented use of this scale confirms it as part of his palette.
+#
+# HISTORICAL NOTES:
+# The term "acoustic scale" was coined by Ernő Lendvai (1955) in
+# his analysis of Béla Bartók, whose name is also attached to it.
+# It appears in Liszt and Debussy in the 19th century, and in
+# Stravinsky, Bartók, and Szymanowski in the 20th. In jazz it was
+# formalized by George Russell (1953) as "Lydian dominant."
+#
+# EQUIVALENCE TO THE MELODIC MINOR MODES:
+# The 7 rotations of this scale are IDENTICAL to the complete set
+# of 7 modes of the ascending melodic minor scale:
+#
+#   Base   2-2-2-1-2-1-2  =  Mode 4  Lydian dominant
+#   Rot.1  2-2-1-2-1-2-2  =  Mode 5  Mixolydian b6
+#   Rot.2  2-1-2-1-2-2-2  =  Mode 6  Locrian #2
+#   Rot.3  1-2-1-2-2-2-2  =  Mode 7  Altered / Super Locrian
+#   Rot.4  2-1-2-2-2-2-1  =  Mode 1  Melodic minor (ascending)
+#   Rot.5  1-2-2-2-2-1-2  =  Mode 2  Dorian b2
+#   Rot.6  2-2-2-2-1-2-1  =  Mode 3  Lydian augmented
+#
+# Being asymmetric and 7-note, all 6 rotations are genuinely
+# distinct — the richest family in this collection.
+
+2 "Scriabin - Acoustic / Lydian Dominant"
+
+# Base: 2-2-2-1-2-1-2  [Melodic minor Mode 4: Lydian dominant]
+# Notes: C  D  E  F#  G  A  Bb
+0 "Acoustic  2-2-2-1-2-1-2  (Lydian dominant)"      102030450670
+
+-1
+
+# Rotation 1: 2-2-1-2-1-2-2  [Mode 5: Mixolydian b6]
+# Notes: C  D  E  F  G  Ab  Bb
+0 "Acoustic Rot.1  2-2-1-2-1-2-2  (Mixolydian b6)"  102034056070
+
+-1
+
+# Rotation 2: 2-1-2-1-2-2-2  [Mode 6: Locrian #2]
+# Notes: C  D  Eb  F  F#  Ab  Bb
+0 "Acoustic Rot.2  2-1-2-1-2-2-2  (Locrian #2)"     102304506070
+
+-1
+
+# Rotation 3: 1-2-1-2-2-2-2  [Mode 7: Altered / Super Locrian]
+# Notes: C  C#  Eb  E  F#  Ab  Bb
+0 "Acoustic Rot.3  1-2-1-2-2-2-2  (Altered)"        120340506070
+
+-1
+
+# Rotation 4: 2-1-2-2-2-2-1  [Mode 1: Melodic minor ascending]
+# Notes: C  D  Eb  F  G  A  B
+0 "Acoustic Rot.4  2-1-2-2-2-2-1  (Melodic minor)"  102304050607
+
+-1
+
+# Rotation 5: 1-2-2-2-2-1-2  [Mode 2: Dorian b2]
+# Notes: C  C#  Eb  F  G  A  Bb
+0 "Acoustic Rot.5  1-2-2-2-2-1-2  (Dorian b2)"      120304050670
+
+-1
+
+# Rotation 6: 2-2-2-2-1-2-1  [Mode 3: Lydian augmented]
+# Notes: C  D  E  F#  Ab  A  B
+0 "Acoustic Rot.6  2-2-2-2-1-2-1  (Lydian augmented)" 102030405607
+
+-2
+
+
+# ------------------------------------------------------------------
+# 5. AUGMENTED HEXATONIC SCALE
+# ------------------------------------------------------------------
+# Intervals: 3-1-3-1-3-1  |  6 notes  |  4 transpositions  |  2 modes
+#
+# Also known as: Symmetrical augmented scale, Minor-third half-step
+# scale. From C: C Eb E G Ab B.
+# Built from two augmented triads a semitone apart: {C E Ab} + {B Eb G}.
+#
+# SCRIABIN ATTRIBUTION — CAVEAT:
+# This scale is sometimes listed among Scriabin's harmonic resources,
+# but the attribution is indirect and not firmly documented. It is
+# more directly associated with Franz Liszt (Faust Symphony, 1857)
+# and prominent in Bartók, Schoenberg, Coltrane, and Oliver Nelson.
+# It is included here as a closely related symmetric hexatonic color.
+#
+# RELATION TO MESSIAEN'S MODE 3 (2-1-1-2-1-1-2-1-1):
+# This is a deep formal connection operating on two levels:
+#
+#   1. SUBSET (truncation): Messiaen Mode 3 is the 9-note scale
+#      C D Eb E F# G Ab Bb B. Removing the three "passing tones"
+#      (D, F#, Bb) leaves exactly C Eb E G Ab B — the Augmented
+#      Hexatonic. Messiaen never codified it as a separate mode,
+#      likely because it is a subset of his Mode 3.
+#
+#   2. SHARED SYMMETRY: Both scales are symmetric every major third
+#      (every 4 semitones). Mode 3 is built from THREE groups of
+#      [2-1-1]; the Augmented Hexatonic from THREE groups of [3-1].
+#      Both therefore have exactly 4 transpositions before cycling.
+#
+# Due to perfect 3-fold symmetry, only 1 genuine rotation exists.
+
+2 "Scriabin - Augmented Hexatonic"
+
+# Base: 3-1-3-1-3-1
+# Notes: C  Eb  E  G  Ab  B
+0 "Aug. Hexatonic  3-1-3-1-3-1"                     100230045006
+
+-1
+
+# Rotation 1: 1-3-1-3-1-3
+# Notes: C  C#  E  F  Ab  A
+0 "Aug. Hexatonic Rot.1  1-3-1-3-1-3"               120034005600
+
+-2

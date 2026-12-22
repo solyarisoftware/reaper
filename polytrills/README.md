@@ -27,8 +27,9 @@ The package installs as `Effects/polytrills/polytrills.jsfx` and appears as **Po
 FX browser. Manual install: copy `polytrills.jsfx` into the same folder inside your REAPER
 resource directory.
 
-Put it **before** the instrument in the track's FX chain: it generates MIDI, it does not make
-sound.
+> [!IMPORTANT]
+> Put it **before** the instrument in the track's FX chain: it generates MIDI, it does not make
+> sound.
 
 ## The six controls
 

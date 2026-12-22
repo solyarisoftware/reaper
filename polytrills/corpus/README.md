@@ -49,8 +49,9 @@ its record mode must not create takes of its own. The procedure that works:
 3. record the raw MIDI with the plugin bypassed, in an otherwise silent project;
 4. export `t, pitch, dur, vel` from the recorded take.
 
-Do **not** set a track to `Record: output (MIDI)` over an existing MIDI item: measured on 7.85,
-the pass splits the item and destroys its notes.
+> [!WARNING]
+> Do **not** set a track to `Record: output (MIDI)` over an existing MIDI item: measured on 7.85,
+> the pass splits the item and destroys its notes.
 
 ## What the detector counts as a trill
 

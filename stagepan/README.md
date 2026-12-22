@@ -35,6 +35,7 @@ Loop a few bars of stereo strings or piano. Center the track pan, set track widt
 3. **Compare position.** Double-click the tick. The pair returns to the center at the **same width**. Listen for what changed when you moved it, rather than when you narrowed it.
 4. **Compare width.** Double-click the horizontal ruler away from the handles and midpoint tick. You're back to the original stereo recording.
 
+> [!TIP]
 > **Why narrow first?** At full width the handles already touch both edges. A sideways drag keeps the distance between them, so there's nowhere to go. Narrow only as much as the move requires.
 
 ### Why not just use balance?

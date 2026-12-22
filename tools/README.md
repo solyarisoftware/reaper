@@ -1,8 +1,11 @@
 # CCScope rendering checks
 
 These are developer tools, not ReaScripts for installation or ReaPack packages.
-They use Python 3 and its standard library. Generated JSFX files are temporary test
-copies; never overwrite a working CCScope installation with a probe.
+They use Python 3 and its standard library.
+
+> [!WARNING]
+> Generated JSFX files are temporary test copies; never overwrite a working CCScope
+> installation with a probe.
 
 ## Offline checks
 

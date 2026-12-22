@@ -1,9 +1,10 @@
 # BloomScope measurement reference
 
-This reference describes the detector and display calculations of the **0.1.12
-ALPHA** release. Start with the workflow, gesture definitions and interface tour
-in the [BloomScope README](../README.md). Nothing in this document implies that an
-open change request has been implemented.
+> [!NOTE]
+> This reference describes the detector and display calculations of the **0.1.12
+> ALPHA** release. Start with the workflow, gesture definitions and interface tour
+> in the [BloomScope README](../README.md). Nothing in this document implies that an
+> open change request has been implemented.
 
 ## Timing formulas and validity rules
 

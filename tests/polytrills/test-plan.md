@@ -4,8 +4,11 @@ What only REAPER can answer, for the current release. The offline checks next to
 (`*_model.py`) cover the arithmetic; this list covers sound, timing feel and stuck notes, which no
 model can.
 
-Each case names the behaviour it guards. Run them in a project that is not the live one, with the
-plugin **before** the instrument in the FX chain.
+Each case names the behaviour it guards.
+
+> [!WARNING]
+> Run them in a project that is not the live one, with the
+> plugin **before** the instrument in the FX chain.
 
 ## What the offline models do *not* prove
 
@@ -20,8 +23,8 @@ plugin **before** the instrument in the FX chain.
 
 ## Setup (authorisation required — do not touch the orchestral template)
 
-1. Work on a **separate test project**, e.g. `C:\DAW\COMPOSITIONS\PolyTrills-test.rpp`,
-   never `OrchestraTemplateOne.rpp`.
+1. Work on a **separate test project**, e.g. `<projects-dir>/PolyTrills-test.rpp`,
+   never a working composition or template.
 2. Deploy the development copy to
    `<resource>\Effects\solyarisoftware-dev\PolyTrills.jsfx`, with the description
    changed to start with `DEV:` so it is distinguishable from the installed one.

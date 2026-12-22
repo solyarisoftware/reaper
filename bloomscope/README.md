@@ -2,6 +2,10 @@
 
 *See how your instrument's sound unfolds in relation to MIDI notes.*
 
+> [!WARNING]
+> **ALPHA** — an early version, still being tested.
+> Try it in a test project before using it in important work.
+
 ## Why BloomScope exists
 
 **The MIDI note starts. When does the sound arrive? The note ends. How long does
@@ -84,10 +88,11 @@ remains an audio-only envelope viewer.
    a different articulation or changing the test conditions, use **Reset calibration**
    to start a deliberate new measurement batch.
 
-Capture runs while **playing**, not while stopped, paused or recording. Use project
-playrate 1. Only audio channels 1/2 and received MIDI bus-0 note references are
-analyzed. Some instruments consume MIDI: an empty MIDI strip does not mean zero
-latency. Check the instrument's MIDI pass-through/output settings.
+> [!IMPORTANT]
+> Capture runs while **playing**, not while stopped, paused or recording. Use project
+> playrate 1. Only audio channels 1/2 and received MIDI bus-0 note references are
+> analyzed. Some instruments consume MIDI: an empty MIDI strip does not mean zero
+> latency. Check the instrument's MIDI pass-through/output settings.
 
 A detected transport jump starts a new capture segment without clearing history,
 engaging Freeze, or changing the transport. Standalone detection compares successive
@@ -530,11 +535,7 @@ native evidence. Warning absence is not accuracy certification.
 
 Start reports with **BloomScope -** and include version, REAPER/OS, routing, settings,
 expected/actual behavior and reproduction. Stars and donations are voluntary and
-buy no priority or support. MIT licensed; see [LICENSE](../LICENSE).
-
-> [!WARNING]
-> **ALPHA** — an early version, still being tested.
-> Try it in a test project before using it in important work.
+buy no priority or support. MIT licensed; see [LICENSE.md](../LICENSE.md).
 
 [#37]: https://github.com/solyarisoftware/reaper/issues/37
 [#38]: https://github.com/solyarisoftware/reaper/issues/38
