@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="solyarisoftware reaper" commit="e8045bfb1b6c462b48ae8a71b55b6b421d56f75f">
+<index version="1" name="solyarisoftware reaper" commit="3cafc8b98c3564357fde133a56ac3c83220f5248">
   <category name="jsfx/bloomscope">
     <reapack name="bloomscope.jsfx" type="effect" desc="BloomScope">
       <metadata>
@@ -114,17 +114,26 @@ flush.]]></changelog>
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 Move both sides of a stereo recording on one ruler. Drag down to narrow, cross mono and reverse the pair. Drag up to return to normal stereo. Drag horizontally to move the pair or drag L and R individually. Shift forces linked horizontal movement. Alt bypasses magnetic snap. Right-click for actions. Alt + click the midpoint tick to mirror position. Double-click the tick to center, Shift + double-click it for mono in place, or double-click the empty rail to reset. The soft highlight marks destinations, not sound boundaries. Side gain is not a meter. Below 110 pixels high, the segment stays on an unlabeled ruler.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Orchestral Starting Points (0.4.0+): 113 presets in one Modern library. ReaPack downloads the RPL file; it does not import presets into the preset list. Under the REAPER resource path, open: Effects/solyarisoftware reaper/jsfx/stagepan/presets/ Back up user presets with + > Export preset library (.rpl), then use\par}
+{\pard \ql \f0 \sa180 \li1080 \fi-360 \bullet \tx360\tab Import preset library (.rpl) to load StagePan-Orchestra-Modern.RPL. See the preset guide for charts and downloads. Adjust by ear.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 BETA: parameter order and preset compatibility are fixed for 0.x. Leave headroom: summing identical channels at one edge can add 6 dB.\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 The jsfx/stagepan package has a new ReaPack identity; the code remains 0.3.0. See the explicit migration instructions before replacing old instances: https://github.com/solyarisoftware/reaper/blob/master/docs/jsfx-package-migration.md\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 The move to jsfx/stagepan changed the ReaPack package identity in 0.3.0. See the explicit migration instructions before replacing old instances: https://github.com/solyarisoftware/reaper/blob/master/docs/jsfx-package-migration.md\par}
 }
 ]]></description>
         <link rel="website" href="https://github.com/solyarisoftware/reaper/tree/master/jsfx/stagepan">Documentation</link>
+        <link rel="website" href="https://github.com/solyarisoftware/reaper/blob/master/jsfx/stagepan/PRESETS.md">Preset guide</link>
         <link rel="website" href="https://github.com/solyarisoftware/reaper/issues">Issues</link>
       </metadata>
       <version name="0.3.0" author="solyarisoftware" time="2026-12-22T14:57:59Z">
         <changelog><![CDATA[The upper ruler has a midpoint tick, downward fade, in-plot hints and one status row.
 Right-click for actions or Alt + click the tick to mirror position without swapping inputs.]]></changelog>
         <source>https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/stagepan/stagepan.jsfx</source>
+      </version>
+      <version name="0.4.0" author="solyarisoftware" time="2026-12-22T18:23:33Z">
+        <changelog><![CDATA[A slightly brighter glow makes the stereo span easier to see.
+Import 113 Modern orchestral starting points from one optional preset library included with StagePan.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/3cafc8b98c3564357fde133a56ac3c83220f5248/jsfx/stagepan/stagepan.jsfx</source>
+        <source type="effect" file="presets/StagePan-Orchestra-Modern.RPL">https://github.com/solyarisoftware/reaper/raw/3cafc8b98c3564357fde133a56ac3c83220f5248/jsfx/stagepan/presets/StagePan-Orchestra-Modern.RPL</source>
       </version>
     </reapack>
   </category>
