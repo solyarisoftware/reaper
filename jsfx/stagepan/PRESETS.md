@@ -1,6 +1,6 @@
 # StagePan — Modern Orchestra
 
-[StagePan](README.md) · [Import](#import-the-library) · [Stereo charts](#stereo-charts) · [Source catalog](../../resources/placement/README.md)
+[StagePan](README.md) · [Import](#import-the-library) · [Customize](#customize-your-presets) · [Stereo charts](#stereo-charts) · [Source catalog](../../resources/placement/README.md)
 
 **113 optional placement presets in one library**, available from **0.4.0**. Modern uses the conductor’s perspective with both violin sections on the left. The seven groups are Strings (25), Woodwinds (25), Brass (20), Percussion (21), Keys (6), Plucked (7) and Choir (9). Look for harps and classical guitar under Plucked, accordion under Keys.
 
@@ -20,7 +20,17 @@ Effects/solyarisoftware reaper/jsfx/stagepan/presets/StagePan-Orchestra-Modern.R
 2. Choose **+ → Import preset library (.rpl)** and open `StagePan-Orchestra-Modern.RPL` once. If REAPER asks about different paths, confirm only if both effects are StagePan.
 3. Open the native dropdown and choose `Modern - Strings - Violins I`. Expect **L 90L, R 20L**. Double-click the empty ruler to compare with full stereo.
 
-REAPER shows **one shared StagePan preset list**, not submenus. Names follow `Modern - Group - Instrument`. ReaPack updates the file, **not your native user-preset `.ini`**. Back up before re-importing and check for name conflicts.
+REAPER shows **one shared StagePan preset list** in the native dropdown: a flat list, not separate submenus for each instrument group. Names follow `Modern - Group - Instrument`.
+
+## Customize your presets
+
+1. Recall a preset from the dropdown and adjust the L/R positions to suit your source.
+2. Use the **+** preset menu to save the result under a new name. This keeps the original preset available for comparison.
+3. For a portable copy or backup, choose **+ → Export preset library (.rpl)** and save it outside the ReaPack-managed package folder.
+
+The installed `.RPL` is an import file, not a live link to the preset list. REAPER keeps imported and custom presets in its own native preset store. If you edit a separate copy of the `.RPL`, those changes will not appear in the dropdown unless you import that copy. Back up before re-importing and check for name conflicts.
+
+Avoid editing the installed `StagePan-Orchestra-Modern.RPL` in place: a ReaPack update can replace it. ReaPack updates the distributed file, not your native user-preset `.ini`. The presets already saved in REAPER stay as they are.
 
 [Discuss these presets](https://github.com/solyarisoftware/reaper/discussions/50).
 
