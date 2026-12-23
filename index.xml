@@ -124,11 +124,6 @@ flush.]]></changelog>
         <link rel="website" href="https://github.com/solyarisoftware/reaper/blob/master/jsfx/stagepan/PRESETS.md">Preset guide</link>
         <link rel="website" href="https://github.com/solyarisoftware/reaper/issues">Issues</link>
       </metadata>
-      <version name="0.3.0" author="solyarisoftware" time="2026-12-22T14:57:59Z">
-        <changelog><![CDATA[The upper ruler has a midpoint tick, downward fade, in-plot hints and one status row.
-Right-click for actions or Alt + click the tick to mirror position without swapping inputs.]]></changelog>
-        <source>https://github.com/solyarisoftware/reaper/raw/e8045bfb1b6c462b48ae8a71b55b6b421d56f75f/jsfx/stagepan/stagepan.jsfx</source>
-      </version>
       <version name="0.4.0" author="solyarisoftware" time="2026-12-22T18:23:33Z">
         <changelog><![CDATA[A slightly brighter glow makes the stereo span easier to see.
 Import 113 Modern orchestral starting points from one optional preset library included with StagePan.]]></changelog>
