@@ -1,4 +1,4 @@
-"""Validate the conductor-view layout and reproduce the StagePan 0.4 banks."""
+"""Reproduce the shipped Modern library or export a separate StagePan catalog."""
 
 import argparse
 import base64
@@ -27,8 +27,8 @@ def require(ok, context):
         raise ValueError(f'Invalid placement: {context}')
 
 
-def validate(group, data, ids, names):
-    header = dict(schema=2, layout=SOURCE.name, perspective='conductor', group=group)
+def validate(group, data, ids, names, *, layout=SOURCE.name, prefix='Modern'):
+    header = dict(schema=2, layout=layout, perspective='conductor', group=group)
     require(isinstance(data, dict) and set(data) == set(header) | {'entries'}, group)
     require(all(data[k] == v for k, v in header.items()), group)
     entries = data['entries']
@@ -44,7 +44,7 @@ def validate(group, data, ids, names):
         require(row['role'] in ROLES, key)
         families = {'keys': {'keyboards', 'free-reeds'}, 'plucked': {'harps', 'guitars', 'mandolins', 'lutes'}}.get(group, {group})
         require(row['family'] in families, key)
-        name = f"Modern - {group.title()} - {row['name']}"
+        name = f"{prefix} - {group.title()} - {row['name']}"
         require(name.casefold() not in names and re.fullmatch(r'[ -~]+', name)
                 and not set(name).intersection('"`\\<>'), key)
         names.add(name.casefold())
@@ -78,21 +78,47 @@ def render(rows):
     return ('\n'.join(lines + ['>']) + '\n').encode('ascii')
 
 
-def libraries():
+def catalog_rows(source, prefix, *, required_groups=None):
+    require(re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', source.name), source)
+    require(re.fullmatch(r'[A-Za-z0-9]+(?:[ -][A-Za-z0-9]+)*', prefix), 'layout prefix')
+    groups = {path.stem for path in source.glob('*.yaml')}
+    require(groups and groups <= set(GROUPS), source)
+    if required_groups is not None:
+        require(groups == set(required_groups), source)
     ids, names, rows = set(), set(), []
-    require({p.stem for p in SOURCE.glob('*.yaml')} == set(GROUPS), SOURCE)
     for group in GROUPS:
-        data = yaml.load((SOURCE / f'{group}.yaml').read_text(encoding='utf-8'), Loader=Loader)
-        rows.extend(validate(group, data, ids, names))
-    require(len(ids) == 113, '0.4 inventory')
+        if group in groups:
+            data = yaml.load((source / f'{group}.yaml').read_text(encoding='utf-8'), Loader=Loader)
+            rows.extend(validate(group, data, ids, names, layout=source.name, prefix=prefix))
+    return rows
+
+
+def libraries():
+    rows = catalog_rows(SOURCE, 'Modern', required_groups=GROUPS)
+    require(len(rows) == 113, '0.4 inventory')
     return {'StagePan-Orchestra-Modern.RPL': render(rows)}
 
 
-if __name__ == '__main__':
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--catalog', type=Path, help='Custom schema 2 directory (name matches the layout ID)')
+    parser.add_argument('--prefix', help='Display prefix for a custom catalog, e.g. Chamber')
     parser.add_argument('--output', type=Path, help='Write a new directory instead of checking shipped files')
     args = parser.parse_args()
-    banks = libraries()
+    if args.catalog is not None:
+        if args.prefix is None or args.output is None:
+            parser.error('--catalog requires --prefix and --output')
+        if args.prefix.casefold() == 'modern':
+            parser.error('Modern is reserved for the shipped library')
+        rows = catalog_rows(args.catalog, args.prefix)
+        filename = f"StagePan-Orchestra-{args.prefix.replace(' ', '-')}.RPL"
+        banks = {filename: render(rows)}
+        summary = f'Validated {len(rows)} placements in {filename}.'
+    else:
+        if args.prefix is not None:
+            parser.error('--prefix requires --catalog')
+        banks = libraries()
+        summary = 'Validated 113 placements in one Modern library.'
     if args.output:
         args.output.mkdir(parents=True, exist_ok=False)
         for filename, payload in banks.items():
@@ -100,4 +126,8 @@ if __name__ == '__main__':
     else:
         for filename, payload in banks.items():
             require((SHIPPED / filename).read_bytes() == payload, filename)
-    print('Validated 113 placements in one Modern library.')
+    print(summary)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,5 +1,6 @@
 """Draw stereo destination spans, not stage depth. Run after editing the layout."""
 
+import argparse
 from html import escape
 from pathlib import Path
 
@@ -26,11 +27,31 @@ def draw(overview):
         if overview:
             rows = [r for r in rows if r['id'] in FOCUS]
         seen.update(r['id'] for r in rows)
-        groups.append((group, rows))
+        groups.append((group, [(r['name'], *destinations(r['stereo'])) for r in rows]))
     if not FOCUS <= seen:
         raise ValueError(FOCUS - seen)
-    height = 152 + sum(54 + 31 * len(rows) for _, rows in groups)
     title = 'Orchestra at a glance' if overview else 'All stereo placements'
+    return render_chart(groups, title, 'STAGEPAN   /   MODERN • AMERICAN',
+                        'Rows show alternatives, not depth or chairs.')
+
+
+def destinations(stereo):
+    center, half_width = stereo['center'], stereo['half_width']
+    return center - half_width, center + half_width, center
+
+
+def draw_catalog(source, prefix):
+    groups = {}
+    for name, (left, right) in catalog.catalog_rows(source, prefix):
+        _, group, name = name.split(' - ', 2)
+        groups.setdefault(group.lower(), []).append((name, left, right, (left + right) / 2))
+    count = sum(map(len, groups.values()))
+    return render_chart(groups.items(), f'{prefix} stereo placements', f'STAGEPAN   /   {prefix.upper()}',
+                        f'{count} presets, not depth or chairs.')
+
+
+def render_chart(groups, title, badge, context):
+    height = 152 + sum(54 + 31 * len(rows) for _, rows in groups)
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="{height}" viewBox="0 0 1160 {height}" font-family="DejaVu Sans, sans-serif">',
            f'<title>{title} — StagePan</title>', '<rect width="100%" height="100%" fill="#101824"/>']
 
@@ -38,8 +59,8 @@ def draw(overview):
         svg.append(f'<text x="{x}" y="{y}" fill="{color}" font-size="{size}" text-anchor="{anchor}">{escape(value)}</text>')
 
     label(26, 43, title, 30)
-    label(1132, 41, 'STAGEPAN   /   MODERN • AMERICAN', 15, '#9db1cd', 'end')
-    label(26, 78, 'Conductor view   /   Bar = input destinations   •   Dot = midpoint   /   Rows show alternatives, not depth or chairs.', 17)
+    label(1132, 41, badge, 15, '#9db1cd', 'end')
+    label(26, 78, f'Conductor view   /   Bar = input destinations   •   Dot = midpoint   /   {context}', 17)
     y = 100
     for group, rows in groups:
         color = COLORS[group]
@@ -51,10 +72,8 @@ def draw(overview):
             label(x, y + 24, tick, 14, '#c2d2e8', 'middle')
             svg.append(f'<path d="M{x} {y+36}v{len(rows)*31+8}" stroke="{("#6b829d" if i == 2 else "#2d4056")}"/>')
         y += 54
-        for row in rows:
-            c, w = (row['stereo'][k] for k in ('center', 'half_width'))
-            left, right = c - w, c + w
-            label(26, y + 6, row['name'])
+        for name, left, right, c in rows:
+            label(26, y + 6, name)
             svg.append(f'<path d="M{670+3.3*left:g} {y}H{670+3.3*right:g}" stroke="{color}" stroke-width="8" stroke-linecap="round"/>')
             svg.append(f'<circle cx="{670+3.3*c:g}" cy="{y}" r="5" fill="#101824" stroke="{color}" stroke-width="2"/>')
             label(1132, y + 5, f'{left:g} / {right:g}', 15, '#c2d2e8', 'end')
@@ -63,7 +82,25 @@ def draw(overview):
     return '\n'.join(svg + ['</svg>', ''])
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--catalog', type=Path, help='Custom schema 2 directory')
+    parser.add_argument('--prefix', help='Display prefix for the custom catalog')
+    parser.add_argument('--output', type=Path, help='Path to a new custom SVG')
+    args = parser.parse_args()
+    if args.catalog is not None:
+        if args.prefix is None or args.output is None or args.output.suffix.lower() != '.svg':
+            parser.error('--catalog requires --prefix and an --output path ending in .svg')
+        svg = draw_catalog(args.catalog, args.prefix)
+        with args.output.open('x', encoding='utf-8', newline='\n') as stream:
+            stream.write(svg)
+    else:
+        if args.prefix is not None or args.output is not None:
+            parser.error('--prefix and --output require --catalog')
+        catalog.libraries()
+        for overview, filename in [(True, 'placement.svg'), (False, 'placement-all.svg')]:
+            (OUT / filename).write_text(draw(overview), encoding='utf-8')
+
+
 if __name__ == '__main__':
-    catalog.libraries()
-    for overview, filename in [(True, 'placement.svg'), (False, 'placement-all.svg')]:
-        (OUT / filename).write_text(draw(overview), encoding='utf-8')
+    main()
