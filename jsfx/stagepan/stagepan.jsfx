@@ -1,6 +1,6 @@
 desc:StagePan
 // @description StagePan
-// @version 0.4.0
+// @version 0.4.1
 // @author solyarisoftware
 // @provides
 //   [effect] presets/StagePan-Orchestra-Modern.RPL
@@ -9,7 +9,8 @@ desc:StagePan
 //   cross mono and reverse the pair. Drag up to return to normal stereo.
 //   Drag horizontally to move the pair or drag L and R individually.
 //   Shift forces linked horizontal movement. Alt bypasses magnetic snap.
-//   Right-click for actions. Alt + click the midpoint tick to mirror position.
+//   Right-click for actions. Flip perspective (0.4.1+) mirrors both placement
+//   and stereo order. Alt + click the midpoint tick to mirror position only.
 //   Double-click the tick to center, Shift + double-click it for mono
 //   in place, or double-click the empty rail to reset. The soft highlight
 //   marks destinations, not sound boundaries. Side gain is not a meter.
@@ -35,10 +36,10 @@ desc:StagePan
 //   Preset guide https://github.com/solyarisoftware/reaper/blob/master/jsfx/stagepan/PRESETS.md
 //   Issues https://github.com/solyarisoftware/reaper/issues
 // @changelog
-//   A slightly brighter glow makes the stereo span easier to see.
-//   Import 113 Modern orchestral starting points from one optional preset library included with StagePan.
+//   Flip perspective mirrors the entire stereo image in one right-click action.
+//   Stereo labels now show channel order explicitly, with brief feedback for each transformation.
 
-version: 0.4.0
+version: 0.4.1
 author: solyarisoftware
 options:no_meter
 slider1:-100<-100,100,0>-Left destination (%)
@@ -83,9 +84,27 @@ function edit_inputs(a,b,inputs) local(mask) (
 );
 
 function edit_pair(a,b) ( edit_inputs(a,b,3); );
+function notify_transform(full,brief) (
+  strcpy(#notice,full); strcpy(#brief,brief);
+  notice_until=time_precise()+2;
+);
 function mirror_position() (
-  edit_pair(-slider2,-slider1);
-  strcpy(#notice,"MIRRORED"); notice_until=time_precise()+1;
+  slider1!=-slider2 ? (
+    edit_pair(-slider2,-slider1);
+    notify_transform("Position mirrored • Stereo order unchanged","Position mirrored");
+  );
+);
+function reverse_stereo() (
+  slider1!=slider2 ? (
+    edit_pair(slider2,slider1);
+    notify_transform("Stereo reversed • Center unchanged","Stereo reversed");
+  );
+);
+function flip_perspective() (
+  slider1!=0 || slider2!=0 ? (
+    edit_pair(-slider1,-slider2);
+    notify_transform("Perspective flipped • Position and stereo order mirrored","Perspective flipped");
+  );
 );
 
 @sample
@@ -115,7 +134,7 @@ paint(0,0,0); gfx_rect(0,0,gfx_w,gfx_h);
 // Reserve ruler and status rows before sizing the interactive plot.
 fs=bound(floor(min(gfx_w/19,gfx_h/7)),9,14);
 gfx_setfont(4,"Arial",max(10,fs-3));
-gfx_measurestr("v0.4.0",version_w,version_h);
+gfx_measurestr("v0.4.1",version_w,version_h);
 gfx_setfont(3,"Arial",max(10,fs-1));
 gfx_measurestr("100R",scale_w,scale_h);
 status_y=gfx_h-scale_h/2-6;
@@ -211,20 +230,28 @@ paint(0.96,0.98,1);
   width_pct>0 ? sprintf(#gain,"%.1f dB",20*log10(width_pct/100)) : strcpy(#gain,"-inf dB");
   sprintf(#status,"Center %s     Width %g%%     Original Side gain %s",#ct,width_pct,#gain);
   gfx_measurestr(#status,tw,th);
-  strcpy(#state,rev ? "REVERSE" : (slider1==slider2 ? "MONO" : "NORMAL"));
-  slider1==slider2 && gfx_w>=360 ? strcpy(#state,slider1==0 ? "CENTERED MONO" : "OFF-CENTER MONO");
+  slider1==slider2 ? strcpy(#state,slider1==0 ? "CENTERED MONO" : "OFF-CENTER MONO") :
+    strcpy(#state,rev ? "REVERSED STEREO" : "NORMAL STEREO");
   gfx_measurestr(#state,state_w,state_h);
   room=gfx_w-2*(max(state_w,version_w)+12);
+  // Shorten the state before sacrificing the center and width readout.
+  sprintf(#minimal,"%s   %g%%",#ct,width_pct);
+  gfx_measurestr(#minimal,min_w,min_h);
+  min_w>room ? (
+    strcpy(#state,slider1==slider2 ? "MONO" : (rev ? "REVERSED" : "NORMAL"));
+    gfx_measurestr(#state,state_w,state_h);
+    room=gfx_w-2*(max(state_w,version_w)+12);
+  );
   tw>room ? (
     sprintf(#status,"%s   %g%%   Side %s",#ct,width_pct,#gain);
     gfx_measurestr(#status,tw,th);
   );
-  tw>room ? (sprintf(#status,"%s   %g%%",#ct,width_pct); gfx_measurestr(#status,tw,th););
+  tw>room ? (strcpy(#status,#minimal); tw=min_w;);
   paint(0.96,0.98,1); tw<=room ? label(gfx_w/2,status_y,#status);
   rev ? paint(1,0.66,0.42) : paint(0.44,0.88,0.77);
-  label(8+state_w/2,status_y,#state);
+  gfx_w>=state_w+16 ? label(8+state_w/2,status_y,#state);
   gfx_setfont(4); paint(0.60,0.66,0.71);
-  gfx_w>state_w+version_w+24 ? label(gfx_w-version_w/2-8,status_y,"v0.4.0");
+  gfx_w>state_w+version_w+24 ? label(gfx_w-version_w/2-8,status_y,"v0.4.1");
   gfx_setfont(3);
 );
 // Hit testing stays active even when the status and hints are hidden.
@@ -235,7 +262,7 @@ hit_r=abs(mouse_x-xr)<=radius+1 && abs(mouse_y-yr)<=radius+1;
 !strip_mode ? (
   strcpy(#hint,""); strcpy(#short,"");
   time_precise()<notice_until ? (
-    strcpy(#hint,#notice);
+    strcpy(#hint,#notice); strcpy(#short,#brief);
   ) : !down && mouse_x>=0 && mouse_x<gfx_w && mouse_y>=0 && mouse_y<gfx_h ? (
     mouse_y>=plot_h ? (
       strcpy(#hint,"Shift: move pair    Alt: bypass snap"); strcpy(#short,"Shift: pair   Alt: free");
@@ -262,12 +289,13 @@ right_down=mouse_cap&2;
 right_down && !right_held && !down && !held && mouse_y<plot_h ? (
   last_click=notice_until=0;
   gfx_x=mouse_x; gfx_y=mouse_y;
-  action=gfx_showmenu("Mirror position\tAlt + click tick|Center position||Reverse stereo|Collapse to mono||Reset");
+  action=gfx_showmenu("Mirror position\tAlt + click tick|Reverse stereo|Flip perspective||Center position|Collapse to mono||Reset");
   action==1 ? mirror_position() :
-  action==2 ? (span=(slider2-slider1)/2; edit_pair(-span,span);) :
-  action==3 ? edit_pair(slider2,slider1) :
-  action==4 ? (midpoint=(slider1+slider2)/2; edit_pair(midpoint,midpoint);) :
-  action==5 ? edit_pair(-100,100);
+  action==2 ? reverse_stereo() :
+  action==3 ? flip_perspective() :
+  action==4 ? (span=(slider2-slider1)/2; edit_pair(-span,span);) :
+  action==5 ? (midpoint=(slider1+slider2)/2; edit_pair(midpoint,midpoint);) :
+  action==6 ? edit_pair(-100,100);
   touch ? (slider_automate(touch,1); touch=0;);
 );
 right_held=right_down;
@@ -294,7 +322,7 @@ down && !held && mouse_y<plot_h ? (
         ) : (
           edit_pair(-100,100); strcpy(#notice,"RESET");
         );
-        notice_until=now+1.5;
+        strcpy(#brief,""); notice_until=now+1.5;
         gesture=0; last_click=0;
       ) : (last_mid=on_mid; last_link=force_link; last_click=now; last_x=px; last_y=py;);
     ) : last_click=0;

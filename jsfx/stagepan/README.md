@@ -11,7 +11,7 @@ A wide piano sounds great on its own, but now the singer needs room in the cente
 [Install](#install) · [Orchestral presets](#orchestral-starting-points) · [Quick start](#quick-start) · [Musical examples](#musical-examples) · [Mouse guide](#mouse-guide) · [FAQ](#faq) · [Technical reference](TECHNICAL.md) · [Feedback](#feedback)
 
 > [!NOTE]
-> **[BETA](../../CONTRIBUTING.md#maturity-levels) · 0.4.0** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
+> **[BETA](../../CONTRIBUTING.md#maturity-levels) · 0.4.1** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
 
 ## Install
 
@@ -33,7 +33,7 @@ A wide piano sounds great on its own, but now the singer needs room in the cente
 
 ## Orchestral Starting Points
 
-StagePan 0.4.0 includes **113 Modern orchestral presets in one optional library**. ReaPack downloads `StagePan-Orchestra-Modern.RPL`. Import it once from the **+** preset menu. Back up your user presets first.
+StagePan includes **113 Modern orchestral presets in one optional library**. ReaPack downloads `StagePan-Orchestra-Modern.RPL`. Import it once from the **+** preset menu. Back up your user presets first.
 
 [Get and import presets](PRESETS.md) · [Compare stereo placements](PRESETS.md#stereo-charts) · [Suggest a preset](https://github.com/solyarisoftware/reaper/discussions/50)
 
@@ -84,7 +84,7 @@ Try `Modern - Strings - Violins I` and `Modern - Strings - Cellos` on separate t
 | Drag L or R sideways | Move just that input. The other can still follow automation. |
 | **Shift** + drag sideways | Move both, even if you grabbed a handle. |
 | Hold **Alt** during a paired or vertical drag | Temporarily bypass magnetic snap. |
-| Right-click the plot | Mirror position, center, reverse stereo, collapse to mono or reset. |
+| Right-click the plot | Mirror position, reverse stereo, flip perspective, center, collapse to mono or reset. |
 | **Alt** + click the midpoint tick | Mirror position across C, keeping width and input order. |
 | Double-click the tick | Center the pair without changing width or input order. |
 | **Shift** + double-click the tick | Collapse to mono at the current position. Hold Shift for both clicks. |
@@ -110,9 +110,23 @@ Drag vertically to snap to mono, or move the pair sideways to snap to center. Th
 
 **Mono describes width, not position.** Shift + double-click the tick at 50L and both inputs meet at 50L. Drag the tick to pan that mono sound. Double-click it to hear centered mono. Listen for notes that thin out or disappear when the two channels combine.
 
-### Reversing the inputs
+### Stereo order and perspective
 
-Orange handles mean **REVERSE**: the right input is now to the left of the left input. Use this to correct swapped channels or deliberately mirror a recording. For antiphonal placement, use **Mirror position** instead: 80L / 20L becomes 20R / 80R. Mirror again to return. A centered pair stays put. If you crossed by accident, drag up through mono or reset.
+Imagine a violin section on your left. Do you want to move the section to your right, swap which players you hear on each side **within** the section, or hear a mirror image of the whole performance?
+
+Right-click the plot. Each example starts at **80L / 20L**: both inputs are left of center, with the left input farther out. Results are listed in **input order** (L / R). Repeat the same action to return to the starting point.
+
+| Action | What changes | Result |
+|---|---|---|
+| **Mirror position** | Move to the opposite side without swapping input order. | 20R / 80R |
+| **Reverse stereo** | Swap the inputs in place to correct reversed channels. | 20L / 80L |
+| **Flip perspective** | Reflect the entire image: both position and stereo order. | 80R / 20R |
+
+**Try it on drums.** If the drummer hears the hi-hat on the left and the floor tom on the right, a listener facing the kit expects the opposite. On a centered stereo drum bus, **Flip perspective** and **Reverse stereo** sound the same. Move the kit off center and try again: only **Flip perspective** moves the kit across the stage as well. On an off-center mono signal, it simply moves the sound to the other side.
+
+**For an orchestra**, the Modern presets use the conductor’s view, looking toward the players. To try the opposite left/right layout, flip the stereo orchestra bus **once**, not the bus and its individual tracks. Flipping only the violins leaves the rest of the orchestra where it was. This mirrors the stereo image; it does not move the microphones or recreate the acoustics of sitting among the players.
+
+**Read the status bar as channel order, not a seat in the hall.** StagePan cannot know which way the original recording faces. A brief hint confirms the action. **NORMAL STEREO** means the L input lands left of the R input; **REVERSED STEREO** (orange handles) means the opposite. When both land at the same point, the display reads **CENTERED MONO** or **OFF-CENTER MONO**. Narrow windows shorten these labels to **NORMAL**, **REVERSED** or **MONO**.
 
 ## Things to know
 

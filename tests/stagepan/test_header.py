@@ -15,7 +15,8 @@ class Header(unittest.TestCase):
         changelog = (Path(__file__).resolve().parents[2] / 'jsfx/stagepan/CHANGELOG.md').read_text()
         self.assertIn(f'## {version}', changelog)
         self.assertIn(SOURCE.split('// @changelog\n//   ')[1].splitlines()[0], changelog)
-        for text in ('NORMAL', 'MONO', 'REVERSE', 'CENTERED', 'RESET'):
+        for text in ('NORMAL STEREO', 'REVERSED STEREO', 'CENTERED MONO', 'OFF-CENTER MONO',
+                     'NORMAL', 'MONO', 'REVERSED', 'CENTERED', 'RESET'):
             self.assertIn(f'"{text}"', SOURCE)
         self.assertNotIn('"StagePan"', SOURCE.split('@gfx')[-1])
         self.assertNotIn('"Reset"', SOURCE)

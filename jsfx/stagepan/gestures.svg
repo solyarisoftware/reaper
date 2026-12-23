@@ -50,8 +50,8 @@
 <rect x="303" y="274" width="510" height="48" fill="url(#fade)"/>
 </g>
 <path stroke="#24323b" d="M32 144H848 M32 260H848"/>
-<g fill="#70e1c4"><text x="36" y="92">NORMAL</text><text x="36" y="200">CENTERED MONO</text></g>
-<text fill="#ffac72" x="36" y="316">REVERSE</text>
+<g fill="#70e1c4"><text x="36" y="92">NORMAL STEREO</text><text x="36" y="200">CENTERED MONO</text></g>
+<text fill="#ffac72" x="36" y="316">REVERSED STEREO</text>
 <g fill="#acbac2" font-size="16"><text x="36" y="117">50% width</text><text x="36" y="225">0% · magnetic snap</text><text x="36" y="341">50% · inputs crossed</text></g>
 <g transform="translate(298 98)"><use href="#rail"/><use href="#pair" color="#70e1c4" fill="#70e1c4"/><use href="#center"/><g fill="#080c10" text-anchor="middle"><text x="130" y="6">L</text><text x="390" y="6">R</text></g></g>
 <g transform="translate(298 202)"><use href="#rail"/><use href="#center"/><g fill="#70e1c4"><circle cx="260" cy="-29" r="16"/><circle cx="260" cy="29" r="16"/></g><g fill="#080c10" text-anchor="middle"><text x="260" y="-23">L</text><text x="260" y="35">R</text></g></g>

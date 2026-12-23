@@ -1,5 +1,10 @@
 # StagePan
 
+## 0.4.1 — BETA
+
+- Flip perspective mirrors the entire stereo image in one right-click action.
+- Stereo labels now show channel order explicitly, with brief feedback for each transformation.
+
 ## 0.4.0 — BETA
 
 - A slightly brighter glow makes the stereo span easier to see.

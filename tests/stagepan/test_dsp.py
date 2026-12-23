@@ -53,6 +53,17 @@ class Matrix(unittest.TestCase):
             self.assertEqual(ml + mr, -(left + right))
             self.assertEqual((-mr, -ml), (left, right))
 
+    def test_perspective(self):
+        self.assertIn('|Reverse stereo|Flip perspective||Center position|Collapse to mono||Reset', SOURCE)
+        self.assertIn('action==2 ? reverse_stereo()', SOURCE)
+        self.assertIn('action==3 ? flip_perspective()', SOURCE)
+        self.assertIn('edit_pair(slider2,slider1)', SOURCE.split('function reverse_stereo()')[1].split('function ')[0])
+        self.assertIn('edit_pair(-slider1,-slider2)', SOURCE.split('function flip_perspective()')[1].split('@sample')[0])
+        for left, right in [(-72, -28), (72, 28), (-60, 60), (-40, -40), (0, 0), (0, 12.5)]:
+            flipped = -left, -right
+            self.assertEqual(tuple(-p for p in flipped), (left, right))
+            self.assertEqual(mix(*flipped, .25, -.75), mix(left, right, .25, -.75)[::-1])
+
     def test_compact_stacking(self):
         self.assertLess(SOURCE.index('radius=bound(floor(gfx_h/2)-1'),
                         SOURCE.index('stacked=abs(xl-xr)<=2*(radius+10)'))
