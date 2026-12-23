@@ -33,7 +33,9 @@ class Header(unittest.TestCase):
 
     def test_sections(self):
         self.assertEqual([s.split()[0] for s in SOURCE.splitlines() if s.startswith('@')],
-                         ['@init', '@sample', '@gfx'])
+                         ['@serialize', '@init', '@sample', '@gfx'])
+        self.assertNotIn('file_', SOURCE.split('@serialize')[1].split('@init')[0])
+        self.assertEqual(len([s for s in SOURCE.splitlines() if s.startswith('slider') and ':' in s]), 2)
 
 
 if __name__ == '__main__':

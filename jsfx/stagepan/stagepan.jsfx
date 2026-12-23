@@ -1,13 +1,14 @@
 desc:StagePan
 // @description StagePan
-// @version 0.4.1
+// @version 0.5.0
 // @author solyarisoftware
 // @provides
 //   [effect] presets/StagePan-Orchestra-Modern.RPL
 // @about
-//   Move both sides of a stereo recording on one ruler. Drag down to narrow,
+//   Move both sides of a stereo recording. Stage Arc (0.5.0+) shows the
+//   pan scale around a listener. Right-click for Linear. Drag the handles
+//   or move the pair along the scale. Drag down on the background to narrow,
 //   cross mono and reverse the pair. Drag up to return to normal stereo.
-//   Drag horizontally to move the pair or drag L and R individually.
 //   Shift forces linked horizontal movement. Alt bypasses magnetic snap.
 //   Right-click for actions. Flip perspective (0.4.1+) mirrors both placement
 //   and stereo order. Alt + click the midpoint tick to mirror position only.
@@ -36,10 +37,10 @@ desc:StagePan
 //   Preset guide https://github.com/solyarisoftware/reaper/blob/master/jsfx/stagepan/PRESETS.md
 //   Issues https://github.com/solyarisoftware/reaper/issues
 // @changelog
-//   Flip perspective mirrors the entire stereo image in one right-click action.
-//   Stereo labels now show channel order explicitly, with brief feedback for each transformation.
+//   Stage Arc shows both destinations around a listener, with smooth outlines and centered handle labels. Right-click for Linear.
+//   Small panels switch to Linear automatically and restore the arc when enlarged.
 
-version: 0.4.1
+version: 0.5.0
 author: solyarisoftware
 options:no_meter
 slider1:-100<-100,100,0>-Left destination (%)
@@ -49,7 +50,12 @@ in_pin:Right
 out_pin:Left
 out_pin:Right
 
+@serialize
+// Keep instance variables across playback starts without writing preset data.
+0;
+
 @init
+cached_r=0;
 // Start at the restored positions. Ramp later edits over 5 ms.
 first_sample = 1;
 remaining = 0;
@@ -66,6 +72,17 @@ function glow_seg(x,w,h,r,g,b,f0,f1) local(dr,dg,db) (
 function label(x,y,s) local(tw,th) (
   gfx_measurestr(s,tw,th);
   gfx_x=x-tw/2; gfx_y=y-th/2; gfx_drawstr(s);
+);
+// Use one pixel anchor for the disc and its glyph. Keep pan coordinates continuous.
+function draw_handle(x,y,s,x_adjust) local(tw,th) (
+  x=floor(x+0.5); y=floor(y+0.5);
+  rev ? paint(1,0.66,0.42) : paint(0.44,0.88,0.77);
+  gfx_circle(x,y,radius,1);
+  radius>=8 ? (
+    gfx_measurestr(s,tw,th);
+    gfx_x=x-floor((tw-1)/2)+x_adjust; gfx_y=y-floor((th-1)/2);
+    paint(0.06,0.09,0.10); gfx_drawstr(s);
+  );
 );
 function position_text(s,v) (
   v == 0 ? strcpy(s,"C") : sprintf(s,"%g%s",abs(v),v<0 ? "L" : "R");
@@ -107,6 +124,50 @@ function flip_perspective() (
   );
 );
 
+// Pan is proportional to arc length, not to the horizontal projection.
+function arc_x(p,offset) ( ax+(ar+offset)*sin(p*$pi/200); );
+function arc_y(p,offset) ( ay-(ar+offset)*cos(p*$pi/200); );
+function arc_pan(x,y) ( atan2(x-ax,max(0,ay-y))*200/$pi; );
+function radial(p,h) ( gfx_line(arc_x(p,-h),arc_y(p,-h),arc_x(p,h),arc_y(p,h),1); );
+// Overlap native antialiased strokes at half-pixel spacing for a solid band.
+function arc_band(lo,hi,h) local(a,b,j) (
+  hi>lo ? (
+    a=lo*$pi/200; b=hi*$pi/200;
+    j=0; loop(4*h-1,
+      gfx_arc(ax,ay,ar-h+0.5+j*0.5,a,b,1);
+      j+=1;
+    );
+  );
+);
+function mask_wedge(lo,hi) local(n,j,p,q) (
+  hi>lo ? (
+    n=ceil((hi-lo)/50); j=0;
+    loop(n,
+      p=lo+(hi-lo)*j/n; q=lo+(hi-lo)*(j+1)/n;
+      gfx_triangle(ax,ay,arc_x(p,ar),arc_y(p,ar),arc_x(q,ar),arc_y(q,ar));
+      j+=1;
+    );
+  );
+);
+// Cache the radial falloff. Only the sector mask changes while dragging.
+function sector(lo,hi) local(j,v) (
+  hi>lo ? (
+    cached_r!=ar || cached_rev!=rev ? (
+      gfx_setimgdim(0,2*ar+2,ar+1); gfx_dest=0;
+      paint(0,0,0); gfx_rect(0,0,2*ar+2,ar+1);
+      j=ar; loop(ar,
+        v=0.4*(j/ar)^1.7;
+        rev ? paint(v,0.66*v,0.42*v) : paint(0.44*v,0.88*v,0.77*v);
+        gfx_circle(ar+1,ar,j,1,0); j-=1;
+      );
+      gfx_dest=-1; cached_r=ar; cached_rev=rev;
+    );
+    gfx_a=1; gfx_x=ax-ar-1; gfx_y=ay-ar; gfx_blit(0,1,0);
+    // Clip the two outside wedges with convex fans, including spans across C.
+    paint(0,0,0); mask_wedge(-100,lo); mask_wedge(hi,100);
+  );
+);
+
 @sample
 // Each input contributes t to right and (1-t) to left.
 ta = (slider1+100)*0.005;
@@ -128,13 +189,13 @@ left_in=spl0; right_in=spl1;
 spl0=left_in*(1-a)+right_in*(1-b);
 spl1=left_in*a+right_in*b;
 
-@gfx 800 220
+@gfx 800 460
 gfx_mode=0;
 paint(0,0,0); gfx_rect(0,0,gfx_w,gfx_h);
 // Reserve ruler and status rows before sizing the interactive plot.
 fs=bound(floor(min(gfx_w/19,gfx_h/7)),9,14);
 gfx_setfont(4,"Arial",max(10,fs-3));
-gfx_measurestr("v0.4.1",version_w,version_h);
+gfx_measurestr("v0.5.0",version_w,version_h);
 gfx_setfont(3,"Arial",max(10,fs-1));
 gfx_measurestr("100R",scale_w,scale_h);
 status_y=gfx_h-scale_h/2-6;
@@ -161,7 +222,43 @@ mid=(xl+xr)/2;
 yl=cy-sep; yr=cy+sep;
 rev=slider1>slider2;
 gfx_setfont(1,"Arial",fs);
-!strip_mode ? (
+ax=floor(gfx_w/2); ar=floor(min(ax-68,plot_h-90));
+ay=floor((plot_h+ar-6)/2);
+// Keep room for the listener, radial handles and five scale labels.
+arc_fits=ar>=112;
+arc_view=!linear_view && arc_fits;
+arc_view ? (
+  cp=(slider1+slider2)/2;
+  stacked=abs(slider2-slider1)*$pi*ar/200<=2*(radius+11);
+  sep=stacked ? radius+6 : 0;
+  xl=arc_x(slider1,sep); yl=arc_y(slider1,sep);
+  xr=arc_x(slider2,-sep); yr=arc_y(slider2,-sep);
+  mid=arc_x(cp,0); my=arc_y(cp,0);
+  on_mid=sqr(mouse_x-mid)+sqr(mouse_y-my)<=81;
+  on_rail=mouse_y<=ay+8 && abs(sqrt(sqr(mouse_x-ax)+sqr(mouse_y-ay))-ar)<=radius+4;
+  sector(min(slider1,slider2),max(slider1,slider2));
+  paint(0.25,0.33,0.4); gfx_line(ax,ay-10,ax,ay-ar,1);
+  paint(0.94,0.97,1); gfx_circle(ax,ay-4,4,1);
+  gfx_circle(ax,ay+9,8,1); paint(0,0,0); gfx_rect(ax-9,ay+8,19,11);
+  paint(0.32,0.4,0.46); arc_band(-100,100,1);
+  gfx_setfont(3); i=-100; loop(21,
+    i%50==0 ? (
+      paint(0.57,0.66,0.73); radial(i,7);
+      // Leave space for the outer handle when both inputs share a tick.
+      position_text(#scale,i);
+      scale_off=stacked && abs(i-slider1)*$pi*ar/200<36 ? 48 : 28;
+      i==0 && scale_off>28 ? label(ax+(slider1>0 ? -40 : 40),ay-ar-20,#scale) :
+        label(arc_x(i,scale_off),arc_y(i,scale_off),#scale);
+    ) : (paint(0.25,0.32,0.38); radial(i,3););
+    i+=10;
+  );
+  gfx_setfont(1); rev ? paint(1,0.66,0.42) : paint(0.44,0.88,0.77);
+  arc_band(min(slider1,slider2),max(slider1,slider2),3);
+) : (
+  on_mid=abs(mouse_x-mid)<=9 && abs(mouse_y-cy)<=(strip_mode ? dot+1 : 8);
+  on_rail=abs(mouse_y-cy)<=radius+4;
+);
+!strip_mode && !arc_view ? (
   // The highlight fades softly outside the destinations; it is a cue, not an energy meter.
   hr=0.076; hg=0.198; hb=0.182;
   rev ? (hr=0.243; hg=0.152; hb=0.106;);
@@ -193,29 +290,32 @@ gfx_setfont(1,"Arial",fs);
   gfx_gradrect(0,cy,gfx_w,fade_h,0,0,0,0,0,0,0,0,0,0,0,1/fade_h);
 );
 // Keep the full stereo reference behind the pair at every height.
-paint(0.32,0.38,0.42);
-gfx_rect(x0,cy-1,length,2);
-i=0; loop(5,gfx_rect(x0+i*length/4,cy-7,1,14); i+=1;);
-rev ? paint(1,0.66,0.42) : paint(0.44,0.88,0.77);
-gfx_rect(min(xl,xr),cy-3,abs(xr-xl),6);
-gfx_circle(xl,yl,radius,1); gfx_circle(xr,yr,radius,1);
-radius>=8 ? (
-  paint(0.06,0.09,0.10); label(xl,yl,"L"); label(xr,yr,"R");
+!arc_view ? (
+  paint(0.32,0.38,0.42);
+  gfx_rect(x0,cy-1,length,2);
+  i=0; loop(5,gfx_rect(x0+i*length/4,cy-7,1,14); i+=1;);
+  rev ? paint(1,0.66,0.42) : paint(0.44,0.88,0.77);
+  gfx_rect(min(xl,xr),cy-3,abs(xr-xl),6);
 );
-on_mid=abs(mouse_x-mid)<=9 && abs(mouse_y-cy)<=(strip_mode ? dot+1 : 8);
+// Compensate for the L bearing in the handle font, independently of input order.
+draw_handle(xl,yl,"L",-1); draw_handle(xr,yr,"R",0);
 tick_hot=on_mid || gesture==4;
 tick_h=stacked ? max(1,sep-radius) : min(cy,tick_hot ? 10 : 8);
-tick_x=floor(mid+0.5);
-paint(0.03,0.07,0.08); gfx_rect(tick_x-2,cy-tick_h,4,2*tick_h);
-tick_hot ? paint(1,1,1) : paint(0.86,0.91,0.92);
-gfx_rect(tick_x-1,cy-tick_h,2,2*tick_h);
+arc_view ? (
+  paint(1,1,1); radial(cp,tick_h); radial(cp+50/ar,tick_h);
+) : (
+  tick_x=floor(mid+0.5);
+  paint(0.03,0.07,0.08); gfx_rect(tick_x-2,cy-tick_h,4,2*tick_h);
+  tick_hot ? paint(1,1,1) : paint(0.86,0.91,0.92);
+  gfx_rect(tick_x-1,cy-tick_h,2,2*tick_h);
+);
 paint(0.96,0.98,1);
 !strip_mode ? (
   position_text(#lt,slider1); position_text(#rt,slider2);
   // Keep destination labels on the rail, in input order even in reverse.
   gfx_measurestr(#lt,lw,lh); gfx_measurestr(#rt,rw,rh);
   pad=max(lw,rw)/2+3;
-  !sep && cy-radius-lh-2>=scale_h+2 && abs(xl-xr)>2*pad && length>2*pad ? (
+  !arc_view && !sep && cy-radius-lh-2>=scale_h+2 && abs(xl-xr)>2*pad && length>2*pad ? (
     label(bound(xl,pad,gfx_w-pad),cy-radius-lh/2-2,#lt);
     label(bound(xr,pad,gfx_w-pad),cy-radius-rh/2-2,#rt);
   );
@@ -223,7 +323,13 @@ paint(0.96,0.98,1);
   // Draw the ruler and status after the destination labels.
   paint(0.14,0.19,0.21); gfx_rect(8,plot_h,gfx_w-16,1);
   gfx_setfont(3); paint(0.60,0.66,0.71);
-  label(x0,scale_y,"100L"); label(gfx_w/2,scale_y,"C"); label(gfx_w-x0,scale_y,"100R");
+  arc_view ? (
+    sprintf(#pair,"L %s    R %s",#lt,#rt);
+    gfx_measurestr(#pair,pair_w,pair_h);
+    ax>pair_w+36 ? label(10+pair_w/2,scale_y+4,#pair);
+  ) : (
+    label(x0,scale_y,"100L"); label(gfx_w/2,scale_y,"C"); label(gfx_w-x0,scale_y,"100R");
+  );
   // Target gain of the original difference component, not measured output Side.
   position_text(#ct,(slider1+slider2)/2);
   width_pct=abs(slider2-slider1)/2;
@@ -251,7 +357,7 @@ paint(0.96,0.98,1);
   rev ? paint(1,0.66,0.42) : paint(0.44,0.88,0.77);
   gfx_w>=state_w+16 ? label(8+state_w/2,status_y,#state);
   gfx_setfont(4); paint(0.60,0.66,0.71);
-  gfx_w>state_w+version_w+24 ? label(gfx_w-version_w/2-8,status_y,"v0.4.1");
+  gfx_w>state_w+version_w+24 ? label(gfx_w-version_w/2-8,status_y,"v0.5.0");
   gfx_setfont(3);
 );
 // Hit testing stays active even when the status and hints are hidden.
@@ -270,7 +376,7 @@ hit_r=abs(mouse_x-xr)<=radius+1 && abs(mouse_y-yr)<=radius+1;
       strcpy(#hint,"Alt + click: mirror    Double-click: center    Shift + double-click: mono"); strcpy(#short,"2x: center   Shift + 2x: mono");
     ) : hit_l || hit_r ? (
       strcpy(#hint,"Drag: one input    Shift + drag: move pair"); strcpy(#short,"Shift: pair");
-    ) : abs(mouse_y-cy)<=radius+4 ? (
+    ) : on_rail ? (
       strcpy(#hint,"Drag: move pair    Double-click: reset"); strcpy(#short,"2x: reset");
     ) : (
       strcpy(#hint,"Vertical: width    Alt: bypass snap    Right-click: actions"); strcpy(#short,"Alt: no snap");
@@ -280,7 +386,7 @@ hit_r=abs(mouse_x-xr)<=radius+1 && abs(mouse_y-yr)<=radius+1;
   gfx_measurestr(#hint,hint_w,hint_h);
   hint_w>space_w ? (strcpy(#hint,#short); gfx_measurestr(#hint,hint_w,hint_h););
   hint_y=plot_h-hint_h/2-12;
-  hint_w<=space_w && hint_y-hint_h/2>cy+sep+radius+3 ? (
+  hint_w<=space_w && hint_y-hint_h/2>(arc_view ? ay+radius+2 : cy+sep+radius+3) ? (
     paint(0.60,0.66,0.71); label(gfx_w/2,hint_y,#hint);
   );
 );
@@ -289,19 +395,24 @@ right_down=mouse_cap&2;
 right_down && !right_held && !down && !held && mouse_y<plot_h ? (
   last_click=notice_until=0;
   gfx_x=mouse_x; gfx_y=mouse_y;
-  action=gfx_showmenu("Mirror position\tAlt + click tick|Reverse stereo|Flip perspective||Center position|Collapse to mono||Reset");
+  sprintf(#menu,"Mirror position\tAlt + click tick|Reverse stereo|Flip perspective||Center position|Collapse to mono||%sStage Arc|%sLinear||Reset",linear_view ? "" : "!",linear_view ? "!" : "");
+  action=gfx_showmenu(#menu);
   action==1 ? mirror_position() :
   action==2 ? reverse_stereo() :
   action==3 ? flip_perspective() :
   action==4 ? (span=(slider2-slider1)/2; edit_pair(-span,span);) :
   action==5 ? (midpoint=(slider1+slider2)/2; edit_pair(midpoint,midpoint);) :
-  action==6 ? edit_pair(-100,100);
+  action==6 ? (linear_view=0; !arc_fits ? notify_transform("Enlarge the panel for Stage Arc","Enlarge for arc");) :
+  action==7 ? linear_view=1 :
+  action==8 ? edit_pair(-100,100);
   touch ? (slider_automate(touch,1); touch=0;);
 );
 right_held=right_down;
 // Up moves toward normal stereo; down crosses mono into reverse.
 down && !held && mouse_y<plot_h ? (
   px=mouse_x; py=mouse_y; l0=slider1; r0=slider2;
+  arc_drag=arc_view && (on_rail || on_mid || hit_l || hit_r);
+  arc_drag ? start_pan=arc_pan(px,py);
   mirror_pending=on_mid && bypass_snap;
   gesture=3;
   horizontal=4;
@@ -310,7 +421,7 @@ down && !held && mouse_y<plot_h ? (
     prev_center=(l0+r0)/2; prev_span=(r0-l0)/2;
     force_link=mouse_cap&8;
     !force_link && (hit_l || hit_r) && !on_mid ? horizontal=(hit_l ? 1 : 2);
-    !mirror_pending && horizontal==4 && (on_mid || (!force_link && abs(py-cy)<=radius+4)) ? (
+    !mirror_pending && horizontal==4 && (on_mid || (!force_link && on_rail)) ? (
       now=time_precise();
       last_mid==on_mid && last_link==force_link && last_click>0 && now-last_click<0.32 && abs(px-last_x)<5 && abs(py-last_y)<5 ? (
         on_mid && force_link ? (
@@ -332,9 +443,9 @@ down && gesture ? (
   dx=mouse_x-px; dy=mouse_y-py;
   max(abs(dx),abs(dy))>=4 ? (
     mirror_pending=0; last_click=0; notice_until=0;
-    gesture==3 ? gesture=(abs(dy)>abs(dx) ? 5 : horizontal);
+    gesture==3 ? gesture=(!arc_drag && abs(dy)>abs(dx) ? 5 : horizontal);
   );
-  delta=floor(dx*200/length+0.5);
+  delta=arc_drag ? floor(arc_pan(mouse_x,mouse_y)-start_pan+0.5) : floor(dx*200/length+0.5);
   gesture==1 ? edit_inputs(bound(l0+delta,-100,100),0,1) :
   gesture==2 ? edit_inputs(0,bound(r0+delta,-100,100),2) :
   gesture==4 ? (

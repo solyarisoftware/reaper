@@ -54,7 +54,7 @@ class Matrix(unittest.TestCase):
             self.assertEqual((-mr, -ml), (left, right))
 
     def test_perspective(self):
-        self.assertIn('|Reverse stereo|Flip perspective||Center position|Collapse to mono||Reset', SOURCE)
+        self.assertIn('|Reverse stereo|Flip perspective||Center position|Collapse to mono||%sStage Arc|%sLinear||Reset', SOURCE)
         self.assertIn('action==2 ? reverse_stereo()', SOURCE)
         self.assertIn('action==3 ? flip_perspective()', SOURCE)
         self.assertIn('edit_pair(slider2,slider1)', SOURCE.split('function reverse_stereo()')[1].split('function ')[0])
@@ -63,6 +63,42 @@ class Matrix(unittest.TestCase):
             flipped = -left, -right
             self.assertEqual(tuple(-p for p in flipped), (left, right))
             self.assertEqual(mix(*flipped, .25, -.75), mix(left, right, .25, -.75)[::-1])
+
+    def test_arc_mapping_and_fallback(self):
+        self.assertIn('@gfx 800 460', SOURCE)
+        self.assertIn('arc_fits=ar>=112;', SOURCE)
+        self.assertIn('arc_view=!linear_view && arc_fits;', SOURCE)
+        self.assertIn('atan2(x-ax,max(0,ay-y))*200/$pi', SOURCE)
+        self.assertIn('action==8 ? edit_pair(-100,100)', SOURCE)
+        self.assertIn('!arc_drag && abs(dy)>abs(dx)', SOURCE)
+        for width, height, expected in [(800,460,True), (800,220,False), (280,460,False), (560,360,True)]:
+            radius = min(width//2-68, height-34-90)
+            self.assertEqual(radius >= 112, expected)
+            if not expected:
+                continue
+            for pan in range(-100,101):
+                angle = math.pi*pan/200
+                for offset in (-18, 0, 18):
+                    x = (radius+offset)*math.sin(angle)
+                    y = -(radius+offset)*math.cos(angle)
+                    self.assertAlmostEqual(math.atan2(x, max(0,-y))*200/math.pi, pan)
+                    self.assertAlmostEqual(math.hypot(x,y), radius+offset)
+
+    def test_handle_labels_share_anchor(self):
+        gui = SOURCE.split('@gfx')[-1]
+        self.assertIn('draw_handle(xl,yl,"L",-1); draw_handle(xr,yr,"R",0);', gui)
+        self.assertIn('x=floor(x+0.5); y=floor(y+0.5);', SOURCE)
+        self.assertIn('gfx_x=x-floor((tw-1)/2)+x_adjust; gfx_y=y-floor((th-1)/2);', SOURCE)
+        for left in (-80.4, -80.0, 36.6, 0.5, -0.5):
+            anchor = math.floor(left+0.5)
+            self.assertLessEqual(abs(anchor-left), 0.5)
+            self.assertEqual(math.floor(anchor+0.5), anchor)
+
+    def test_native_antialiased_arcs(self):
+        band = SOURCE.split('function arc_band')[1].split('function mask_wedge')[0]
+        self.assertIn('gfx_arc(ax,ay,ar-h+0.5+j*0.5,a,b,1);', band)
+        self.assertIn('loop(4*h-1,', band)
+        self.assertNotIn('gfx_triangle', band)
 
     def test_compact_stacking(self):
         self.assertLess(SOURCE.index('radius=bound(floor(gfx_h/2)-1'),

@@ -10,7 +10,7 @@
 | [REAPER Stereo Pan](https://www.reaper.fm/userguide/ReaperUserGuide786c.pdf) | Adjust stereo width and pan. |
 | [REAPER Dual Pan](https://www.reaper.fm/userguide/ReaperUserGuide786c.pdf) | Pan the two channels independently. |
 | Stereo Field Manipulator | Work with the stereo field in Mid/Side terms rather than two input destinations. |
-| StagePan | Set both destinations independently or drag them as a pair on a single ruler. |
+| StagePan | Set both destinations independently or drag them as a pair on the arc or ruler. |
 
 The [Cubase Stereo Combined Panner](https://www.steinberg.help/r/cubase-pro/16.0/en/cubase_nuendo/topics/mixconsole/mixconsole_stereo_combined_panner_c.html) inspired the linked controls. The equations below describe StagePan, not Steinberg's DSP.
 
@@ -21,7 +21,7 @@ The [Cubase Stereo Combined Panner](https://www.steinberg.help/r/cubase-pro/16.0
 | 1. Left destination | `pL` | −100 to +100 | −100 |
 | 2. Right destination | `pR` | −100 to +100 | +100 |
 
-Negative values are left of center. The parameters follow the **inputs**, even in reverse. Dragging one input horizontally leaves the other free to follow automation. Individual edits and host automation do not use magnetic snap.
+Negative values are left of center. The parameters follow the **inputs**, even in reverse. Dragging one input along the scale leaves the other free to follow automation. Individual edits and host automation do not use magnetic snap.
 
 Both destinations are continuous as of 0.2.2. For example, mono in place at 80L / 19.5L gives 49.75L on both inputs. Parameter order and preset compatibility are maintained throughout the remaining 0.x releases. New parameters will only be appended.
 
@@ -35,6 +35,8 @@ pR           = center + signed width
 The display shows absolute width. Positive signed width means NORMAL, zero means MONO and negative means REVERSE. Maximum width is `100 − |center|`. At 70L only 30% fits. A sideways drag stops at the edge instead of squeezing the pair.
 
 ## From the ruler to the samples
+
+Stage Arc maps a destination `p` to `θ = πp/200` radians from the upward center line. Arc length is proportional to the pan interval, so a 30% width occupies 30% of the semicircle at any center. This is a display transform, not an acoustic azimuth model. Linear uses the same two input destinations. Neither the listener nor the glow changes the matrix.
 
 For input samples `L` and `R`, convert each destination into the fraction sent to the right output. The rest goes left. These are settled gains:
 

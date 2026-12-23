@@ -1,52 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="220" viewBox="0 0 800 220" role="img" aria-labelledby="title description" font-family="Arial,sans-serif" text-anchor="middle" fill="#f5faff">
-  <title id="title">StagePan — both inputs placed left of center</title>
-  <desc id="description">A soft highlight runs from 80L to 20L and fades into black. The midpoint tick is at 50L. Width is 30% and original Side gain is −10.5 dB.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="460" viewBox="0 0 800 460" role="img" aria-labelledby="title description" font-family="Arial,sans-serif" text-anchor="middle" fill="#f5faff">
+  <title id="title">StagePan — Stage Arc</title>
+  <desc id="description">The listener faces center. The highlighted sector extends from 80L to 20L with its midpoint at 50L. Width is 30% and original Side gain is −10.5 dB.</desc>
   <defs>
-    <linearGradient id="glowL" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="95" y2="0">
-      <stop offset="0" stop-color="#13322e" stop-opacity="0"/>
-      <stop offset=".2" stop-color="#13322e" stop-opacity=".104"/>
-      <stop offset=".4" stop-color="#13322e" stop-opacity=".352"/>
-      <stop offset=".6" stop-color="#13322e" stop-opacity=".648"/>
-      <stop offset=".8" stop-color="#13322e" stop-opacity=".896"/>
-      <stop offset="1" stop-color="#13322e"/>
-    </linearGradient>
-    <linearGradient id="glowR" gradientUnits="userSpaceOnUse" x1="462" y1="0" x2="324" y2="0">
-      <stop offset="0" stop-color="#13322e" stop-opacity="0"/>
-      <stop offset=".2" stop-color="#13322e" stop-opacity=".104"/>
-      <stop offset=".4" stop-color="#13322e" stop-opacity=".352"/>
-      <stop offset=".6" stop-color="#13322e" stop-opacity=".648"/>
-      <stop offset=".8" stop-color="#13322e" stop-opacity=".896"/>
-      <stop offset="1" stop-color="#13322e"/>
-    </linearGradient>
-    <linearGradient id="normalSpan">
-      <stop offset="0" stop-color="#13322e"/>
-      <stop offset=".5" stop-color="#19413c"/>
-      <stop offset="1" stop-color="#13322e"/>
-    </linearGradient>
-    <linearGradient id="fade" x2="0%" y2="100%"><stop stop-color="black" stop-opacity="0"/><stop offset="1" stop-color="black"/></linearGradient>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="400" cy="378" r="336">
+      <stop stop-color="#000"/><stop offset=".65" stop-color="#0e2b26"/><stop offset="1" stop-color="#2d5a4f"/>
+    </radialGradient>
+    <path id="tick" d="M0 -339v6" stroke="#405263"/>
+    <g id="quarter"><use href="#tick" transform="rotate(9)"/><use href="#tick" transform="rotate(18)"/><use href="#tick" transform="rotate(27)"/><use href="#tick" transform="rotate(36)"/></g>
   </defs>
-  <rect width="800" height="220" rx="8" fill="#000"/>
-  <g transform="translate(0 51) scale(1 1.13115)">
-  <rect x="0" y="0" width="95" height="122" fill="url(#glowL)"/>
-  <rect x="95" y="0" width="229" height="122" fill="url(#normalSpan)"/>
-  <rect x="324" y="0" width="138" height="122" fill="url(#glowR)"/>
-  <rect width="800" height="122" fill="url(#fade)"/>
+  <rect width="800" height="460" fill="black"/>
+  <path d="M400 378L80.45 274.17A336 336 0 0 1 296.17 58.45Z" fill="url(#glow)"/>
+  <path d="M400 368V42" stroke="#405466"/>
+  <circle cx="400" cy="374" r="4"/><path d="M392 386a8 8 0 0 1 16 0Z"/>
+  <path d="M64 378a336 336 0 0 1 672 0" fill="none" stroke="#526675" stroke-width="2"/>
+  <g transform="translate(400 378)">
+    <use href="#quarter" transform="rotate(-90)"/><use href="#quarter" transform="rotate(-45)"/><use href="#quarter"/><use href="#quarter" transform="rotate(45)"/>
+    <path d="M-343 0h14M343 0h-14M0 -343v14M-242.54 -242.54l9.9 9.9M242.54 -242.54l-9.9 9.9" stroke="#94a9bb"/>
   </g>
-  <g transform="translate(0 -71)">
-  <path d="M19 122H781 M19 115v14 M209.5 115v14 M400 115v14 M590.5 115v14 M781 115v14" stroke="#52616b" stroke-width="2"/>
-  <path d="M95 122H324" stroke="#70e1c4" stroke-width="6"/>
-  <g fill="#70e1c4">
-    <circle cx="95" cy="122" r="12"/><circle cx="324" cy="122" r="12"/>
+  <g fill="#a3b6cc" font-size="13">
+    <text x="10" y="20" text-anchor="start">L 80L　 R 20L</text>
+    <text x="36" y="382">100L</text><text x="142.6" y="125">50L</text><text x="400" y="18">C</text><text x="657.4" y="125">50R</text><text x="764" y="382">100R</text>
   </g>
-  <g fill="#091316" font-size="14"><text x="95" y="127">L</text><text x="324" y="127">R</text></g>
-  <rect x="208" y="113" width="3" height="18" fill="#dce7ea" stroke="#081314"/>
-  </g>
-  <path d="M8 189H792" stroke="#233035"/>
-  <g fill="#d5dfe5" font-size="11"><text x="95" y="30">80L</text><text x="324" y="30">20L</text></g>
-  <g fill="#99a8b5" font-size="10">
-    <text x="19" y="12">100L</text><text x="400" y="12">C</text><text x="781" y="12">100R</text>
-    <text x="792" y="211" text-anchor="end" font-size="9">v0.4.1</text>
-  </g>
-  <text x="400" y="211" font-size="10" xml:space="preserve">Center 50L     Width 30%     Original Side gain -10.5 dB</text>
-  <text x="8" y="211" text-anchor="start" font-size="10" fill="#70e1c4">NORMAL STEREO</text>
+  <path d="M80.45 274.17A336 336 0 0 1 296.17 58.45" fill="none" stroke="#70e1c4" stroke-width="6"/>
+  <path d="M156.75 134.75l11.31 11.31" stroke="white" stroke-width="2"/>
+  <g fill="#70e1c4"><circle cx="80.45" cy="274.17" r="12"/><circle cx="296.17" cy="58.45" r="12"/></g>
+  <g fill="#0e1719" font-size="14"><text x="80.45" y="279">L</text><text x="296.17" y="63">R</text></g>
+  <path d="M8 426H792" stroke="#243036"/>
+  <g font-size="13"><text x="8" y="449" text-anchor="start" fill="#70e1c4">NORMAL STEREO</text><text x="400" y="449" xml:space="preserve">Center 50L     Width 30%     Original Side gain -10.5 dB</text></g>
+  <text x="792" y="449" text-anchor="end" font-size="11" fill="#a3b6cc">v0.5.0</text>
 </svg>

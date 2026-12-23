@@ -1,5 +1,10 @@
 # StagePan
 
+## 0.5.0 — BETA
+
+- Stage Arc shows both destinations around a listener, with smooth outlines and centered handle labels. Right-click for Linear.
+- Small panels switch to Linear automatically and restore the arc when enlarged.
+
 ## 0.4.1 — BETA
 
 - Flip perspective mirrors the entire stereo image in one right-click action.
