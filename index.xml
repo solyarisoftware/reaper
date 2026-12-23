@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="solyarisoftware reaper" commit="3cafc8b98c3564357fde133a56ac3c83220f5248">
+<index version="1" name="solyarisoftware reaper" commit="bd7d9fa52d05a3f498b275973a9c3c04a4dc7051">
   <category name="jsfx/bloomscope">
     <reapack name="bloomscope.jsfx" type="effect" desc="BloomScope">
       <metadata>
@@ -113,7 +113,7 @@ flush.]]></changelog>
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
-{\pard \ql \f0 \sa180 \li0 \fi0 Move both sides of a stereo recording on one ruler. Drag down to narrow, cross mono and reverse the pair. Drag up to return to normal stereo. Drag horizontally to move the pair or drag L and R individually. Shift forces linked horizontal movement. Alt bypasses magnetic snap. Right-click for actions. Alt + click the midpoint tick to mirror position. Double-click the tick to center, Shift + double-click it for mono in place, or double-click the empty rail to reset. The soft highlight marks destinations, not sound boundaries. Side gain is not a meter. Below 110 pixels high, the segment stays on an unlabeled ruler.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Move both sides of a stereo recording. Stage Arc (0.5.0+) shows the pan scale around a listener. Right-click for Linear. Drag the handles or move the pair along the scale. Drag down on the background to narrow, cross mono and reverse the pair. Drag up to return to normal stereo. Shift forces linked horizontal movement. Alt bypasses magnetic snap. Right-click for actions. Flip perspective (0.4.1+) mirrors both placement and stereo order. Alt + click the midpoint tick to mirror position only. Double-click the tick to center, Shift + double-click it for mono in place, or double-click the empty rail to reset. The soft highlight marks destinations, not sound boundaries. Side gain is not a meter. Below 110 pixels high, the segment stays on an unlabeled ruler.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Orchestral Starting Points (0.4.0+): 113 presets in one Modern library. ReaPack downloads the RPL file; it does not import presets into the preset list. Under the REAPER resource path, open: Effects/solyarisoftware reaper/jsfx/stagepan/presets/ Back up user presets with + > Export preset library (.rpl), then use\par}
 {\pard \ql \f0 \sa180 \li1080 \fi-360 \bullet \tx360\tab Import preset library (.rpl) to load StagePan-Orchestra-Modern.RPL. See the preset guide for charts and downloads. Adjust by ear.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 BETA: parameter order and preset compatibility are fixed for 0.x. Leave headroom: summing identical channels at one edge can add 6 dB.\par}
@@ -134,6 +134,18 @@ Right-click for actions or Alt + click the tick to mirror position without swapp
 Import 113 Modern orchestral starting points from one optional preset library included with StagePan.]]></changelog>
         <source>https://github.com/solyarisoftware/reaper/raw/3cafc8b98c3564357fde133a56ac3c83220f5248/jsfx/stagepan/stagepan.jsfx</source>
         <source type="effect" file="presets/StagePan-Orchestra-Modern.RPL">https://github.com/solyarisoftware/reaper/raw/3cafc8b98c3564357fde133a56ac3c83220f5248/jsfx/stagepan/presets/StagePan-Orchestra-Modern.RPL</source>
+      </version>
+      <version name="0.4.1" author="solyarisoftware" time="2026-12-23T15:35:50Z">
+        <changelog><![CDATA[Flip perspective mirrors the entire stereo image in one right-click action.
+Stereo labels now show channel order explicitly, with brief feedback for each transformation.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/4755b0f71e164ded582e4cb8d01a7d3f72de6385/jsfx/stagepan/stagepan.jsfx</source>
+        <source type="effect" file="presets/StagePan-Orchestra-Modern.RPL">https://github.com/solyarisoftware/reaper/raw/4755b0f71e164ded582e4cb8d01a7d3f72de6385/jsfx/stagepan/presets/StagePan-Orchestra-Modern.RPL</source>
+      </version>
+      <version name="0.5.0" author="solyarisoftware" time="2026-12-23T16:22:01Z">
+        <changelog><![CDATA[Stage Arc shows both destinations around a listener, with smooth outlines and centered handle labels. Right-click for Linear.
+Small panels switch to Linear automatically and restore the arc when enlarged.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/bd7d9fa52d05a3f498b275973a9c3c04a4dc7051/jsfx/stagepan/stagepan.jsfx</source>
+        <source type="effect" file="presets/StagePan-Orchestra-Modern.RPL">https://github.com/solyarisoftware/reaper/raw/bd7d9fa52d05a3f498b275973a9c3c04a4dc7051/jsfx/stagepan/presets/StagePan-Orchestra-Modern.RPL</source>
       </version>
     </reapack>
   </category>
