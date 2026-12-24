@@ -167,7 +167,7 @@ Drag vertically to snap to mono, or move the pair sideways to snap to center. Th
 
 ### Centered and off-center mono
 
-**Mono describes width, not position.** Shift + double-click the tick at 50L and both inputs meet at 50L. Drag the tick to pan that mono sound. Double-click it to hear centered mono. Listen for notes that thin out or disappear when the two channels combine.
+**Mono describes width, not position.** Width 0 means both inputs go to the same destination, and that destination can be anywhere. Shift + double-click the tick at 50L and both inputs meet at 50L; drag the tick or the background sideways to move that mono sound. Double-click the tick to center it (off-center mono becomes centered mono), or right-click the plot and use **Collapse to mono**, **Center position** or **Reset to full stereo**. Listen for notes that thin out or disappear when the two channels combine. [All the mono options](TECHNICAL.md#all-the-mono-options) lists every route and what each position sends to the outputs.
 
 ## Stereo order and perspective
 

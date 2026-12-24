@@ -72,6 +72,44 @@ At **30L / 30R**, output Side is `0.30 × Side in`. At **80L / 20L**, it is `0.3
 
 **Original Side gain** displays `20 × log10(|w|)`. At 100%, 50%, 30% and 0% width this gives 0, −6.02, −10.46 and −∞ dB respectively. Reverse changes the sign, not the displayed magnitude. This is neither a meter of output Side nor a measure of perceived size.
 
+## All the mono options
+
+In StagePan **mono means width zero**: `pL = pR = p`. The position `p` can be anywhere. At `p = 0` the display reads **CENTERED MONO**; at any other value it reads **OFF-CENTER MONO**. Narrow windows shorten both labels to **MONO**.
+
+### How to reach mono and leave it
+
+| Starting from | Action | Result |
+| --- | --- | --- |
+| A wide pair | Drag down on the background until Width is 0% | Mono at the current center |
+| A wide pair | Keep dragging down past 0% | Negative width: reversed inputs, no mono |
+| Any pair | Shift + double-click the midpoint tick, or right-click → **Collapse to mono** | Mono in place at the current midpoint |
+| Off-center mono | Double-click the midpoint tick, or right-click → **Center position** | Centered mono |
+| A wide pair | Double-click the midpoint tick, or right-click → **Center position** | Centered pair at the same width (not mono) |
+| Mono | Drag the tick or background sideways | Move the mono position |
+| Mono | Drag up on the background | Widen back through normal stereo |
+| Any position | Right-click → **Reset to full stereo**, or double-click an empty area | Full normal stereo |
+
+### What mono sends to the outputs
+
+With both destinations at `p`, `t = (p + 100) / 200`:
+
+```text
+outL = (1 − t) × (L + R)
+outR =      t  × (L + R)
+```
+
+Both outputs carry the same sum `L + R`, only at different levels: that is what places the mono sound. At the center both receive half the sum; at hard left the sum leaves only through the left output.
+
+| Destinations | t | Left output | Right output | Status |
+|---|---:|---|---|---|
+| Both at center (C / C) | 0.50 | 0.50 × (L + R) | 0.50 × (L + R) | CENTERED MONO |
+| Both at 50L | 0.25 | 0.75 × (L + R) | 0.25 × (L + R) | OFF-CENTER MONO |
+| Both at 40L | 0.30 | 0.70 × (L + R) | 0.30 × (L + R) | OFF-CENTER MONO |
+| Both hard left | 0.00 | L + R | silence | OFF-CENTER MONO |
+| Both hard right | 1.00 | silence | L + R | OFF-CENTER MONO |
+
+At mono the stereo difference (Side) is gone: only the sum remains, wherever the midpoint tick sits. Opposite-polarity content cancels; where microphones picked up the same sound with a phase difference, the sum can comb-filter before the handles meet. The Original Side gain shows `-inf dB` at width 0. Identical inputs at one edge can raise the peak by 6.02 dB; there is no limiter. Keep the unprocessed source if you print the result.
+
 ## Tone and phase
 
 At fixed settings, each input path has the same gain at every frequency. StagePan does not delay either input or rotate its phase. But each output mixes the inputs in different proportions. Where the microphones picked up the same sound with a phase difference, their contributions can partially cancel in an output **before** the handles meet.
