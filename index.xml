@@ -124,12 +124,6 @@ flush.]]></changelog>
         <link rel="website" href="https://github.com/solyarisoftware/reaper/blob/master/jsfx/stagepan/PRESETS.md">Preset guide</link>
         <link rel="website" href="https://github.com/solyarisoftware/reaper/issues">Issues</link>
       </metadata>
-      <version name="0.4.0" author="solyarisoftware" time="2026-12-22T18:23:33Z">
-        <changelog><![CDATA[A slightly brighter glow makes the stereo span easier to see.
-Import 113 Modern orchestral starting points from one optional preset library included with StagePan.]]></changelog>
-        <source>https://github.com/solyarisoftware/reaper/raw/3cafc8b98c3564357fde133a56ac3c83220f5248/jsfx/stagepan/stagepan.jsfx</source>
-        <source type="effect" file="presets/StagePan-Orchestra-Modern.RPL">https://github.com/solyarisoftware/reaper/raw/3cafc8b98c3564357fde133a56ac3c83220f5248/jsfx/stagepan/presets/StagePan-Orchestra-Modern.RPL</source>
-      </version>
       <version name="0.4.1" author="solyarisoftware" time="2026-12-23T15:35:50Z">
         <changelog><![CDATA[Flip perspective mirrors the entire stereo image in one right-click action.
 Stereo labels now show channel order explicitly, with brief feedback for each transformation.]]></changelog>
