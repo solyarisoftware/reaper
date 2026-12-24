@@ -1,5 +1,7 @@
 # StagePan technical reference
 
+What the two controls do to the samples, what the display shows and where the level and tone limits are. For everyday use and listening, start with the [StagePan README](README.md) and its [quick start](README.md#quick-start).
+
 [Back to the listening guide](README.md#quick-start) · [JSFX source](stagepan.jsfx)
 
 ## Choosing a panning approach
@@ -14,7 +16,7 @@
 
 The [Cubase Stereo Combined Panner](https://www.steinberg.help/r/cubase-pro/16.0/en/cubase_nuendo/topics/mixconsole/mixconsole_stereo_combined_panner_c.html) inspired the linked controls. The equations below describe StagePan, not Steinberg's DSP.
 
-## Parameters and automation
+## Left and Right destination
 
 | Parameter | Symbol | Range | Default |
 |---|---|---|---:|
@@ -25,18 +27,22 @@ Negative values are left of center. The parameters follow the **inputs**, even i
 
 Both destinations are continuous as of 0.2.2. For example, mono in place at 80L / 19.5L gives 49.75L on both inputs. Parameter order and preset compatibility are maintained throughout the remaining 0.x releases. New parameters will only be appended.
 
+## Center, width and the display
+
 ```text
 center       = (pL + pR) / 2
-signed width = (pR - pL) / 2
-pL           = center - signed width
+signed width = (pR − pL) / 2
+pL           = center − signed width
 pR           = center + signed width
 ```
 
 The display shows absolute width. Positive signed width means NORMAL, zero means MONO and negative means REVERSE. Maximum width is `100 − |center|`. At 70L only 30% fits. A sideways drag stops at the edge instead of squeezing the pair.
 
-## From the ruler to the samples
+### The Stage Arc is a display transform
 
 Stage Arc maps a destination `p` to `θ = πp/200` radians from the upward center line. Arc length is proportional to the pan interval, so a 30% width occupies 30% of the semicircle at any center. This is a display transform, not an acoustic azimuth model. Linear uses the same two input destinations. Neither the listener nor the glow changes the matrix.
+
+## Gains sent to the outputs
 
 For input samples `L` and `R`, convert each destination into the fraction sent to the right output. The rest goes left. These are settled gains:
 
@@ -55,7 +61,7 @@ At startup the gains take their targets immediately. Later changes ramp both coe
 
 ## Why placement and width sound different
 
-With `Mid = (L + R) / 2`, `Side = (L − R) / 2`, `c = center / 100` and `w = signed width / 100`:
+In plain terms, narrowing reduces the channel difference (Side), while moving adds part of the common signal (Mid) to Side. With `Mid = (L + R) / 2`, `Side = (L − R) / 2`, `c = center / 100` and `w = signed width / 100`:
 
 ```text
 Mid out  = Mid in
