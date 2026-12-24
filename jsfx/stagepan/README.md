@@ -10,7 +10,7 @@ A wide piano sounds great on its own, but now the singer needs room in the cente
 
 **Stage Arc** places you at the listener symbol, facing center. The lit sector shows the span between the two input destinations. Its angle represents pan, not physical direction, distance or loudness. Right-click → **Linear view** for the straight ruler. Both views control exactly the same sound.
 
-[Install](#install) · [Preset libraries](#preset-libraries) · [Quick start](#quick-start) · [Musical examples](#musical-examples) · [Using StagePan](#using-stagepan) · [FAQ](#faq) · [Technical reference](TECHNICAL.md) · [Feedback](#feedback)
+[Install](#install) · [Stereo charts and presets](#stereo-charts-and-presets) · [Quick start](#quick-start) · [Musical examples](#musical-examples) · [Using StagePan](#using-stagepan) · [FAQ](#faq) · [Technical reference](TECHNICAL.md) · [Feedback](#feedback)
 
 > [!NOTE]
 > **[BETA](../../CONTRIBUTING.md#maturity-levels) · 0.6.0** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
@@ -84,11 +84,11 @@ Loop a few bars of stereo strings or piano. Center the track pan, set track widt
 > [!WARNING]
 > **Watch the track meters.** Sending two identical inputs to one edge can raise the peak by 6 dB. There is no limiter. Signals of opposite polarity can cancel at mono.
 
-## Preset libraries
+## Stereo charts and presets
 
-StagePan includes **two optional preset libraries**: **113 Modern orchestral presets** in `StagePan-Orchestra-Modern.RPL` and **15 Chamber orchestra presets** in `StagePan-Orchestra-Chamber.RPL`. ReaPack downloads both `.RPL` files. Import either library once from the **+** preset menu; both share one StagePan preset list. Back up your user presets first.
+Every placement is also drawn as a **stereo chart**: a visual map with center, half-width and L/R destinations, shown as bars and dots. The [Modern orchestra chart](PRESETS.md#modern-orchestra-chart) covers the 113 symphonic placements; the [Chamber orchestra chart](PRESETS.md#chamber-orchestra-chart) covers the 15 chamber placements. They are reference charts and starting points, not seating rules.
 
-Both libraries come with a **stereo chart**: a visual map of every placement with center, half-width and L/R destinations, shown as bars and dots. The [Modern orchestra chart](PRESETS.md#modern-orchestra-chart) covers the 113 symphonic placements; the [Chamber orchestra chart](PRESETS.md#chamber-orchestra-chart) covers the 15 chamber placements. They are reference charts and starting points, not seating rules.
+The charts come with **two optional preset libraries**: **113 Modern orchestral presets** in `StagePan-Orchestra-Modern.RPL` and **15 Chamber orchestra presets** in `StagePan-Orchestra-Chamber.RPL`. ReaPack downloads both `.RPL` files. Import either library once from the **+** preset menu; both share one StagePan preset list. Back up your user presets first.
 
 [Get and import presets](PRESETS.md) · [Chamber Orchestra](PRESETS.md#chamber-orchestra) · [Create your own presets](PRESETS.md#create-and-customize-your-own-presets) · [Compare stereo placements](PRESETS.md#stereo-charts) · [Suggest a preset](https://github.com/solyarisoftware/reaper/discussions/50)
 
