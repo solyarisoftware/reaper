@@ -41,6 +41,7 @@ desc:StagePan
 // @changelog
 //   Add a 15-preset Chamber Orchestra library in a second optional RPL file.
 //   The preset guide now explains presets, the RPL format and how to save your own.
+//   The plot right-click menu shows its mouse shortcuts and clearer labels.
 
 version: 0.6.0
 author: solyarisoftware
@@ -381,7 +382,7 @@ hit_r=abs(mouse_x-xr)<=radius+1 && abs(mouse_y-yr)<=radius+1;
     ) : on_rail ? (
       strcpy(#hint,"Drag: move pair    Double-click: reset"); strcpy(#short,"2x: reset");
     ) : (
-      strcpy(#hint,"Vertical: width    Alt: bypass snap    Right-click: actions"); strcpy(#short,"Alt: no snap");
+      strcpy(#hint,"Vertical: width    Alt: bypass snap    Right-click: menu"); strcpy(#short,"Alt: no snap    Right-click: menu");
     );
   );
   space_w=gfx_w-16;
@@ -397,7 +398,7 @@ right_down=mouse_cap&2;
 right_down && !right_held && !down && !held && mouse_y<plot_h ? (
   last_click=notice_until=0;
   gfx_x=mouse_x; gfx_y=mouse_y;
-  sprintf(#menu,"Mirror position\tAlt + click tick|Reverse stereo|Flip perspective||Center position|Collapse to mono||%sStage Arc|%sLinear||Reset",linear_view ? "" : "!",linear_view ? "!" : "");
+  sprintf(#menu,"Mirror position\tAlt + click tick|Reverse stereo|Flip perspective||Center position\tDouble-click tick|Collapse to mono\tShift + double-click tick||%sStage Arc view|%sLinear view||Reset to full stereo\tDouble-click empty area",linear_view ? "" : "!",linear_view ? "!" : "");
   action=gfx_showmenu(#menu);
   action==1 ? mirror_position() :
   action==2 ? reverse_stereo() :

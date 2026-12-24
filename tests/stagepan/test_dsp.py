@@ -54,7 +54,7 @@ class Matrix(unittest.TestCase):
             self.assertEqual((-mr, -ml), (left, right))
 
     def test_perspective(self):
-        self.assertIn('|Reverse stereo|Flip perspective||Center position|Collapse to mono||%sStage Arc|%sLinear||Reset', SOURCE)
+        self.assertIn('|Reverse stereo|Flip perspective||Center position\\tDouble-click tick|Collapse to mono\\tShift + double-click tick||%sStage Arc view|%sLinear view||Reset to full stereo\\tDouble-click empty area', SOURCE)
         self.assertIn('action==2 ? reverse_stereo()', SOURCE)
         self.assertIn('action==3 ? flip_perspective()', SOURCE)
         self.assertIn('edit_pair(slider2,slider1)', SOURCE.split('function reverse_stereo()')[1].split('function ')[0])

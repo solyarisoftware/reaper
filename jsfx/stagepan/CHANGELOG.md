@@ -4,6 +4,7 @@
 
 - Add a 15-preset Chamber Orchestra library in a second optional RPL file.
 - The preset guide now explains presets, the RPL format and how to save your own.
+- The plot right-click menu shows its mouse shortcuts and clearer labels.
 
 [Chamber Orchestra presets](PRESETS.md#chamber-orchestra)
 

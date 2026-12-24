@@ -8,12 +8,44 @@ A wide piano sounds great on its own, but now the singer needs room in the cente
 
 **Drag down on the background to narrow. Then drag the white midpoint tick along the arc to move the pair.** Double-click the empty scale to hear the original again.
 
-**Stage Arc** places you at the listener symbol, facing center. The lit sector shows the span between the two input destinations. Its angle represents pan, not physical direction, distance or loudness. Right-click → **Linear** for the straight ruler. Both views control exactly the same sound.
+**Stage Arc** places you at the listener symbol, facing center. The lit sector shows the span between the two input destinations. Its angle represents pan, not physical direction, distance or loudness. Right-click → **Linear view** for the straight ruler. Both views control exactly the same sound.
 
-[Install](#install) · [Orchestral presets](#orchestral-starting-points) · [Quick start](#quick-start) · [Musical examples](#musical-examples) · [Mouse guide](#mouse-guide) · [FAQ](#faq) · [Technical reference](TECHNICAL.md) · [Feedback](#feedback)
+[Install](#install) · [Preset libraries](#preset-libraries) · [Quick start](#quick-start) · [Musical examples](#musical-examples) · [Using StagePan](#using-stagepan) · [FAQ](#faq) · [Technical reference](TECHNICAL.md) · [Feedback](#feedback)
 
 > [!NOTE]
 > **[BETA](../../CONTRIBUTING.md#maturity-levels) · 0.6.0** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
+
+## Why StagePan
+
+A stereo recording has two channels: usually two microphones, or the left and right sides of a piano or a string section. A normal balance control turns one channel down as you move toward the other side: push a piano hard left and you lose its right side. For a stereo instrument that is often too much to lose.
+
+A **combined stereo panner** moves and narrows the pair while keeping both channels alive. You can bring a wide strings patch in from the left, keep its stereo spread, or narrow it so the singer has room in the center. This is what [Ricardo Arzate of THE VIRTUAL PODIUM](https://www.youtube.com/watch?v=uZJk7ZtuPzU&t=192s) demonstrates when he pans an orchestra.
+
+Cubase calls this a [Stereo Combined Panner](https://www.steinberg.help/r/cubase-pro/16.0/en/cubase_nuendo/topics/mixconsole/mixconsole_stereo_combined_panner_c.html): two linked controls that keep their relative distance when you move them, can be narrowed or flipped, and work as one range panner. REAPER has **Stereo Pan** (pan and width) and **Dual Pan** (two independent pan knobs), so the same positions are available — but it has no combined panner of this kind: one control where you drag the pair together, narrow through mono, cross into reversed inputs, snap to mono or center and see the span.
+
+I wanted that control for orchestral placement, so I designed and built StagePan as a JSFX from scratch (developed with the help of an AI coding agent). It does one job: set the two destinations and show them. No filters, reverb, depth or spatial rendering are involved. The [technical reference](TECHNICAL.md) has the equations and [how StagePan compares with other panning approaches](TECHNICAL.md#choosing-a-panning-approach).
+
+## What StagePan does — and what it does not do
+
+**It does**
+
+- Move the two inputs together with one drag, or move one input at a time.
+- Narrow the pair, collapse to mono at any position, and continue past mono into reversed inputs.
+- Mirror position, reverse stereo, flip perspective, center the pair and reset to full stereo from the right-click menu.
+- Snap to mono or center while dragging, with **Alt** to bypass the snap.
+- Automate **Left destination** and **Right destination** as two host parameters.
+- Show the result on the Stage Arc or the linear ruler, with Center, Width and Original Side gain readouts.
+- Start from optional Modern and Chamber orchestral preset libraries.
+
+**It does not**
+
+- Add reverb, delay, filters, EQ, width enhancement or depth. It only moves and narrows the two inputs; depth is a separate idea ([StageDistance](https://github.com/solyarisoftware/reaper/discussions/52)).
+- Make a pair wider than its original 100% width.
+- Replace the track pan for a mono recording. Use the track pan for mono sources.
+- Limit peaks or compensate level automatically: two identical inputs at one edge can add up to 6 dB. Watch the track meter and leave headroom.
+- Choose placements for you. Presets and examples are starting points.
+- Save the view choice (Stage Arc or Linear) in the project or in a preset; it is temporary per instance.
+- Pan in surround or 3D.
 
 ## Install
 
@@ -33,11 +65,9 @@ A wide piano sounds great on its own, but now the singer needs room in the cente
 
 [No ReaPack? Install manually](#manual-installation)
 
-## Orchestral Starting Points
+### Manual installation
 
-StagePan includes **two optional preset libraries**: **113 Modern orchestral presets** in `StagePan-Orchestra-Modern.RPL` and **15 Chamber orchestra presets** in `StagePan-Orchestra-Chamber.RPL`. ReaPack downloads both `.RPL` files. Import either library once from the **+** preset menu; both share one StagePan preset list. Back up your user presets first.
-
-[Get and import presets](PRESETS.md) · [Chamber Orchestra](PRESETS.md#chamber-orchestra) · [Create your own presets](PRESETS.md#create-and-customize-your-own-presets) · [Compare stereo placements](PRESETS.md#stereo-charts) · [Suggest a preset](https://github.com/solyarisoftware/reaper/discussions/50)
+Without [ReaPack](https://reapack.com/), download [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/jsfx/stagepan/stagepan.jsfx). Choose **Options → Show REAPER resource path in explorer/finder**, put the file in `Effects/jsfx/stagepan/` and refresh the FX browser. The panner needs no companion files to process audio. Download the [optional `.RPL` libraries](PRESETS.md) if you want named orchestral and chamber starting points. Use one installation method for the effect, not both.
 
 ## Quick start
 
@@ -51,11 +81,14 @@ Loop a few bars of stereo strings or piano. Center the track pan, set track widt
 > [!TIP]
 > **Why narrow first?** At full width the handles already touch both edges. A sideways drag keeps the distance between them, so there's nowhere to go. Narrow only as much as the move requires.
 
-### Why not just use balance?
+> [!WARNING]
+> **Watch the track meters.** Sending two identical inputs to one edge can raise the peak by 6 dB. There is no limiter. Signals of opposite polarity can cancel at mono.
 
-Imagine a stereo piano with the low notes mostly on the left and the high notes mostly on the right. Turn a conventional balance control all the way left and the right input disappears. With StagePan you can move **both** inputs left and still leave some distance between the low and high notes.
+## Preset libraries
 
-If you simply want less of one channel, use balance. If the instrument already sits where you want it, leave it alone.
+StagePan includes **two optional preset libraries**: **113 Modern orchestral presets** in `StagePan-Orchestra-Modern.RPL` and **15 Chamber orchestra presets** in `StagePan-Orchestra-Chamber.RPL`. ReaPack downloads both `.RPL` files. Import either library once from the **+** preset menu; both share one StagePan preset list. Back up your user presets first.
+
+[Get and import presets](PRESETS.md) · [Chamber Orchestra](PRESETS.md#chamber-orchestra) · [Create your own presets](PRESETS.md#create-and-customize-your-own-presets) · [Compare stereo placements](PRESETS.md#stereo-charts) · [Suggest a preset](https://github.com/solyarisoftware/reaper/discussions/50)
 
 ## Musical examples
 
@@ -76,7 +109,25 @@ Try these by dragging **L** and **R** along the scale, one at a time. **80L** me
 
 Try `Modern - Strings - Violins I` and `Modern - Strings - Cellos` on separate tracks to hear the first two examples together. The table also includes manual exercises, not just presets. If a recording already has a convincing stereo image, compare with bypass before changing it.
 
-## Mouse guide
+## Using StagePan
+
+### Right-click menu
+
+Right-click anywhere on the plot to open the action menu. The active view has a check mark. Where a gesture or shortcut exists, it is shown next to the menu item.
+
+| Menu item | What it does | Shortcut |
+| --- | --- | --- |
+| **Mirror position** | Move the pair to the opposite side without swapping input order. | Alt + click the midpoint tick |
+| **Reverse stereo** | Swap the two inputs in place, to correct reversed channels. | — |
+| **Flip perspective** | Mirror both position and stereo order, as if you moved to the other side. | — |
+| **Center position** | Center the pair without changing its width or input order. | Double-click the midpoint tick |
+| **Collapse to mono** | Bring both inputs to the same point at the current position. | Shift + double-click the midpoint tick |
+| **Stage Arc view** / **Linear view** | Switch between the semicircle and the straight ruler. | — |
+| **Reset to full stereo** | Return to full width and normal input order. | Double-click an empty area of the arc or ruler |
+
+The preset menu of the FX window is a different menu: **+ → Save preset…**, **Rename preset**, **Delete preset**, **Import preset library (.rpl)** and **Export preset library (.rpl)** are REAPER's preset commands. See the [preset guide](PRESETS.md).
+
+### Mouse and keyboard
 
 | Gesture | Result |
 |---|---|
@@ -86,7 +137,7 @@ Try `Modern - Strings - Violins I` and `Modern - Strings - Cellos` on separate t
 | Drag L or R along the scale | Move just that input. The other can still follow automation. |
 | **Shift** + drag along the scale | Move both, even if you grabbed a handle. |
 | Hold **Alt** during a paired or vertical drag | Temporarily bypass magnetic snap. |
-| Right-click the plot | Choose Stage Arc or Linear, mirror position, reverse stereo, flip perspective, center, collapse to mono or reset. |
+| Right-click the plot | Open the action menu (see above). |
 | **Alt** + click the midpoint tick | Mirror position across C, keeping width and input order. |
 | Double-click the tick | Center the pair without changing width or input order. |
 | **Shift** + double-click the tick | Collapse to mono at the current position. Hold Shift for both clicks. |
@@ -116,7 +167,7 @@ Drag vertically to snap to mono, or move the pair sideways to snap to center. Th
 
 **Mono describes width, not position.** Shift + double-click the tick at 50L and both inputs meet at 50L. Drag the tick to pan that mono sound. Double-click it to hear centered mono. Listen for notes that thin out or disappear when the two channels combine.
 
-### Stereo order and perspective
+## Stereo order and perspective
 
 Imagine a violin section on your left. Do you want to move the section to your right, swap which players you hear on each side **within** the section, or hear a mirror image of the whole performance?
 
@@ -134,36 +185,47 @@ Right-click the plot. Each example starts at **80L / 20L**: both inputs are left
 
 **Read the status bar as channel order, not a seat in the hall.** StagePan cannot know which way the original recording faces. A brief hint confirms the action. **NORMAL STEREO** means the L input lands left of the R input; **REVERSED STEREO** (orange handles) means the opposite. When both land at the same point, the display reads **CENTERED MONO** or **OFF-CENTER MONO**. Narrow windows shorten these labels to **NORMAL**, **REVERSED** or **MONO**.
 
-## Things to know
+## FAQ
 
-### What happens to the original stereo image
+### What happens to the original stereo image?
 
 Keeping both inputs isn't the same as keeping the original sound. StagePan adds no filters, delay or reverb. But if much of the shimmer of the bows or the sound of the hall comes from differences between the microphones, narrowing a string section can make it sound darker or drier. Keep the original recording if you print the result.
 
 **Try the same position with more width.** Compare **80L / 20L** with **100L / C** at a similar listening level. Both put the tick at **50L**, but the second opens the span from 30% to 50%. Does the detail come back? [Why the tone can change even when the mono sum stays the same](TECHNICAL.md#tone-and-phase).
 
-> [!WARNING]
-> **Watch the track meters.** Sending two identical inputs to one edge can raise the peak by 6 dB. There is no limiter. Signals of opposite polarity can cancel at mono.
+### Can StagePan make the sound louder or cancel notes?
 
-## FAQ
+StagePan has no limiter and no automatic level compensation. When two identical inputs meet at one edge, the peak can rise by up to 6 dB; content of opposite polarity can cancel when narrowed to mono. Watch the track meter, leave headroom before hard-panning or collapsing, lower the source or track if needed, and compare with bypass at matched level, also in mono. Automatic compensation is not implemented.
 
-**Why does a centered tick still sound left-heavy?** The two inputs may contain different music or different levels. The tick shows your settings. Trust your ears when placing the instrument.
+### How is it different from REAPER's Stereo Pan or Dual Pan?
 
-**Can I make a recording wider or move it farther back?** You can widen a narrowed pair back to its original span at center, but not beyond 100%. Vertical dragging changes width, not depth.
+REAPER can already place the two channels with **Stereo Pan** (pan and width) and **Dual Pan** (two independent knobs). StagePan adds a combined panner: move the pair with one gesture while keeping its span, drag one side alone, snap to mono or center, cross into reversed inputs and see the span on a ruler or Stage Arc. It is inspired by Cubase's Stereo Combined Panner. [Choosing a panning approach](TECHNICAL.md#choosing-a-panning-approach) compares the approaches and gives the equations.
 
-**What about a mono recording?** Use the track pan. There's no stereo spread to adjust.
+### Why not just use balance?
 
-**Can I automate a move?** Yes. Automate **Left destination** and **Right destination**. Move both by the same amount to keep the width constant. See the [technical reference](TECHNICAL.md) for parameter ranges, smoothing, comparisons with other panners and the mixing equations.
+Imagine a stereo piano with the low notes mostly on the left and the high notes mostly on the right. Turn a conventional balance control all the way left and the right input disappears. With StagePan you can move **both** inputs left and still leave some distance between the low and high notes.
 
-### Manual installation
+If you simply want less of one channel, use balance. If the instrument already sits where you want it, leave it alone.
 
-Without [ReaPack](https://reapack.com/), download [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/jsfx/stagepan/stagepan.jsfx). Choose **Options → Show REAPER resource path in explorer/finder**, put the file in `Effects/jsfx/stagepan/` and refresh the FX browser. The panner needs no companion files to process audio. Download the [optional `.RPL` libraries](PRESETS.md) if you want named orchestral and chamber starting points. Use one installation method for the effect, not both.
+### Why does StagePan come with preset libraries and musical examples?
 
-## Background
+StagePan is a tool, not an automatic mixer: Modern and Chamber are starting points for orchestral placements, and the examples help train the ear and show how the two handles relate to real sources. Layouts, microphone setups and recordings differ, so adjust by ear and compare with bypass at matched level. The libraries are optional, and you can save your own presets; see the [preset guide](PRESETS.md).
 
-Watching Ricardo Arzate of **THE VIRTUAL PODIUM** explain [how to pan an orchestra](https://www.youtube.com/watch?v=uZJk7ZtuPzU&t=192s) made me wonder how I could move a whole string section in REAPER without muting either input. I liked how [Cubase's Stereo Combined Panner](https://www.steinberg.help/r/cubase-pro/16.0/en/cubase_nuendo/topics/mixconsole/mixconsole_stereo_combined_panner_c.html) let me move both inputs together.
+### Why does a centered tick still sound left-heavy?
 
-I designed StagePan independently and developed it with the help of an AI coding agent. When I kept landing at 0.5% instead of mono, I added magnetic snap. That's how I like to work: one small change at a time, guided by what I hear when I make music.
+The two inputs may contain different music or different levels. The tick shows your settings. Trust your ears when placing the instrument.
+
+### Can I make a recording wider or move it farther back?
+
+You can widen a narrowed pair back to its original span at center, but not beyond 100%. Vertical dragging changes width, not depth.
+
+### What about a mono recording?
+
+Use the track pan. There's no stereo spread to adjust.
+
+### Can I automate a move?
+
+Yes. Automate **Left destination** and **Right destination**. Move both by the same amount to keep the width constant. See the [technical reference](TECHNICAL.md) for parameter ranges, smoothing, comparisons with other panners and the mixing equations.
 
 ## Feedback
 
