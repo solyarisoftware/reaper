@@ -1,8 +1,9 @@
 desc:StagePan
 // @description StagePan
-// @version 0.6.1
+// @version 0.6.2
 // @author solyarisoftware
 // @provides
+//   [effect] stagepan.jsfx.rpl
 //   [effect] presets/StagePan-Orchestra-Modern.RPL
 //   [effect] presets/StagePan-Orchestra-Chamber.RPL
 // @about
@@ -20,8 +21,8 @@ desc:StagePan
 //
 //   Orchestral Starting Points (0.4.0+): 113 presets in one Modern library.
 //   Chamber Orchestra (0.6.0+): 15 presets in a second library.
-//   ReaPack downloads the RPL files; it does not import presets into the preset list.
-//   Under the REAPER resource path, open:
+//   Factory presets (0.6.2+): REAPER loads all 128 from stagepan.jsfx.rpl.
+//   For manual recovery only, open this folder under the REAPER resource path:
 //   Effects/solyarisoftware reaper/jsfx/stagepan/presets/
 //   Back up user presets with + > Export preset library (.rpl), then use
 //   + > Import preset library (.rpl) to load
@@ -39,9 +40,9 @@ desc:StagePan
 //   Preset guide https://github.com/solyarisoftware/reaper/blob/master/jsfx/stagepan/PRESETS.md
 //   Issues https://github.com/solyarisoftware/reaper/issues
 // @changelog
-//   The plot right-click menu shows its mouse shortcuts and clearer labels.
+//   Load 128 factory presets automatically. Keep both separate libraries for recovery.
 
-version: 0.6.1
+version: 0.6.2
 author: solyarisoftware
 options:no_meter
 slider1:-100<-100,100,0>-Left destination (%)
@@ -196,7 +197,7 @@ paint(0,0,0); gfx_rect(0,0,gfx_w,gfx_h);
 // Reserve ruler and status rows before sizing the interactive plot.
 fs=bound(floor(min(gfx_w/19,gfx_h/7)),9,14);
 gfx_setfont(4,"Arial",max(10,fs-3));
-gfx_measurestr("v0.6.1",version_w,version_h);
+gfx_measurestr("v0.6.2",version_w,version_h);
 gfx_setfont(3,"Arial",max(10,fs-1));
 gfx_measurestr("100R",scale_w,scale_h);
 status_y=gfx_h-scale_h/2-6;
@@ -358,7 +359,7 @@ paint(0.96,0.98,1);
   rev ? paint(1,0.66,0.42) : paint(0.44,0.88,0.77);
   gfx_w>=state_w+16 ? label(8+state_w/2,status_y,#state);
   gfx_setfont(4); paint(0.60,0.66,0.71);
-  gfx_w>state_w+version_w+24 ? label(gfx_w-version_w/2-8,status_y,"v0.6.1");
+  gfx_w>state_w+version_w+24 ? label(gfx_w-version_w/2-8,status_y,"v0.6.2");
   gfx_setfont(3);
 );
 // Hit testing stays active even when the status and hints are hidden.

@@ -101,7 +101,8 @@ def libraries():
     chamber_rows = catalog_rows(CHAMBER_SOURCE, 'Chamber', required_groups=CHAMBER_GROUPS)
     require(len(chamber_rows) == 15, '0.6 chamber inventory')
     return {'StagePan-Orchestra-Modern.RPL': render(rows),
-            'StagePan-Orchestra-Chamber.RPL': render(chamber_rows)}
+            'StagePan-Orchestra-Chamber.RPL': render(chamber_rows),
+            'stagepan.jsfx.rpl': render(rows + chamber_rows)}
 
 
 def main():
@@ -123,14 +124,15 @@ def main():
         if args.prefix is not None:
             parser.error('--prefix requires --catalog')
         banks = libraries()
-        summary = 'Validated 113 Modern and 15 Chamber placements in two libraries.'
+        summary = 'Validated 113 Modern and 15 Chamber placements in two libraries and the factory bank.'
     if args.output:
         args.output.mkdir(parents=True, exist_ok=False)
         for filename, payload in banks.items():
             (args.output / filename).write_bytes(payload)
     else:
         for filename, payload in banks.items():
-            require((SHIPPED / filename).read_bytes() == payload, filename)
+            folder = SHIPPED.parent if filename == 'stagepan.jsfx.rpl' else SHIPPED
+            require((folder / filename).read_bytes() == payload, filename)
     print(summary)
 
 

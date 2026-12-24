@@ -13,7 +13,7 @@ A wide piano sounds great on its own, but now the singer needs room in the cente
 [Install](#install) · [Stereo charts and presets](#stereo-charts-and-presets) · [Quick start](#quick-start) · [Musical examples](#musical-examples) · [Using StagePan](USING.md) · [FAQ](#faq) · [Technical reference](TECHNICAL.md) · [Feedback](#feedback)
 
 > [!NOTE]
-> **[BETA](../../CONTRIBUTING.md#maturity-levels) · 0.6.1** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
+> **[BETA](../../CONTRIBUTING.md#maturity-levels) · 0.6.2** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
 
 ## Why StagePan
 
@@ -35,7 +35,7 @@ I wanted that control for orchestral placement, so I designed and built StagePan
 - Snap to mono or center while dragging, with **Alt** to bypass the snap.
 - Automate **Left destination** and **Right destination** as two host parameters.
 - Show the result on the Stage Arc or the linear ruler, with Center, Width and Original Side gain readouts.
-- Start from optional Modern and Chamber orchestral preset libraries and their stereo charts.
+- Start from 128 Modern and Chamber orchestral factory presets and their stereo charts.
 
 **It does not**
 
@@ -65,9 +65,27 @@ I wanted that control for orchestral placement, so I designed and built StagePan
 
 [No ReaPack? Install manually](#manual-installation)
 
+### Factory presets and manual recovery
+
+With StagePan **0.6.2 or later** installed via ReaPack, open StagePan and check the FX preset dropdown. REAPER loads **128 factory presets** from `stagepan.jsfx.rpl` automatically. If you see both `Modern - Strings - Violins I` and `Chamber - Strings - Violins I`, you normally need no manual import.
+
+**Missing a library?**
+
+1. Choose **Options → Show REAPER resource path in explorer/finder**. Open the following folder inside the resource path:
+
+   ```text
+   Effects/solyarisoftware reaper/jsfx/stagepan/presets/
+   ```
+
+2. With StagePan selected, click **+** next to the FX preset dropdown. Choose **Export preset library (.rpl)** and save a backup outside the package folder.
+3. Choose **+ → Import preset library (.rpl)** and open the missing library from that folder:
+   - `StagePan-Orchestra-Modern.RPL` — 113 symphonic placements.
+   - `StagePan-Orchestra-Chamber.RPL` — 15 chamber placements.
+4. If both are missing, repeat step 3 for the other file. Both appear in the same dropdown. If the files are missing, use the [direct downloads](PRESETS.md).
+
 ### Manual installation
 
-Without [ReaPack](https://reapack.com/), download [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/jsfx/stagepan/stagepan.jsfx). Choose **Options → Show REAPER resource path in explorer/finder**, put the file in `Effects/jsfx/stagepan/` and refresh the FX browser. The panner needs no companion files to process audio. Download the [optional `.RPL` libraries](PRESETS.md) if you want named orchestral and chamber starting points. Use one installation method for the effect, not both.
+Without [ReaPack](https://reapack.com/), download [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/jsfx/stagepan/stagepan.jsfx). Choose **Options → Show REAPER resource path in explorer/finder**, put the file in `Effects/jsfx/stagepan/` and refresh the FX browser. The panner needs no companion files to process audio. For automatic factory presets, save [stagepan.jsfx.rpl](https://raw.githubusercontent.com/solyarisoftware/reaper/master/jsfx/stagepan/stagepan.jsfx.rpl) next to `stagepan.jsfx` without renaming either file. Use one installation method for the effect, not both.
 
 ## Quick start
 
@@ -90,7 +108,7 @@ For the right-click menu, every mouse gesture, the display readout and stereo or
 
 Every placement is also drawn as a **stereo chart**: a visual map with center, half-width and L/R destinations, shown as bars and dots. The [Modern orchestra chart](PRESETS.md#modern-orchestra-chart) covers the 113 symphonic placements; the [Chamber orchestra chart](PRESETS.md#chamber-orchestra-chart) covers the 15 chamber placements. They are reference charts and starting points, not seating rules.
 
-The charts come with **two optional preset libraries**: **113 Modern orchestral presets** in `StagePan-Orchestra-Modern.RPL` and **15 Chamber orchestra presets** in `StagePan-Orchestra-Chamber.RPL`. ReaPack downloads both `.RPL` files. Import either library once from the **+** preset menu; both share one StagePan preset list. Back up your user presets first.
+The charts show the **113 Modern orchestral presets** and **15 Chamber orchestra presets** in the FX preset dropdown. If a library is missing, see [manual recovery](#factory-presets-and-manual-recovery).
 
 [Get and import presets](PRESETS.md) · [Chamber Orchestra](PRESETS.md#chamber-orchestra) · [Create your own presets](PRESETS.md#create-and-customize-your-own-presets) · [Compare stereo placements](PRESETS.md#stereo-charts) · [Suggest a preset](https://github.com/solyarisoftware/reaper/discussions/50)
 

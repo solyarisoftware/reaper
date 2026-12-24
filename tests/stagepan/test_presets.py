@@ -72,10 +72,19 @@ def test_chamber_library_has_15_valid_unique_presets():
     assert {name: (left, right) for name, left, right in all_states} == CHAMBER_STATES
 
 
-def test_package_provides_effect_assets_without_factory_auto_import():
+def test_factory_bank_combines_both_libraries_in_order():
+    def entries(path):
+        return path.read_text(encoding='ascii').splitlines()[1:-1]
+
+    factory = entries(PACKAGE / 'stagepan.jsfx.rpl')
+    assert factory == entries(PACKAGE / 'presets' / MODERN) + entries(PACKAGE / 'presets' / CHAMBER)
+
+
+def test_package_provides_factory_bank_and_recovery_libraries():
     source = (PACKAGE / "stagepan.jsfx").read_text(encoding="utf-8")
     provides = source.split("// @provides\n", 1)[1].split("// @about", 1)[0]
-    assert provides.strip() == (f"//   [effect] presets/{MODERN}\n"
+    assert provides.strip() == ("//   [effect] stagepan.jsfx.rpl\n"
+                                f"//   [effect] presets/{MODERN}\n"
                                 f"//   [effect] presets/{CHAMBER}")
     assert "@metapackage" not in source
     assert not any(path.name.lower().endswith(".jsfx.rpl") for path in (PACKAGE / "presets").iterdir())
@@ -95,8 +104,8 @@ def test_preset_guide_and_links():
         "available from **0.4.0**",
         "15 optional placement presets in a second library",
         "available from **0.6.0**",
-        "Synchronization downloads the preset library.",
-        "It does not import it into REAPER's native preset list.",
+        "stagepan.jsfx.rpl",
+        "128 factory presets",
         "Effects/solyarisoftware reaper/jsfx/stagepan/presets/",
         "Import preset library (.rpl)",
         "Export preset library (.rpl)",

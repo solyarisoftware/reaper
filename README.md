@@ -19,9 +19,8 @@ Standalone actions are organized separately in [`reascripts/`](reascripts/README
 | [PolyTrills](jsfx/polytrills/README.md) | ![status: ALPHA](https://img.shields.io/badge/status-ALPHA-yellow) | Turn the MIDI notes you hold into trills. |
 | [CCScope](jsfx/ccscope/README.md) | ![status: BETA](https://img.shields.io/badge/status-BETA-blue) | See what your MIDI controller sends, by CC and channel. |
 
-StagePan also ships two optional preset libraries for REAPER's native preset menu: **113 Modern**
-orchestral placements and **15 Chamber** placements. ReaPack downloads the `.RPL` files; import
-them once from the FX preset menu. See the [StagePan preset guide](jsfx/stagepan/PRESETS.md).
+StagePan 0.6.2 and later includes **128 factory presets**: **113 Modern** orchestral placements
+and **15 Chamber** placements. REAPER loads them automatically after ReaPack installation. See the [StagePan preset guide](jsfx/stagepan/PRESETS.md).
 
 > [!WARNING]
 > Try ALPHA tools in a test project before relying on them. These are [project maturity

@@ -17,6 +17,8 @@ finally:
 class PlacementTests(unittest.TestCase):
     def test_release(self):
         shipped = {p.name: p.read_bytes() for p in generator.SHIPPED.glob('*.RPL')}
+        factory = generator.SHIPPED.parent / 'stagepan.jsfx.rpl'
+        shipped[factory.name] = factory.read_bytes()
         self.assertEqual(generator.libraries(), shipped)
 
     def test_custom_catalog_exports_selected_groups_in_order(self):

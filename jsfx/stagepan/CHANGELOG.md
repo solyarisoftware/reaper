@@ -1,5 +1,11 @@
 # StagePan
 
+## 0.6.2 — BETA
+
+- Load 128 factory presets automatically. Keep both separate libraries for recovery.
+- See [manual recovery](README.md#factory-presets-and-manual-recovery) for the Modern and Chamber file locations.
+- No DSP, parameter or UI changes.
+
 ## 0.6.1 — BETA
 
 - The plot right-click menu shows its mouse shortcuts and clearer labels.

@@ -4,13 +4,17 @@
 
 **Two stereo charts:** [Modern orchestra (113)](#modern-orchestra-chart) · [Chamber orchestra (15)](#chamber-orchestra-chart)
 
+## Factory presets
+
+Since **0.6.2**, ReaPack installs `stagepan.jsfx.rpl` next to `stagepan.jsfx`. REAPER automatically loads **128 factory presets** into the FX preset dropdown. The two separate libraries below are for recovery and older versions. [Find the files and restore missing presets](README.md#factory-presets-and-manual-recovery).
+
 ## What a preset is
 
 A **StagePan preset** is a named snapshot of the two settings of the StagePan JSFX: **Left destination** and **Right destination**. In REAPER these are ordinary **FX presets**: they appear in the preset dropdown of the FX window and are recalled independently for each StagePan instance. Recalling one sets those two sliders; it does not change routing, the project or the other tracks.
 
 The `.RPL` files distributed here are REAPER Preset Library files for the StagePan JSFX only: import them with StagePan selected.
 
-You do not need to know the file format to use presets: install or download a library, import it once, then recall entries from the dropdown. The rest of this section explains where the files live and how they relate to REAPER.
+To use a preset, select its name from the FX preset dropdown. The rest of this section explains where the files live and how they relate to REAPER.
 
 REAPER keeps the live list in its **native preset store**, outside this package: one file per effect in `presets/` under the REAPER resource path. Imported presets and your own saved presets both live there, and the dropdown reads that list. They are keyed to the effect identity, so package updates and reinstallations leave them alone, while moving the effect to another path or another machine needs an export and an import.
 
@@ -33,7 +37,7 @@ The payload is the preset state encoded as base64 (for a JSFX, the slider values
 - **+ → Import preset library (.rpl)** copies the presets contained in the file into REAPER's native store. It adds them to the list; it does not replace the list already there.
 - **+ → Export preset library (.rpl)** writes the current list from the native store into a new file — imported and custom presets together — for backup or for another machine.
 - A `.RPL` is not meant to be edited by hand: the payload is encoded. Change the positions in the FX window, save the preset, then export a copy if you need one.
-- ReaPack downloads the distributed `.RPL` files into the package folder and can replace them on an update. It never imports them and never touches the native preset store: importing a library is a step you do once.
+- ReaPack downloads the distributed `.RPL` files into the package folder and can replace them on an update. REAPER handles automatic import from the factory file. Only import a separate library if its presets are missing.
 
 ## Modern Orchestra
 
@@ -41,7 +45,7 @@ The payload is the preset state encoded as base64 (for a JSFX, the slider values
 
 ### Get the file
 
-**ReaPack:** install or update StagePan to 0.4.0 or later. Synchronization downloads the preset library. It does not import it into REAPER's native preset list. Choose **Options → Show REAPER resource path in explorer/finder**, then open:
+**ReaPack recovery:** Choose **Options → Show REAPER resource path in explorer/finder**, then open:
 
 ```text
 Effects/solyarisoftware reaper/jsfx/stagepan/presets/StagePan-Orchestra-Modern.RPL
@@ -63,7 +67,7 @@ REAPER shows **one shared StagePan preset list** in the native dropdown: a flat 
 
 ### Get the Chamber file
 
-**ReaPack:** install or update StagePan to 0.6.0 or later. Synchronization downloads the second preset library. It does not import it into REAPER's native preset list. Under the REAPER resource path, open:
+**ReaPack recovery:** Under the REAPER resource path, open:
 
 ```text
 Effects/solyarisoftware reaper/jsfx/stagepan/presets/StagePan-Orchestra-Chamber.RPL
