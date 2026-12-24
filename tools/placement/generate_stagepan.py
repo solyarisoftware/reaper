@@ -1,4 +1,4 @@
-"""Reproduce the shipped Modern library or export a separate StagePan catalog."""
+"""Reproduce the shipped StagePan libraries or export a separate catalog."""
 
 import argparse
 import base64
@@ -9,8 +9,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'resources/placement/symphonic-modern'
+CHAMBER_SOURCE = ROOT / 'resources/placement/chamber-orchestra'
 SHIPPED = ROOT / 'jsfx/stagepan/presets'
 GROUPS = ('strings', 'woodwinds', 'brass', 'percussion', 'keys', 'plucked', 'choir')
+CHAMBER_GROUPS = ('strings', 'woodwinds', 'brass', 'percussion', 'keys', 'plucked')
 ROLES = {'section', 'principal', 'divisi', 'player', 'pair', 'instrument', 'combined-source', 'featured-soloist'}
 
 
@@ -96,7 +98,10 @@ def catalog_rows(source, prefix, *, required_groups=None):
 def libraries():
     rows = catalog_rows(SOURCE, 'Modern', required_groups=GROUPS)
     require(len(rows) == 113, '0.4 inventory')
-    return {'StagePan-Orchestra-Modern.RPL': render(rows)}
+    chamber_rows = catalog_rows(CHAMBER_SOURCE, 'Chamber', required_groups=CHAMBER_GROUPS)
+    require(len(chamber_rows) == 15, '0.6 chamber inventory')
+    return {'StagePan-Orchestra-Modern.RPL': render(rows),
+            'StagePan-Orchestra-Chamber.RPL': render(chamber_rows)}
 
 
 def main():
@@ -118,7 +123,7 @@ def main():
         if args.prefix is not None:
             parser.error('--prefix requires --catalog')
         banks = libraries()
-        summary = 'Validated 113 placements in one Modern library.'
+        summary = 'Validated 113 Modern and 15 Chamber placements in two libraries.'
     if args.output:
         args.output.mkdir(parents=True, exist_ok=False)
         for filename, payload in banks.items():

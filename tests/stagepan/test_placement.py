@@ -51,6 +51,9 @@ class PlacementTests(unittest.TestCase):
             chart = (draw_layout.OUT / filename).read_text(encoding='utf-8')
             self.assertEqual(chart, draw_layout.draw(overview))
             self.assertEqual(chart.count('<circle '), len(draw_layout.FOCUS) if overview else 113)
+        chamber = (draw_layout.OUT / 'placement-chamber.svg').read_text(encoding='utf-8')
+        self.assertEqual(chamber, draw_layout.draw_catalog(generator.CHAMBER_SOURCE, 'Chamber'))
+        self.assertEqual(chamber.count('<circle '), 15)
 
     def test_duplicate_keys(self):
         with self.assertRaises(ValueError):

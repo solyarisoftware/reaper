@@ -1,0 +1,19 @@
+schema: 2
+layout: chamber-orchestra
+perspective: conductor
+group: brass
+entries:
+- id: horn-station
+  name: Horns
+  family: brass
+  role: pair
+  source: Direct stereo patch of two horns or one horn at the shared station
+  stereo: {center: -31, half_width: 11}
+  rationale: Left brass station opposite the trumpets.
+- id: trumpet-station
+  name: Trumpets
+  family: brass
+  role: pair
+  source: Direct stereo patch of two trumpets or one trumpet at the shared station
+  stereo: {center: 27, half_width: 9}
+  rationale: Right brass station opposite the horns.

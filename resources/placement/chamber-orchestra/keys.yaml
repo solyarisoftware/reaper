@@ -1,0 +1,12 @@
+schema: 2
+layout: chamber-orchestra
+perspective: conductor
+group: keys
+entries:
+- id: piano-ensemble
+  name: Piano
+  family: keyboards
+  role: instrument
+  source: Direct stereo piano used as an optional ensemble color
+  stereo: {center: 43, half_width: 19}
+  rationale: Right-side ensemble station, not the position of a featured concerto soloist.

@@ -1,0 +1,19 @@
+schema: 2
+layout: chamber-orchestra
+perspective: conductor
+group: percussion
+entries:
+- id: timpani-station
+  name: Timpani
+  family: percussion
+  role: player
+  source: Direct stereo patch of one timpanist's setup
+  stereo: {center: 4, half_width: 12}
+  rationale: Dedicated station near center; keep the adjacent percussion station independent.
+- id: shared-percussion-station
+  name: Shared Percussion Station
+  family: percussion
+  role: player
+  source: Direct stereo patches of instruments played by one percussionist at the same station
+  stereo: {center: 40, half_width: 10}
+  rationale: A common starting point for interchangeable instruments, not simultaneous separate chairs.

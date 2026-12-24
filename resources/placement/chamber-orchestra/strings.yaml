@@ -1,0 +1,40 @@
+schema: 2
+layout: chamber-orchestra
+perspective: conductor
+group: strings
+entries:
+- id: violins-1-section
+  name: Violins I
+  family: strings
+  role: section
+  source: Direct stereo patch of a five-player first violin section
+  stereo: {center: -50, half_width: 22}
+  rationale: Outer-left strings; the broadest string section in this proposed layout.
+- id: violins-2-section
+  name: Violins II
+  family: strings
+  role: section
+  source: Direct stereo patch of a four-player second violin section
+  stereo: {center: -23, half_width: 17}
+  rationale: Inner-left strings with some overlap with Violins I, not an antiphonal layout.
+- id: violas-section
+  name: Violas
+  family: strings
+  role: section
+  source: Direct stereo patch of a three-player viola section
+  stereo: {center: 8, half_width: 15}
+  rationale: Inner-right strings with the proposed span crossing center.
+- id: cellos-section
+  name: Cellos
+  family: strings
+  role: section
+  source: Direct stereo patch of a two-player cello section
+  stereo: {center: 32, half_width: 13}
+  rationale: Right of the violas and inside the bass position.
+- id: double-bass-player
+  name: Double Bass
+  family: strings
+  role: player
+  source: Direct stereo patch of one double bass
+  stereo: {center: 54, half_width: 9}
+  rationale: Outer-right bass station; the narrow span is a mix choice, not a physical footprint.

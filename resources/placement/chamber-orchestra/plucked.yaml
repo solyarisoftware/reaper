@@ -1,0 +1,12 @@
+schema: 2
+layout: chamber-orchestra
+perspective: conductor
+group: plucked
+entries:
+- id: harp-ensemble
+  name: Harp
+  family: harps
+  role: instrument
+  source: Direct stereo harp used as an optional ensemble color
+  stereo: {center: -40, half_width: 17}
+  rationale: Left-side ensemble station; the harp is not part of the core roster.

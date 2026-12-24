@@ -13,7 +13,7 @@ A wide piano sounds great on its own, but now the singer needs room in the cente
 [Install](#install) · [Orchestral presets](#orchestral-starting-points) · [Quick start](#quick-start) · [Musical examples](#musical-examples) · [Mouse guide](#mouse-guide) · [FAQ](#faq) · [Technical reference](TECHNICAL.md) · [Feedback](#feedback)
 
 > [!NOTE]
-> **[BETA](../../CONTRIBUTING.md#maturity-levels) · 0.5.0** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
+> **[BETA](../../CONTRIBUTING.md#maturity-levels) · 0.6.0** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
 
 ## Install
 
@@ -35,9 +35,9 @@ A wide piano sounds great on its own, but now the singer needs room in the cente
 
 ## Orchestral Starting Points
 
-StagePan includes **113 Modern orchestral presets in one optional library**. ReaPack downloads `StagePan-Orchestra-Modern.RPL`. Import it once from the **+** preset menu. Back up your user presets first.
+StagePan includes **two optional preset libraries**: **113 Modern orchestral presets** in `StagePan-Orchestra-Modern.RPL` and **15 Chamber orchestra presets** in `StagePan-Orchestra-Chamber.RPL`. ReaPack downloads both `.RPL` files. Import either library once from the **+** preset menu; both share one StagePan preset list. Back up your user presets first.
 
-[Get and import presets](PRESETS.md) · [Compare stereo placements](PRESETS.md#stereo-charts) · [Suggest a preset](https://github.com/solyarisoftware/reaper/discussions/50)
+[Get and import presets](PRESETS.md) · [Chamber Orchestra](PRESETS.md#chamber-orchestra) · [Create your own presets](PRESETS.md#create-and-customize-your-own-presets) · [Compare stereo placements](PRESETS.md#stereo-charts) · [Suggest a preset](https://github.com/solyarisoftware/reaper/discussions/50)
 
 ## Quick start
 
@@ -157,7 +157,7 @@ Keeping both inputs isn't the same as keeping the original sound. StagePan adds 
 
 ### Manual installation
 
-Without [ReaPack](https://reapack.com/), download [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/jsfx/stagepan/stagepan.jsfx). Choose **Options → Show REAPER resource path in explorer/finder**, put the file in `Effects/jsfx/stagepan/` and refresh the FX browser. The panner needs no companion files to process audio. Download the [optional `.RPL` library](PRESETS.md) if you want named orchestral starting points. Use one installation method for the effect, not both.
+Without [ReaPack](https://reapack.com/), download [stagepan.jsfx](https://raw.githubusercontent.com/solyarisoftware/reaper/master/jsfx/stagepan/stagepan.jsfx). Choose **Options → Show REAPER resource path in explorer/finder**, put the file in `Effects/jsfx/stagepan/` and refresh the FX browser. The panner needs no companion files to process audio. Download the [optional `.RPL` libraries](PRESETS.md) if you want named orchestral and chamber starting points. Use one installation method for the effect, not both.
 
 ## Background
 

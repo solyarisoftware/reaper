@@ -100,6 +100,8 @@ def main():
         catalog.libraries()
         for overview, filename in [(True, 'placement.svg'), (False, 'placement-all.svg')]:
             (OUT / filename).write_text(draw(overview), encoding='utf-8')
+        (OUT / 'placement-chamber.svg').write_text(
+            draw_catalog(catalog.CHAMBER_SOURCE, 'Chamber'), encoding='utf-8')
 
 
 if __name__ == '__main__':

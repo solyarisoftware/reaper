@@ -1,0 +1,33 @@
+schema: 2
+layout: chamber-orchestra
+perspective: conductor
+group: woodwinds
+entries:
+- id: flute-station
+  name: Flutes
+  family: woodwinds
+  role: pair
+  source: Direct stereo patch of a flute pair or a single flute at the shared station
+  stereo: {center: -17, half_width: 8}
+  rationale: Left end of the compact woodwind row.
+- id: oboe-station
+  name: Oboes
+  family: woodwinds
+  role: pair
+  source: Direct stereo patch of an oboe pair or a single oboe at the shared station
+  stereo: {center: -5, half_width: 7}
+  rationale: Inner-left woodwinds near the center line.
+- id: clarinet-station
+  name: Clarinets
+  family: woodwinds
+  role: pair
+  source: Direct stereo patch of a clarinet pair or a single clarinet at the shared station
+  stereo: {center: 8, half_width: 7}
+  rationale: Inner-right woodwinds near the center line.
+- id: bassoon-station
+  name: Bassoons
+  family: woodwinds
+  role: pair
+  source: Direct stereo patch of a bassoon pair or a single bassoon at the shared station
+  stereo: {center: 21, half_width: 8}
+  rationale: Right end of the compact woodwind row.
