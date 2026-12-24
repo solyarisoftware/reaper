@@ -1,6 +1,6 @@
 desc:StagePan
 // @description StagePan
-// @version 0.6.0
+// @version 0.6.1
 // @author solyarisoftware
 // @provides
 //   [effect] presets/StagePan-Orchestra-Modern.RPL
@@ -39,11 +39,9 @@ desc:StagePan
 //   Preset guide https://github.com/solyarisoftware/reaper/blob/master/jsfx/stagepan/PRESETS.md
 //   Issues https://github.com/solyarisoftware/reaper/issues
 // @changelog
-//   Add a 15-preset Chamber Orchestra library in a second optional RPL file.
-//   The preset guide now explains presets, the RPL format and how to save your own.
 //   The plot right-click menu shows its mouse shortcuts and clearer labels.
 
-version: 0.6.0
+version: 0.6.1
 author: solyarisoftware
 options:no_meter
 slider1:-100<-100,100,0>-Left destination (%)
@@ -198,7 +196,7 @@ paint(0,0,0); gfx_rect(0,0,gfx_w,gfx_h);
 // Reserve ruler and status rows before sizing the interactive plot.
 fs=bound(floor(min(gfx_w/19,gfx_h/7)),9,14);
 gfx_setfont(4,"Arial",max(10,fs-3));
-gfx_measurestr("v0.6.0",version_w,version_h);
+gfx_measurestr("v0.6.1",version_w,version_h);
 gfx_setfont(3,"Arial",max(10,fs-1));
 gfx_measurestr("100R",scale_w,scale_h);
 status_y=gfx_h-scale_h/2-6;
@@ -360,7 +358,7 @@ paint(0.96,0.98,1);
   rev ? paint(1,0.66,0.42) : paint(0.44,0.88,0.77);
   gfx_w>=state_w+16 ? label(8+state_w/2,status_y,#state);
   gfx_setfont(4); paint(0.60,0.66,0.71);
-  gfx_w>state_w+version_w+24 ? label(gfx_w-version_w/2-8,status_y,"v0.6.0");
+  gfx_w>state_w+version_w+24 ? label(gfx_w-version_w/2-8,status_y,"v0.6.1");
   gfx_setfont(3);
 );
 // Hit testing stays active even when the status and hints are hidden.

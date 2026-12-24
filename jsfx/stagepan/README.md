@@ -13,7 +13,7 @@ A wide piano sounds great on its own, but now the singer needs room in the cente
 [Install](#install) · [Stereo charts and presets](#stereo-charts-and-presets) · [Quick start](#quick-start) · [Musical examples](#musical-examples) · [Using StagePan](USING.md) · [FAQ](#faq) · [Technical reference](TECHNICAL.md) · [Feedback](#feedback)
 
 > [!NOTE]
-> **[BETA](../../CONTRIBUTING.md#maturity-levels) · 0.6.0** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
+> **[BETA](../../CONTRIBUTING.md#maturity-levels) · 0.6.1** — Presets and parameter order stay compatible throughout the remaining 0.x releases. [Changelog](CHANGELOG.md)
 
 ## Why StagePan
 
