@@ -124,12 +124,6 @@ flush.]]></changelog>
         <link rel="website" href="https://github.com/solyarisoftware/reaper/blob/master/jsfx/stagepan/PRESETS.md">Preset guide</link>
         <link rel="website" href="https://github.com/solyarisoftware/reaper/issues">Issues</link>
       </metadata>
-      <version name="0.4.1" author="solyarisoftware" time="2026-12-23T15:35:50Z">
-        <changelog><![CDATA[Flip perspective mirrors the entire stereo image in one right-click action.
-Stereo labels now show channel order explicitly, with brief feedback for each transformation.]]></changelog>
-        <source>https://github.com/solyarisoftware/reaper/raw/4755b0f71e164ded582e4cb8d01a7d3f72de6385/jsfx/stagepan/stagepan.jsfx</source>
-        <source type="effect" file="presets/StagePan-Orchestra-Modern.RPL">https://github.com/solyarisoftware/reaper/raw/4755b0f71e164ded582e4cb8d01a7d3f72de6385/jsfx/stagepan/presets/StagePan-Orchestra-Modern.RPL</source>
-      </version>
       <version name="0.5.0" author="solyarisoftware" time="2026-12-23T16:22:01Z">
         <changelog><![CDATA[Stage Arc shows both destinations around a listener, with smooth outlines and centered handle labels. Right-click for Linear.
 Small panels switch to Linear automatically and restore the arc when enlarged.]]></changelog>
