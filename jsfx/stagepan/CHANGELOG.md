@@ -37,13 +37,13 @@
 - Compact handles stack before they overlap the diamond.
 - Continuous destinations retain fractional midpoints without rounding to half a point.
 
-[Mouse controls](README.md#magnetic-snap)
+[Mouse controls](USING.md#magnetic-snap)
 
 ## 0.2.1 — BETA
 
 - The destination highlight now fades softly into black without vertical guides, and the center line is gone.
 
-[Read the plot](README.md#reading-the-display) · [Centered and off-center mono](README.md#centered-and-off-center-mono)
+[Read the plot](USING.md#reading-the-display) · [Centered and off-center mono](README.md#centered-and-off-center-mono)
 
 ## 0.2.0 — BETA
 
@@ -53,7 +53,7 @@
 - Shift + double-click the diamond to collapse to mono in place.
 - Below 110 pixels, the compact view keeps the segment on an unlabeled ruler.
 
-[Why the span and Side gain matter](README.md#what-happens-to-the-original-stereo-image) · [Mono, center and compact controls](README.md#mouse-and-keyboard) · [BETA compatibility](../../CONTRIBUTING.md#maturity-levels)
+[Why the span and Side gain matter](README.md#what-happens-to-the-original-stereo-image) · [Mono, center and compact controls](USING.md#mouse-and-keyboard) · [BETA compatibility](../../CONTRIBUTING.md#maturity-levels)
 
 ## 0.1.10 — ALPHA
 

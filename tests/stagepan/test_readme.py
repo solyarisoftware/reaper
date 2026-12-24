@@ -8,10 +8,17 @@ FOLDER = Path(__file__).resolve().parents[2] / 'jsfx' / 'stagepan'
 
 def test_current_layout_and_gestures():
     readme = (FOLDER / 'README.md').read_text(encoding='utf-8')
+    using = (FOLDER / 'USING.md').read_text(encoding='utf-8')
+    assert '](stagepan.svg)' in readme and '](gestures.svg)' in using
     for name in ('stagepan.svg', 'gestures.svg'):
-        assert f']({name})' in readme
         svg = ElementTree.parse(FOLDER / name).getroot()
         assert svg.findtext('{*}title') and svg.findtext('{*}desc')
+
+
+def test_using_page_images():
+    using = (FOLDER / 'USING.md').read_text(encoding='utf-8')
+    for name in ('using-arc.png', 'using-linear.png', 'using-menu.png', 'using-reverse.png'):
+        assert f']({name})' in using and (FOLDER / name).is_file()
 
 
 def test_concept_diagrams():
