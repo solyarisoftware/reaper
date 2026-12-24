@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="solyarisoftware reaper" commit="404eee9ca58db0a5fe9f0477613bdae8bd3f98c9">
+<index version="1" name="solyarisoftware reaper" commit="1d479c60a0d7339abf7e2a5e123ae3bff33668c4">
   <category name="jsfx/bloomscope">
     <reapack name="bloomscope.jsfx" type="effect" desc="BloomScope">
       <metadata>
@@ -142,6 +142,12 @@ The preset guide now explains presets, the RPL format and how to save your own.]
         <source>https://github.com/solyarisoftware/reaper/raw/f216d21c9c1933e1ff80c8ed0ba1068982cf3214/jsfx/stagepan/stagepan.jsfx</source>
         <source type="effect" file="presets/StagePan-Orchestra-Modern.RPL">https://github.com/solyarisoftware/reaper/raw/f216d21c9c1933e1ff80c8ed0ba1068982cf3214/jsfx/stagepan/presets/StagePan-Orchestra-Modern.RPL</source>
         <source type="effect" file="presets/StagePan-Orchestra-Chamber.RPL">https://github.com/solyarisoftware/reaper/raw/f216d21c9c1933e1ff80c8ed0ba1068982cf3214/jsfx/stagepan/presets/StagePan-Orchestra-Chamber.RPL</source>
+      </version>
+      <version name="0.6.1" author="solyarisoftware" time="2026-12-24T11:25:56Z">
+        <changelog><![CDATA[The plot right-click menu shows its mouse shortcuts and clearer labels.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/1d479c60a0d7339abf7e2a5e123ae3bff33668c4/jsfx/stagepan/stagepan.jsfx</source>
+        <source type="effect" file="presets/StagePan-Orchestra-Modern.RPL">https://github.com/solyarisoftware/reaper/raw/1d479c60a0d7339abf7e2a5e123ae3bff33668c4/jsfx/stagepan/presets/StagePan-Orchestra-Modern.RPL</source>
+        <source type="effect" file="presets/StagePan-Orchestra-Chamber.RPL">https://github.com/solyarisoftware/reaper/raw/1d479c60a0d7339abf7e2a5e123ae3bff33668c4/jsfx/stagepan/presets/StagePan-Orchestra-Chamber.RPL</source>
       </version>
     </reapack>
   </category>
