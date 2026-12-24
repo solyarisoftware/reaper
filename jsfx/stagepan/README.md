@@ -165,10 +165,6 @@ In a short panel, five ticks mark hard left, halfway left, center, halfway right
 
 Drag vertically to snap to mono, or move the pair sideways to snap to center. The control holds briefly around the target so a small hand movement won't pull you away. Hold **Alt** for a tiny offset. Individual handle edits and host automation don't snap.
 
-### Centered and off-center mono
-
-**Mono describes width, not position.** Width 0 means both inputs go to the same destination, and that destination can be anywhere. Shift + double-click the tick at 50L and both inputs meet at 50L; drag the tick or the background sideways to move that mono sound. Double-click the tick to center it (off-center mono becomes centered mono), or right-click the plot and use **Collapse to mono**, **Center position** or **Reset to full stereo**. Listen for notes that thin out or disappear when the two channels combine. [All the mono options](TECHNICAL.md#all-the-mono-options) lists every route and what each position sends to the outputs.
-
 ## Stereo order and perspective
 
 Imagine a violin section on your left. Do you want to move the section to your right, swap which players you hear on each side **within** the section, or hear a mirror image of the whole performance?
@@ -219,23 +215,29 @@ Moving the pair shifts where the common signal goes; narrowing reduces the diffe
 Yes. Automate **Left destination** and **Right destination**. Move both by the same amount to keep the width constant. See the [technical reference](TECHNICAL.md) for parameter ranges, smoothing, comparisons with other panners and the mixing equations.
 
 
-**7.** *What about a mono recording?*  
+<a id="centered-and-off-center-mono"></a>
+
+**7.** *How do I make a centered or off-center mono?*  
+**Mono describes width, not position.** Drag down to 0% width for mono at the current center, or Shift + double-click the tick (or right-click → **Collapse to mono**) to collapse both inputs at the current midpoint. Drag the tick or the background sideways to move that mono sound; double-click the tick (or right-click → **Center position**) to center it. Listen for notes that thin out or disappear when the two channels combine; right-click → **Reset to full stereo** or double-click an empty area brings back the full pair. [All the mono options](TECHNICAL.md#all-the-mono-options) lists every route and what each position sends to the outputs.
+
+
+**8.** *What about a mono recording?*  
 Use the track pan. There's no stereo spread to adjust.
 
 
-**8.** *Can I make a recording wider or move it farther back?*  
+**9.** *Can I make a recording wider or move it farther back?*  
 You can widen a narrowed pair back to its original span at center, but not beyond 100%. Vertical dragging changes width, not depth.
 
 
-**9.** *Why does StagePan come with preset libraries and musical examples?*  
+**10.** *Why does StagePan come with preset libraries and musical examples?*  
 StagePan is a tool, not an automatic mixer: Modern and Chamber are starting points for orchestral placements, and the examples help train the ear and show how the two handles relate to real sources. Layouts, microphone setups and recordings differ, so adjust by ear and compare with bypass at matched level. The libraries are optional, and you can save your own presets; see the [preset guide](PRESETS.md).
 
 
-**10.** *What are the stereo charts?*  
+**11.** *What are the stereo charts?*  
 Two maps of the preset placements — [Modern (symphonic)](PRESETS.md#modern-orchestra-chart) and [Chamber](PRESETS.md#chamber-orchestra-chart) — showing each preset’s center, half-width and left/right destinations. Use them to compare positions and to choose a starting point; adjust by ear and compare with bypass. [See both stereo charts](PRESETS.md#stereo-charts).
 
 
-**11.** *Why does a centered tick still sound left-heavy?*  
+**12.** *Why does a centered tick still sound left-heavy?*  
 The two inputs may contain different music or different levels. The tick shows your settings. Trust your ears when placing the instrument.
 
 ## Feedback
