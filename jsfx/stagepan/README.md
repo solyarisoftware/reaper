@@ -189,72 +189,53 @@ Right-click the plot. Each example starts at **80L / 20L**: both inputs are left
 
 ## FAQ
 
-*Can StagePan make the sound louder or cancel notes?*  
+**1.** *Can StagePan make the sound louder or cancel notes?*  
 StagePan has no limiter and no automatic level compensation. When two identical inputs meet at one edge, the peak can rise by up to 6 dB; content of opposite polarity can cancel when narrowed to mono. Watch the track meter, leave headroom before hard-panning or collapsing, lower the source or track if needed, and compare with bypass at matched level, also in mono. Automatic compensation is not implemented.
 
 
----
-
-*Why not just use balance?*  
+**2.** *Why not just use balance?*  
 Imagine a stereo piano with the low notes mostly on the left and the high notes mostly on the right. Turn a conventional balance control all the way left and the right input disappears. With StagePan you can move **both** inputs left and still leave some distance between the low and high notes.
 
 If you simply want less of one channel, use balance. If the instrument already sits where you want it, leave it alone.
 
 
----
-
-*How is it different from REAPER's Stereo Pan or Dual Pan?*  
+**3.** *How is it different from REAPER's Stereo Pan or Dual Pan?*  
 REAPER can already place the two channels with **Stereo Pan** (pan and width) and **Dual Pan** (two independent knobs). StagePan adds a combined panner: move the pair with one gesture while keeping its span, drag one side alone, snap to mono or center, cross into reversed inputs and see the span on a ruler or Stage Arc. It is inspired by Cubase's Stereo Combined Panner. [Choosing a panning approach](TECHNICAL.md#choosing-a-panning-approach) compares the approaches and gives the equations.
 
----
 
 <a id="what-happens-to-the-original-stereo-image"></a>
 
-*What happens to the original stereo image?*  
+**4.** *What happens to the original stereo image?*  
 Keeping both inputs isn't the same as keeping the original sound. StagePan adds no filters, EQ, delay or phase rotation. But if much of the shimmer of the bows or the sound of the hall comes from differences between the microphones, narrowing a string section can make it sound darker or drier; where microphones picked up the same sound with a phase difference, partial cancellation can occur in one output even before the handles meet, and there is no fixed treble cut. Keep the original recording if you print the result.
 
 **Try the same position with more width.** Compare **80L / 20L** with **100L / C** at a similar listening level. Both put the tick at **50L**, but the second opens the span from 30% to 50%. Does the detail come back? [Why the tone can change even when the mono sum stays the same](TECHNICAL.md#tone-and-phase).
 
 
----
-
-*Why do placement and width sound different?*  
+**5.** *Why do placement and width sound different?*  
 Moving the pair shifts where the common signal goes; narrowing reduces the difference between left and right. They are two separate changes: moving adds some of the common (Mid) signal to the stereo difference (Side), while narrowing scales the difference down. The **Original Side gain** tells you how much of the original channel difference remains, not how loud the track is. [How placement and width work](TECHNICAL.md#why-placement-and-width-sound-different).
 
 
----
-
-*Can I automate a move?*  
+**6.** *Can I automate a move?*  
 Yes. Automate **Left destination** and **Right destination**. Move both by the same amount to keep the width constant. See the [technical reference](TECHNICAL.md) for parameter ranges, smoothing, comparisons with other panners and the mixing equations.
 
 
----
-
-*What about a mono recording?*  
+**7.** *What about a mono recording?*  
 Use the track pan. There's no stereo spread to adjust.
 
 
----
-
-*Can I make a recording wider or move it farther back?*  
+**8.** *Can I make a recording wider or move it farther back?*  
 You can widen a narrowed pair back to its original span at center, but not beyond 100%. Vertical dragging changes width, not depth.
 
 
----
-
-*Why does StagePan come with preset libraries and musical examples?*  
+**9.** *Why does StagePan come with preset libraries and musical examples?*  
 StagePan is a tool, not an automatic mixer: Modern and Chamber are starting points for orchestral placements, and the examples help train the ear and show how the two handles relate to real sources. Layouts, microphone setups and recordings differ, so adjust by ear and compare with bypass at matched level. The libraries are optional, and you can save your own presets; see the [preset guide](PRESETS.md).
 
 
----
-
-*What are the stereo charts?*  
+**10.** *What are the stereo charts?*  
 Two maps of the preset placements — [Modern (symphonic)](PRESETS.md#modern-orchestra-chart) and [Chamber](PRESETS.md#chamber-orchestra-chart) — showing each preset’s center, half-width and left/right destinations. Use them to compare positions and to choose a starting point; adjust by ear and compare with bypass. [See both stereo charts](PRESETS.md#stereo-charts).
 
 
----
-
-*Why does a centered tick still sound left-heavy?*  
+**11.** *Why does a centered tick still sound left-heavy?*  
 The two inputs may contain different music or different levels. The tick shows your settings. Trust your ears when placing the instrument.
 
 ## Feedback
