@@ -124,12 +124,6 @@ flush.]]></changelog>
         <link rel="website" href="https://github.com/solyarisoftware/reaper/blob/master/jsfx/stagepan/PRESETS.md">Preset guide</link>
         <link rel="website" href="https://github.com/solyarisoftware/reaper/issues">Issues</link>
       </metadata>
-      <version name="0.5.0" author="solyarisoftware" time="2026-12-23T16:22:01Z">
-        <changelog><![CDATA[Stage Arc shows both destinations around a listener, with smooth outlines and centered handle labels. Right-click for Linear.
-Small panels switch to Linear automatically and restore the arc when enlarged.]]></changelog>
-        <source>https://github.com/solyarisoftware/reaper/raw/bd7d9fa52d05a3f498b275973a9c3c04a4dc7051/jsfx/stagepan/stagepan.jsfx</source>
-        <source type="effect" file="presets/StagePan-Orchestra-Modern.RPL">https://github.com/solyarisoftware/reaper/raw/bd7d9fa52d05a3f498b275973a9c3c04a4dc7051/jsfx/stagepan/presets/StagePan-Orchestra-Modern.RPL</source>
-      </version>
       <version name="0.6.0" author="solyarisoftware" time="2026-12-24T08:06:39Z">
         <changelog><![CDATA[Add a 15-preset Chamber Orchestra library in a second optional RPL file.
 The preset guide now explains presets, the RPL format and how to save your own.]]></changelog>
