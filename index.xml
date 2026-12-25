@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="solyarisoftware reaper" commit="1368ee708e2466ef24bbcb959f6241d52281aed5">
+<index version="1" name="solyarisoftware reaper" commit="207907c3033b5a9781b5120eaa7d24e0a43b4e13">
   <category name="jsfx/bloomscope">
     <reapack name="bloomscope.jsfx" type="effect" desc="BloomScope">
       <metadata>
@@ -113,9 +113,9 @@ flush.]]></changelog>
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
-{\pard \ql \f0 \sa180 \li0 \fi0 Move both sides of a stereo recording. Stage Arc (0.5.0+) shows the pan scale around a listener. Right-click for Linear. Drag the handles or move the pair along the scale. Drag down on the background to narrow, cross mono and reverse the pair. Drag up to return to normal stereo. Shift forces linked horizontal movement. Alt bypasses magnetic snap. Right-click for actions. Flip perspective (0.4.1+) mirrors both placement and stereo order. Alt + click the midpoint tick to mirror position only. Double-click the tick to center, Shift + double-click it for mono in place, or double-click the empty rail to reset. The soft highlight marks destinations, not sound boundaries. Side gain is not a meter. Below 110 pixels high, the segment stays on an unlabeled ruler.\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Orchestral Starting Points (0.4.0+): 113 presets in one Modern library. Chamber Orchestra (0.6.0+): 15 presets in a second library. Factory presets (0.6.2+): REAPER loads all 128 from stagepan.jsfx.rpl. For manual recovery only, open this folder under the REAPER resource path: Effects/solyarisoftware reaper/jsfx/stagepan/presets/ Back up user presets with + > Export preset library (.rpl), then use\par}
-{\pard \ql \f0 \sa180 \li1080 \fi-360 \bullet \tx360\tab Import preset library (.rpl) to load StagePan-Orchestra-Modern.RPL and/or StagePan-Orchestra-Chamber.RPL. See the preset guide for charts and downloads. Adjust by ear.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Make room for a melody by narrowing a stereo piano or string section and moving both inputs together. Stage Arc (0.5.0+) shows the pan scale around a listener. Right-click for Linear. Drag the handles or move the pair along the scale. Drag down on the background to narrow, cross mono and reverse the pair. Drag up to return to normal stereo. Shift forces linked horizontal movement. Alt bypasses magnetic snap. Right-click for actions. Flip perspective (0.4.1+) mirrors both placement and stereo order. Alt + click the midpoint tick to mirror position only. Double-click the tick to center, Shift + double-click it for mono in place, or double-click the empty rail to reset. The soft highlight marks destinations, not sound boundaries. Side gain is not a meter. Below 110 pixels high, the segment stays on an unlabeled ruler.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Orchestral Starting Points (0.4.0+): Modern orchestra placements. Chamber Orchestra (0.6.0+): 15 presets in a second library. Factory presets (0.6.2+): REAPER reads stagepan.jsfx.rpl. Ensembles (0.6.3+): 23 presets for orchestral sketching, including High, Low and All strings, woodwinds and brass. The 0.6.3 bank has 142 presets: 104 Modern, 15 Chamber and 23 Ensembles. For manual recovery only, open this folder under the REAPER resource path: Effects/solyarisoftware reaper/jsfx/stagepan/presets/ Back up user presets with + > Export preset library (.rpl), then use\par}
+{\pard \ql \f0 \sa180 \li1080 \fi-360 \bullet \tx360\tab Import preset library (.rpl) to load only the missing library (Modern, Chamber or Ensembles). See the preset guide for charts and downloads. Adjust by ear.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 BETA: parameter order and preset compatibility are fixed for 0.x. Leave headroom: summing identical channels at one edge can add 6 dB.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 The move to jsfx/stagepan changed the ReaPack package identity in 0.3.0. See the explicit migration instructions before replacing old instances: https://github.com/solyarisoftware/reaper/blob/master/docs/jsfx-package-migration.md\par}
 }
@@ -143,6 +143,15 @@ The preset guide now explains presets, the RPL format and how to save your own.]
         <source type="effect" file="stagepan.jsfx.rpl">https://github.com/solyarisoftware/reaper/raw/1368ee708e2466ef24bbcb959f6241d52281aed5/jsfx/stagepan/stagepan.jsfx.rpl</source>
         <source type="effect" file="presets/StagePan-Orchestra-Modern.RPL">https://github.com/solyarisoftware/reaper/raw/1368ee708e2466ef24bbcb959f6241d52281aed5/jsfx/stagepan/presets/StagePan-Orchestra-Modern.RPL</source>
         <source type="effect" file="presets/StagePan-Orchestra-Chamber.RPL">https://github.com/solyarisoftware/reaper/raw/1368ee708e2466ef24bbcb959f6241d52281aed5/jsfx/stagepan/presets/StagePan-Orchestra-Chamber.RPL</source>
+      </version>
+      <version name="0.6.3" author="solyarisoftware" time="2026-12-25T09:12:30Z">
+        <changelog><![CDATA[Add 23 Ensembles presets for orchestral sketching, bringing the factory bank to 142 presets.
+Find High, Low and All strings, woodwinds and brass under Ensembles. Existing stereo placements are unchanged.]]></changelog>
+        <source>https://github.com/solyarisoftware/reaper/raw/207907c3033b5a9781b5120eaa7d24e0a43b4e13/jsfx/stagepan/stagepan.jsfx</source>
+        <source type="effect" file="stagepan.jsfx.rpl">https://github.com/solyarisoftware/reaper/raw/207907c3033b5a9781b5120eaa7d24e0a43b4e13/jsfx/stagepan/stagepan.jsfx.rpl</source>
+        <source type="effect" file="presets/StagePan-Orchestra-Modern.RPL">https://github.com/solyarisoftware/reaper/raw/207907c3033b5a9781b5120eaa7d24e0a43b4e13/jsfx/stagepan/presets/StagePan-Orchestra-Modern.RPL</source>
+        <source type="effect" file="presets/StagePan-Orchestra-Chamber.RPL">https://github.com/solyarisoftware/reaper/raw/207907c3033b5a9781b5120eaa7d24e0a43b4e13/jsfx/stagepan/presets/StagePan-Orchestra-Chamber.RPL</source>
+        <source type="effect" file="presets/StagePan-Orchestra-Ensembles.RPL">https://github.com/solyarisoftware/reaper/raw/207907c3033b5a9781b5120eaa7d24e0a43b4e13/jsfx/stagepan/presets/StagePan-Orchestra-Ensembles.RPL</source>
       </version>
     </reapack>
   </category>
