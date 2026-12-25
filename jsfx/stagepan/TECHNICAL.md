@@ -4,6 +4,15 @@ What the two controls do to the samples, what the display shows and where the le
 
 [Back to the listening guide](README.md#quick-start) · [JSFX source](stagepan.jsfx)
 
+## What this means for your mix
+
+- Move the pair to clear space for another part. Narrow it only as much as needed: room ambience and detail can diminish.
+- A centered tick describes the controls, not where the instrument will sound loudest.
+- The electrical mono sum stays the same, but perceived loudness can change. StagePan adds no filters, delays or phase rotation.
+- Keep the original stereo source. A mono render cannot recover the differences between the microphones.
+
+Follow the [quick start](README.md#quick-start) example below: **80L / 20L** gives **Center 50L**, **Width 30%** and **Original Side gain −10.5 dB**. [See the same settings in both views](USING.md#what-do-you-want-to-do).
+
 ## Choosing a panning approach
 
 | Tool | What you control |
@@ -36,7 +45,7 @@ pL           = center − signed width
 pR           = center + signed width
 ```
 
-The display shows absolute width. Positive signed width means NORMAL, zero means MONO and negative means REVERSE. Maximum width is `100 − |center|`. At 70L only 30% fits. A sideways drag stops at the edge instead of squeezing the pair.
+The display shows absolute width. Positive signed width means NORMAL, zero means MONO and negative means REVERSED. Maximum width is `100 − |center|`. At 70L only 30% fits. A sideways drag stops at the edge instead of squeezing the pair.
 
 ### The Stage Arc is a display transform
 
@@ -78,16 +87,7 @@ In StagePan **mono means width zero**: `pL = pR = p`. The position `p` can be an
 
 ### How to reach mono and leave it
 
-| Starting from | Action | Result |
-| --- | --- | --- |
-| A wide pair | Drag down on the background until Width is 0% | Mono at the current center |
-| A wide pair | Keep dragging down past 0% | Negative width: reversed inputs, no mono |
-| Any pair | Shift + double-click the midpoint tick, or right-click → **Collapse to mono** | Mono in place at the current midpoint |
-| Off-center mono | Double-click the midpoint tick, or right-click → **Center position** | Centered mono |
-| A wide pair | Double-click the midpoint tick, or right-click → **Center position** | Centered pair at the same width (not mono) |
-| Mono | Drag the tick or background sideways | Move the mono position |
-| Mono | Drag up on the background | Widen back through normal stereo |
-| Any position | Right-click → **Reset to full stereo**, or double-click an empty area | Full normal stereo |
+**Collapse to mono** sets both destinations to the current midpoint. **Center position** instead moves the midpoint to zero while keeping the signed width. For **80L / 20L**, collapse gives **50L / 50L**; centering alone gives **30L / 30R**. Use **Reset to full stereo** to restore the original inputs. [Mouse gestures and shortcuts](USING.md#mouse-and-keyboard)
 
 ### What mono sends to the outputs
 
@@ -108,7 +108,7 @@ Both outputs carry the same sum `L + R`, only at different levels: that is what 
 | Both hard left | 0.00 | L + R | silence | OFF-CENTER MONO |
 | Both hard right | 1.00 | silence | L + R | OFF-CENTER MONO |
 
-At mono the stereo difference (Side) is gone: only the sum remains, wherever the midpoint tick sits. Opposite-polarity content cancels; where microphones picked up the same sound with a phase difference, the sum can comb-filter before the handles meet. The Original Side gain shows `-inf dB` at width 0. Identical inputs at one edge can raise the peak by 6.02 dB; there is no limiter. Keep the unprocessed source if you print the result.
+At zero width the **original Side** is lost, so Original Side gain reads `-inf dB`. Both outputs contain only the input sum, weighted by position. **Output Side** can still be nonzero: `Side out = −c × Mid in`. At 50L, for example, the left output is three times the right. That level difference places the mono sound; it does not recover the original stereo detail.
 
 ## Tone and phase
 
@@ -128,9 +128,8 @@ If the phase relationship varies with frequency, the stereo balance of harmonics
 | Destinations | Left output | Right output |
 |---|---|---|
 | Full normal | L | R |
+| Quick start: 80L / 20L | 0.90 × L + 0.60 × R | 0.10 × L + 0.40 × R |
 | Both at center | (L + R) / 2 | (L + R) / 2 |
-| Both at 40L | 0.70 × (L + R) | 0.30 × (L + R) |
-| Both hard left | L + R | Silence |
 | Full reverse | R | L |
 
 Each input's gains add to one, so `outL + outR = L + R` even during a ramp. This preserves the electrical mono sum, not perceived loudness or stereo power. The law is linear, not constant-power. Identical inputs at one edge can raise the peak by 6.02 dB relative to one input. Equal and opposite inputs cancel at mono. There is no limiter.

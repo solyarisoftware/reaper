@@ -31,8 +31,8 @@ def draw(overview):
     if not FOCUS <= seen:
         raise ValueError(FOCUS - seen)
     title = 'Orchestra at a glance' if overview else 'All stereo placements'
-    return render_chart(groups, title, 'STAGEPAN   /   MODERN • AMERICAN',
-                        'Rows show alternatives, not depth or chairs.')
+    return render_chart(groups, title, 'STAGEPAN   /   MODERN + ENSEMBLES',
+                        'Modern American seating. Rows show alternatives, not depth.')
 
 
 def destinations(stereo):

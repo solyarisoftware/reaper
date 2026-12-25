@@ -1,13 +1,15 @@
 desc:StagePan
 // @description StagePan
-// @version 0.6.2
+// @version 0.6.3
 // @author solyarisoftware
 // @provides
 //   [effect] stagepan.jsfx.rpl
 //   [effect] presets/StagePan-Orchestra-Modern.RPL
 //   [effect] presets/StagePan-Orchestra-Chamber.RPL
+//   [effect] presets/StagePan-Orchestra-Ensembles.RPL
 // @about
-//   Move both sides of a stereo recording. Stage Arc (0.5.0+) shows the
+//   Make room for a melody by narrowing a stereo piano or string section
+//   and moving both inputs together. Stage Arc (0.5.0+) shows the
 //   pan scale around a listener. Right-click for Linear. Drag the handles
 //   or move the pair along the scale. Drag down on the background to narrow,
 //   cross mono and reverse the pair. Drag up to return to normal stereo.
@@ -19,14 +21,17 @@ desc:StagePan
 //   marks destinations, not sound boundaries. Side gain is not a meter.
 //   Below 110 pixels high, the segment stays on an unlabeled ruler.
 //
-//   Orchestral Starting Points (0.4.0+): 113 presets in one Modern library.
+//   Orchestral Starting Points (0.4.0+): Modern orchestra placements.
 //   Chamber Orchestra (0.6.0+): 15 presets in a second library.
-//   Factory presets (0.6.2+): REAPER loads all 128 from stagepan.jsfx.rpl.
+//   Factory presets (0.6.2+): REAPER reads stagepan.jsfx.rpl.
+//   Ensembles (0.6.3+): 23 presets for orchestral sketching, including
+//   High, Low and All strings, woodwinds and brass. The 0.6.3 bank has
+//   142 presets: 104 Modern, 15 Chamber and 23 Ensembles.
 //   For manual recovery only, open this folder under the REAPER resource path:
 //   Effects/solyarisoftware reaper/jsfx/stagepan/presets/
 //   Back up user presets with + > Export preset library (.rpl), then use
 //   + > Import preset library (.rpl) to load
-//   StagePan-Orchestra-Modern.RPL and/or StagePan-Orchestra-Chamber.RPL.
+//   only the missing library (Modern, Chamber or Ensembles).
 //   See the preset guide for charts and downloads. Adjust by ear.
 //
 //   BETA: parameter order and preset compatibility are fixed for 0.x. Leave
@@ -40,9 +45,10 @@ desc:StagePan
 //   Preset guide https://github.com/solyarisoftware/reaper/blob/master/jsfx/stagepan/PRESETS.md
 //   Issues https://github.com/solyarisoftware/reaper/issues
 // @changelog
-//   Load 128 factory presets automatically. Keep both separate libraries for recovery.
+//   Add 23 Ensembles presets for orchestral sketching, bringing the factory bank to 142 presets.
+//   Find High, Low and All strings, woodwinds and brass under Ensembles. Existing stereo placements are unchanged.
 
-version: 0.6.2
+version: 0.6.3
 author: solyarisoftware
 options:no_meter
 slider1:-100<-100,100,0>-Left destination (%)
@@ -197,7 +203,7 @@ paint(0,0,0); gfx_rect(0,0,gfx_w,gfx_h);
 // Reserve ruler and status rows before sizing the interactive plot.
 fs=bound(floor(min(gfx_w/19,gfx_h/7)),9,14);
 gfx_setfont(4,"Arial",max(10,fs-3));
-gfx_measurestr("v0.6.2",version_w,version_h);
+gfx_measurestr("v0.6.3",version_w,version_h);
 gfx_setfont(3,"Arial",max(10,fs-1));
 gfx_measurestr("100R",scale_w,scale_h);
 status_y=gfx_h-scale_h/2-6;
@@ -359,7 +365,7 @@ paint(0.96,0.98,1);
   rev ? paint(1,0.66,0.42) : paint(0.44,0.88,0.77);
   gfx_w>=state_w+16 ? label(8+state_w/2,status_y,#state);
   gfx_setfont(4); paint(0.60,0.66,0.71);
-  gfx_w>state_w+version_w+24 ? label(gfx_w-version_w/2-8,status_y,"v0.6.2");
+  gfx_w>state_w+version_w+24 ? label(gfx_w-version_w/2-8,status_y,"v0.6.3");
   gfx_setfont(3);
 );
 // Hit testing stays active even when the status and hints are hidden.

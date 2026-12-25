@@ -4,6 +4,20 @@
 
 StagePan shows the same pair of destinations on two views: the **Stage Arc** around a listener and the **Linear** ruler. Both control exactly the same sound. The [quick start](README.md#quick-start) walks through the first four moves; this page lists every command and gesture.
 
+## What do you want to do?
+
+| I want to… | Do this |
+| --- | --- |
+| Make an instrument take less space | Drag down on the background from normal stereo. Stop before the handles cross. |
+| Move it without changing its width | Drag the white midpoint tick. |
+| Bring back some stereo detail | Drag up from normal stereo. If an edge stops you, move closer to center. |
+| Move just one microphone | Drag its L or R handle. |
+| Make mono at the current position | Shift + double-click the tick. |
+| Compare with the original | Double-click an empty area to reset, or use FX bypass to keep your settings. |
+| Correct swapped channels | Right-click → **Reverse stereo**. |
+
+Both pictures show the [quick start](README.md#quick-start) after the second move: **80L / 20L**, centered at **50L**.
+
 ![Stage Arc view: the listener faces center, with the lit sector from 80L to 20L, midpoint 50L and width 30%.](using-arc.png)
 
 ![Linear view: the same 80L / 20L pair on the straight ruler.](using-linear.png)
@@ -51,7 +65,7 @@ In Linear view, one continuous downward drag crosses mono:
 ## Reading the display
 
 - **Center** is the white tick, halfway between the handles. It does not measure where you hear the instrument.
-- **Width** is the distance between the handles. The soft highlight shows their span, not where sound starts or stops.
+- **Width** is the distance between the handles as a percentage of the entire scale. From **80L to 20L**, the handles span 60 of 200 pan points, or **30%**. The highlight marks destinations, not sound boundaries.
 - **Original Side gain** is **not a volume meter**. At 30% width, −10.5 dB tells you how much the original differences between the channels have been reduced, not how much quieter the track is.
 
 Stage Arc switches to Linear when the semicircle no longer fits and returns when you enlarge the panel. The view selection is temporary per instance, not a preset or project parameter. **Reset to full stereo** restores full stereo without changing the view.

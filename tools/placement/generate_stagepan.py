@@ -100,9 +100,23 @@ def libraries():
     require(len(rows) == 113, '0.4 inventory')
     chamber_rows = catalog_rows(CHAMBER_SOURCE, 'Chamber', required_groups=CHAMBER_GROUPS)
     require(len(chamber_rows) == 15, '0.6 chamber inventory')
-    return {'StagePan-Orchestra-Modern.RPL': render(rows),
+    moved = {f'{level} {family}' for family in ('Strings', 'Woodwinds', 'Brass')
+             for level in ('High', 'Low', 'All')}
+    aliases = {'Flutes', 'Oboes', 'Clarinets', 'Bassoons', 'Horns', 'Trumpets', 'Trombones', 'Harps',
+               'Pitched Percussion', 'Unpitched Percussion', 'Full Percussion',
+               "Women's Choir", "Men's Choir", 'Full Choir'}
+    modern, ensembles = [], []
+    for name, pair in rows:
+        instrument = name.rsplit(' - ', 1)[-1]
+        if instrument not in moved:
+            modern.append((name, pair))
+        if instrument in moved or instrument in aliases:
+            ensembles.append((name.replace('Modern - ', 'Ensembles - ', 1), pair))
+    require(len(modern) == 104 and len(ensembles) == 23, '0.6.3 inventory')
+    return {'StagePan-Orchestra-Modern.RPL': render(modern),
             'StagePan-Orchestra-Chamber.RPL': render(chamber_rows),
-            'stagepan.jsfx.rpl': render(rows + chamber_rows)}
+            'StagePan-Orchestra-Ensembles.RPL': render(ensembles),
+            'stagepan.jsfx.rpl': render(modern + chamber_rows + ensembles)}
 
 
 def main():
@@ -124,7 +138,7 @@ def main():
         if args.prefix is not None:
             parser.error('--prefix requires --catalog')
         banks = libraries()
-        summary = 'Validated 113 Modern and 15 Chamber placements in two libraries and the factory bank.'
+        summary = 'Validated 104 Modern, 15 Chamber and 23 Ensembles presets in three libraries and the factory bank.'
     if args.output:
         args.output.mkdir(parents=True, exist_ok=False)
         for filename, payload in banks.items():

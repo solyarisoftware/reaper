@@ -1,5 +1,12 @@
 # StagePan
 
+## 0.6.3 — BETA
+
+- Add 23 Ensembles presets for orchestral sketching, bringing the factory bank to 142 presets.
+- Find High, Low and All strings, woodwinds and brass under Ensembles. Existing stereo placements are unchanged.
+
+[Choosing an orchestral preset](PRESETS.md#choosing-a-preset)
+
 ## 0.6.2 — BETA
 
 - Load 128 factory presets automatically. Keep both separate libraries for recovery.

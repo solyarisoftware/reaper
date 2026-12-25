@@ -2,8 +2,8 @@
 <title>Orchestra at a glance — StagePan</title>
 <rect width="100%" height="100%" fill="#101824"/>
 <text x="26" y="43" fill="#e8eef8" font-size="30" text-anchor="start">Orchestra at a glance</text>
-<text x="1132" y="41" fill="#9db1cd" font-size="15" text-anchor="end">STAGEPAN   /   MODERN • AMERICAN</text>
-<text x="26" y="78" fill="#e8eef8" font-size="17" text-anchor="start">Conductor view   /   Bar = input destinations   •   Dot = midpoint   /   Rows show alternatives, not depth or chairs.</text>
+<text x="1132" y="41" fill="#9db1cd" font-size="15" text-anchor="end">STAGEPAN   /   MODERN + ENSEMBLES</text>
+<text x="26" y="78" fill="#e8eef8" font-size="17" text-anchor="start">Conductor view   /   Bar = input destinations   •   Dot = midpoint   /   Modern American seating. Rows show alternatives, not depth.</text>
 <rect y="100" width="1160" height="36" fill="#1e2b3c"/>
 <text x="26" y="124" fill="#f6bc74" font-size="16" text-anchor="start">STRINGS</text>
 <text x="1132" y="124" fill="#f6bc74" font-size="14" text-anchor="end">L   /   R</text>
